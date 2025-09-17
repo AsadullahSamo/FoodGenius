@@ -97,25 +97,25 @@ const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Subtle background pattern */}
-      <div className="absolute inset-0 opacity-5">
+      {/* Subtle background pattern - decorative only */}
+      <div className="absolute inset-0 opacity-5" aria-hidden="true">
         <div className="absolute top-10 left-10 transform rotate-12">
-          <Leaf className="h-16 w-16 text-green-600" />
+          <Leaf className="h-16 w-16 text-green-600" aria-hidden="true" />
         </div>
         <div className="absolute top-32 right-20 transform -rotate-12">
-          <Utensils className="h-12 w-12 text-green-500" />
+          <Utensils className="h-12 w-12 text-green-500" aria-hidden="true" />
         </div>
         <div className="absolute bottom-32 left-20 transform rotate-45">
-          <Leaf className="h-20 w-20 text-green-400" />
+          <Leaf className="h-20 w-20 text-green-400" aria-hidden="true" />
         </div>
         <div className="absolute bottom-20 right-16 transform -rotate-45">
-          <Utensils className="h-14 w-14 text-green-600" />
+          <Utensils className="h-14 w-14 text-green-600" aria-hidden="true" />
         </div>
         <div className="absolute top-1/2 left-1/4 transform rotate-90">
-          <Leaf className="h-10 w-10 text-green-300" />
+          <Leaf className="h-10 w-10 text-green-300" aria-hidden="true" />
         </div>
         <div className="absolute top-1/3 right-1/3 transform -rotate-30">
-          <Utensils className="h-8 w-8 text-green-500" />
+          <Utensils className="h-8 w-8 text-green-500" aria-hidden="true" />
         </div>
       </div>
       
@@ -126,23 +126,23 @@ const Login: React.FC = () => {
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <div className="flex items-center space-x-2">
-                <Leaf className="h-8 w-8 text-green-600" />
-                <h2 className="text-3xl font-extrabold text-green-900">
+                <Leaf className="h-8 w-8 text-green-600" aria-hidden="true" />
+                <h1 className="text-3xl font-extrabold text-green-900">
                   Sign in to your account
-                </h2>
-                <Utensils className="h-8 w-8 text-green-600" />
+                </h1>
+                <Utensils className="h-8 w-8 text-green-600" aria-hidden="true" />
               </div>
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed">
               Welcome back to FoodGenius
             </p>
-            {/* Visual hierarchy separator */}
-            <div className="mt-4 flex items-center justify-center">
+            {/* Visual hierarchy separator - decorative only */}
+            <div className="mt-4 flex items-center justify-center" aria-hidden="true">
               <div className="h-px bg-gradient-to-r from-transparent via-green-200 to-transparent w-24"></div>
             </div>
           </div>
           
-          <form className="space-y-6" onSubmit={handleSubmit} noValidate>
+          <form className="space-y-6" onSubmit={handleSubmit} noValidate aria-label="Sign in form">
           <div className="space-y-4">
             {/* Email Field */}
             <div className="group">
@@ -203,14 +203,16 @@ const Login: React.FC = () => {
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
                   onClick={togglePasswordVisibility}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  tabIndex={0}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" />
+                    <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" />
+                    <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -229,8 +231,8 @@ const Login: React.FC = () => {
 
           {/* Global Error Display */}
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3" role="alert">
-              <p className="text-sm text-red-600">{error}</p>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3" role="alert" aria-live="polite">
+              <p className="text-sm text-red-600" id="global-error">{error}</p>
             </div>
           )}
 
@@ -238,7 +240,7 @@ const Login: React.FC = () => {
           <div className="text-center">
             <Link
               to="/forgot-password"
-              className="text-sm text-green-600 hover:text-green-500 focus:outline-none focus:underline transition-all duration-200 ease-in-out hover:scale-105"
+              className="text-sm text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
             >
               Forgot your password?
             </Link>
@@ -250,14 +252,15 @@ const Login: React.FC = () => {
               type="submit"
               disabled={loading}
               className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-500/20 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 ease-in-out transform hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
+              aria-describedby={error ? 'global-error' : undefined}
             >
               {loading ? (
                 <div className="flex items-center">
-                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  Signing in...
+                  <span aria-live="polite">Signing in...</span>
                 </div>
               ) : (
                 'Sign in'
@@ -271,7 +274,7 @@ const Login: React.FC = () => {
               Don't have an account?{' '}
               <Link
                 to="/signup"
-                className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:underline transition-all duration-200 ease-in-out hover:scale-105"
+                className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
               >
                 Signup
               </Link>
