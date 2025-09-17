@@ -1,6 +1,6 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {Eye, EyeOff } from 'lucide-react';
+import {Eye, EyeOff, Leaf, Utensils } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
 import type { FormErrors } from '../types/auth';
 
@@ -96,21 +96,56 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Welcome back to FoodGenius
-          </p>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Subtle background pattern */}
+      <div className="absolute inset-0 opacity-5">
+        <div className="absolute top-10 left-10 transform rotate-12">
+          <Leaf className="h-16 w-16 text-green-600" />
         </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit} noValidate>
+        <div className="absolute top-32 right-20 transform -rotate-12">
+          <Utensils className="h-12 w-12 text-green-500" />
+        </div>
+        <div className="absolute bottom-32 left-20 transform rotate-45">
+          <Leaf className="h-20 w-20 text-green-400" />
+        </div>
+        <div className="absolute bottom-20 right-16 transform -rotate-45">
+          <Utensils className="h-14 w-14 text-green-600" />
+        </div>
+        <div className="absolute top-1/2 left-1/4 transform rotate-90">
+          <Leaf className="h-10 w-10 text-green-300" />
+        </div>
+        <div className="absolute top-1/3 right-1/3 transform -rotate-30">
+          <Utensils className="h-8 w-8 text-green-500" />
+        </div>
+      </div>
+      
+      {/* Enhanced form card with improved shadows and rounded corners */}
+      <div className="max-w-md w-full space-y-8 relative z-10">
+        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-100/50 p-8 border border-green-100/50">
+          {/* Header with decorative elements */}
+          <div className="text-center mb-8">
+            <div className="flex items-center justify-center mb-4">
+              <div className="flex items-center space-x-2">
+                <Leaf className="h-8 w-8 text-green-600" />
+                <h2 className="text-3xl font-extrabold text-green-900">
+                  Sign in to your account
+                </h2>
+                <Utensils className="h-8 w-8 text-green-600" />
+              </div>
+            </div>
+            <p className="text-sm text-neutral-600 leading-relaxed">
+              Welcome back to FoodGenius
+            </p>
+            {/* Visual hierarchy separator */}
+            <div className="mt-4 flex items-center justify-center">
+              <div className="h-px bg-gradient-to-r from-transparent via-green-200 to-transparent w-24"></div>
+            </div>
+          </div>
+          
+          <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           <div className="space-y-4">
             {/* Email Field */}
-            <div>
+            <div className="group">
               <label htmlFor="email" className="sr-only">
                 Email address
               </label>
@@ -122,22 +157,29 @@ const Login: React.FC = () => {
                 required
                 value={formData.email}
                 onChange={handleInputChange}
-                className={`appearance-none relative block w-full px-5 py-3 border ${
-                  formErrors.email ? 'border-red-300' : 'border-gray-300'
-                } placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
+                className={`appearance-none relative block w-full px-5 py-3 border-2 ${
+                  formErrors.email 
+                    ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
                 placeholder="Email address"
                 aria-invalid={formErrors.email ? 'true' : 'false'}
                 aria-describedby={formErrors.email ? 'email-error' : undefined}
               />
               {formErrors.email && (
-                <p id="email-error" className="mt-1 text-sm text-red-600" role="alert">
-                  {formErrors.email}
+                <p id="email-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
+                  <span className="inline-flex items-center">
+                    <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    {formErrors.email}
+                  </span>
                 </p>
               )}
             </div>
 
             {/* Password Field */}
-            <div>
+            <div className="group">
               <label htmlFor="password" className="sr-only">
                 Password
               </label>
@@ -150,29 +192,36 @@ const Login: React.FC = () => {
                   required
                   value={formData.password}
                   onChange={handleInputChange}
-                  className={`appearance-none relative block w-full px-5 pr-12 py-3 border ${
-                    formErrors.password ? 'border-red-300' : 'border-gray-300'
-                  } placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm`}
+                  className={`appearance-none relative block w-full px-5 pr-12 py-3 border-2 ${
+                    formErrors.password 
+                      ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
+                      : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                  } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
                   placeholder="Password"
                   aria-invalid={formErrors.password ? 'true' : 'false'}
                   aria-describedby={formErrors.password ? 'password-error' : undefined}
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110"
                   onClick={togglePasswordVisibility}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-600 hover:text-gray-800 transition-colors" />
+                    <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-600 hover:text-gray-800 transition-colors" />
+                    <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" />
                   )}
                 </button>
               </div>
               {formErrors.password && (
-                <p id="password-error" className="mt-1 text-sm text-red-600" role="alert">
-                  {formErrors.password}
+                <p id="password-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
+                  <span className="inline-flex items-center">
+                    <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    {formErrors.password}
+                  </span>
                 </p>
               )}
             </div>
@@ -189,7 +238,7 @@ const Login: React.FC = () => {
           <div className="text-center">
             <Link
               to="/forgot-password"
-              className="text-sm text-blue-600 hover:text-blue-500 focus:outline-none focus:underline"
+              className="text-sm text-green-600 hover:text-green-500 focus:outline-none focus:underline transition-all duration-200 ease-in-out hover:scale-105"
             >
               Forgot your password?
             </Link>
@@ -200,7 +249,7 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-500/20 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 ease-in-out transform hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
             >
               {loading ? (
                 <div className="flex items-center">
@@ -218,17 +267,18 @@ const Login: React.FC = () => {
 
           {/* Signup Link */}
           <div className="text-center">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-neutral-600">
               Don't have an account?{' '}
               <Link
                 to="/signup"
-                className="font-medium text-blue-600 hover:text-blue-500 focus:outline-none focus:underline"
+                className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:underline transition-all duration-200 ease-in-out hover:scale-105"
               >
                 Signup
               </Link>
             </p>
           </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );
