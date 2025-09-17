@@ -1,0 +1,32 @@
+import * as authService from '../services/authService.js';
+
+export async function register(req, res, next) {
+  try {
+    const { name, email, password } = req.body;
+    const result = await authService.register({ name, email, password });
+    return res.status(201).json({ success: true, message: 'User registered successfully', data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function login(req, res, next) {
+  try {
+    const { email, password } = req.body;
+    const result = await authService.login({ email, password });
+    return res.status(200).json({ success: true, message: 'Login successful', data: result });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateProfile(req, res, next) {
+  try {
+    const userId = req.user && req.user.sub;
+    const payload = req.body;
+    const row = await authService.updateProfile(userId, payload);
+    return res.json({ success: true, message: 'Profile updated', data: row });
+  } catch (err) {
+    next(err);
+  }
+}

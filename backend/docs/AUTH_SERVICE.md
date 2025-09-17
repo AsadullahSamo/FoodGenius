@@ -1,0 +1,127 @@
+# Auth Service
+
+## Purpose
+Handles user registration, authentication (login), and profile preference updates. Issues JWT tokens for authenticated sessions.
+
+## Related Model
+`users`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | text | UUID primary key |
+| name | text | User's display name |
+| email | text | Unique email |
+| passwordHash | text | Bcrypt hash |
+| dietaryPreferences | json | e.g. { diets: ["vegan"], allergies: ["peanut"] } |
+| culturalPreferences | json | Cuisine or cultural food preferences |
+| healthConditions | json | Conditions influencing nutrition |
+| sustainabilityGoals | json | User goals for eco impact |
+| createdAt | timestamp | Auto-set |
+
+## Endpoints
+Base path: `/auth`
+
+### POST /auth/register
+Registers a new user.
+
+#### Input (JSON Body)
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| name | string | yes | Display name |
+| email | string | yes | Valid email address |
+| password | string | yes | Min 8 chars |
+
+#### Response 201
+```
+{
+  "success": true,
+  "message": "User registered successfully",
+  "data": {
+    "user": { "id": "uuid", "name": "Alice", "email": "alice@example.com", "createdAt": "2025-09-18T12:00:00.000Z" },
+    "token": "<jwt>"
+  }
+}
+```
+
+#### Errors
+- 400 Validation failed (missing/invalid fields)
+- 409 Email already exists
+
+### POST /auth/login
+Authenticates an existing user and returns a JWT.
+
+#### Input (JSON Body)
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| email | string | yes | Registered email |
+| password | string | yes | Plain text password |
+
+#### Response 200
+```
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "user": { "id": "uuid", "name": "Alice", "email": "alice@example.com", "createdAt": "2025-09-18T12:00:00.000Z" },
+    "token": "<jwt>"
+  }
+}
+```
+
+#### Errors
+- 400 Validation failed
+- 401 Invalid email or password
+
+### PATCH /auth/profile (Protected)
+Updates user profile preference fields. Partial updates allowed.
+
+#### Auth
+`Authorization: Bearer <jwt>`
+
+#### Input (JSON Body - any subset)
+| Field | Type | Description |
+|-------|------|-------------|
+| dietaryPreferences | object | Structured preferences |
+| culturalPreferences | object | Cultural cuisines |
+| healthConditions | object | Health metadata |
+| sustainabilityGoals | object | Eco goals |
+
+#### Response 200
+```
+{
+  "success": true,
+  "message": "Profile updated",
+  "data": {
+    "id": "uuid",
+    "name": "Alice",
+    "email": "alice@example.com",
+    "createdAt": "2025-09-18T12:00:00.000Z",
+    "dietaryPreferences": {"diets":["vegan"]},
+    "culturalPreferences": {"cuisines":["indian"]},
+    "healthConditions": {"conditions":["diabetes"]},
+    "sustainabilityGoals": {"targetCarbonPerMeal":2}
+  }
+}
+```
+
+#### Errors
+- 400 No valid fields to update
+- 404 User not found
+
+## Service Functions
+| Function | Purpose | Input |
+|----------|---------|-------|
+| register | Create user and return JWT | { name, email, password } |
+| login | Verify credentials and return JWT | { email, password } |
+| updateProfile | Update preference JSON fields | userId, partial profile object |
+
+## Controller Mapping
+- Controller File: `src/controllers/authController.js`
+- Exported Handlers:
+  - `register(req,res)` -> calls `authService.register` and returns 201 with `{ user, token }`.
+  - `login(req,res)` -> calls `authService.login` and returns 200 with `{ user, token }`.
+  - `updateProfile(req,res)` -> extracts `req.user.sub` as `userId`, calls `authService.updateProfile` and returns 200.
+- Route File: `src/routes/auth.js`
+  - `POST /auth/register` -> `register`
+  - `POST /auth/login` -> `login`
+  - `PATCH /auth/profile` (protected) -> `updateProfile`
