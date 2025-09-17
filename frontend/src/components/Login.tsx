@@ -96,26 +96,41 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Subtle background pattern - decorative only */}
-      <div className="absolute inset-0 opacity-5" aria-hidden="true">
-        <div className="absolute top-10 left-10 transform rotate-12">
-          <Leaf className="h-16 w-16 text-green-600" aria-hidden="true" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-6 sm:py-12 px-2 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Responsive background pattern - positioned to avoid form overlap */}
+      <div className="absolute inset-0 opacity-5 hidden md:block" aria-hidden="true">
+        {/* Top corners - safe zones */}
+        <div className="absolute top-8 left-8 xl:top-16 xl:left-16 transform rotate-12">
+          <Leaf className="h-12 w-12 lg:h-16 lg:w-16 text-green-600" aria-hidden="true" />
         </div>
-        <div className="absolute top-32 right-20 transform -rotate-12">
-          <Utensils className="h-12 w-12 text-green-500" aria-hidden="true" />
+        <div className="absolute top-20 right-8 xl:top-32 xl:right-20 transform -rotate-12">
+          <Utensils className="h-8 w-8 lg:h-12 lg:w-12 text-green-500" aria-hidden="true" />
         </div>
-        <div className="absolute bottom-32 left-20 transform rotate-45">
-          <Leaf className="h-20 w-20 text-green-400" aria-hidden="true" />
+        
+        {/* Bottom corners - safe zones */}
+        <div className="absolute bottom-20 left-8 xl:bottom-32 xl:left-20 transform rotate-45">
+          <Leaf className="h-14 w-14 lg:h-20 lg:w-20 text-green-400" aria-hidden="true" />
         </div>
-        <div className="absolute bottom-20 right-16 transform -rotate-45">
-          <Utensils className="h-14 w-14 text-green-600" aria-hidden="true" />
+        <div className="absolute bottom-8 right-8 xl:bottom-20 xl:right-16 transform -rotate-45">
+          <Utensils className="h-10 w-10 lg:h-14 lg:w-14 text-green-600" aria-hidden="true" />
         </div>
-        <div className="absolute top-1/2 left-1/4 transform rotate-90">
-          <Leaf className="h-10 w-10 text-green-300" aria-hidden="true" />
+        
+        {/* Side decorations - positioned away from center form area */}
+        <div className="absolute top-1/2 left-4 xl:left-1/4 transform rotate-90 -translate-y-1/2">
+          <Leaf className="h-6 w-6 lg:h-10 lg:w-10 text-green-300" aria-hidden="true" />
         </div>
-        <div className="absolute top-1/3 right-1/3 transform -rotate-30">
-          <Utensils className="h-8 w-8 text-green-500" aria-hidden="true" />
+        <div className="absolute top-1/3 right-4 xl:right-1/3 transform -rotate-30">
+          <Utensils className="h-4 w-4 lg:h-8 lg:w-8 text-green-500" aria-hidden="true" />
+        </div>
+      </div>
+      
+      {/* Minimal mobile background - very subtle */}
+      <div className="absolute inset-0 opacity-3 md:hidden" aria-hidden="true">
+        <div className="absolute top-4 left-4 transform rotate-12">
+          <Leaf className="h-6 w-6 text-green-600" aria-hidden="true" />
+        </div>
+        <div className="absolute bottom-4 right-4 transform -rotate-45">
+          <Utensils className="h-6 w-6 text-green-600" aria-hidden="true" />
         </div>
       </div>
       
