@@ -21,8 +21,8 @@ app.use(cors({ origin: corsOrigin }));
 
 const limiter = rateLimit({
   // make rate limit parameters configurable so tests can override via env
-  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-  max: Number(process.env.RATE_LIMIT_MAX) || 100,
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS),
+  max: Number(process.env.RATE_LIMIT_MAX),
   standardHeaders: true,
   legacyHeaders: false,
 });
