@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import axios, { AxiosError } from 'axios';
 import api from '../services/api';
-import type { AuthStore, RegisterData, User, AuthApiResponse, ApiErrorResponse, LoginData } from '../types/auth';
+import type { AuthStore, RegisterData, AuthApiResponse, ApiErrorResponse, LoginData } from '../types/auth';
 
 const useAuthStore = create<AuthStore>((set) => ({
   // State
@@ -52,35 +52,13 @@ const useAuthStore = create<AuthStore>((set) => ({
     set({ loading: true, error: null });
 
     try {
-      // TODO: Temporary mock registration - replace with actual backend endpoint
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-
-      // Mock successful response
-      const mockUser: User = {
-        id: '1',
-        name: userData.name,
-        email: userData.email,
-        createdAt: new Date().toISOString(),
-      };
-      const mockToken = 'mock-jwt-token';
-
-      localStorage.setItem('authToken', mockToken);
-
-      set({
-        isAuthenticated: true,
-        user: mockUser,
-        loading: false,
-        error: null,
-      });
-
-      /* TODO: Enable this when backend is ready
-      const response = await axios.post<AuthResponse>('/api/auth/register', {
+      const response = await api.post<AuthApiResponse>('/auth/register', {
         name: userData.name,
         email: userData.email,
         password: userData.password,
       });
       
-      const { user, token } = response.data;
+      const { user, token } = response.data.data;
       localStorage.setItem('authToken', token);
       
       set({
@@ -89,10 +67,18 @@ const useAuthStore = create<AuthStore>((set) => ({
         loading: false,
         error: null,
       });
-      */
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
-      const errorMessage = axiosError.response?.data?.message || 'Registration failed. Please try again.';
+      let errorMessage = 'Registration failed. Please try again.';
+      
+      if (axiosError.response?.status === 409) {
+        errorMessage = 'Email already exists';
+      } else if (axiosError.response?.data?.message) {
+        errorMessage = axiosError.response.data.message;
+      } else if (axiosError.code === 'NETWORK_ERROR' || !axiosError.response) {
+        errorMessage = 'Unable to connect. Please try again.';
+      }
+      
       set({
         isAuthenticated: false,
         user: null,
