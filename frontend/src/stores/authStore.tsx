@@ -69,10 +69,12 @@ const useAuthStore = create<AuthStore>((set) => ({
       });
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
-      let errorMessage = 'Registration failed. Please try again.';
+      let errorMessage = 'Registration failed. Please try again.'
       
       if (axiosError.response?.status === 409) {
         errorMessage = 'Email already exists';
+      } else if (axiosError.response?.status === 500) {
+        errorMessage = 'Registration completed but login failed. Please try logging in with your credentials.';
       } else if (axiosError.response?.data?.message) {
         errorMessage = axiosError.response.data.message;
       } else if (axiosError.code === 'NETWORK_ERROR' || !axiosError.response) {
@@ -90,9 +92,6 @@ const useAuthStore = create<AuthStore>((set) => ({
   },
 
   logout: (): void => {
-    // TODO: Call backend logout endpoint if needed
-    // await axios.post('/api/auth/logout');
-
     localStorage.removeItem('authToken');
     set({
       isAuthenticated: false,
@@ -106,36 +105,57 @@ const useAuthStore = create<AuthStore>((set) => ({
     set({ error: null });
   },
 
-  // Initialize authentication state from stored token
   initializeAuth: async (): Promise<void> => {
-    // TODO: Temporarily disable token validation until backend is ready
-    // Clear any existing tokens to ensure clean state
-    localStorage.removeItem('authToken');
-    set({
-      isAuthenticated: false,
-      user: null,
-      loading: false,
-      error: null,
-    });
-
-    /* TODO: Enable this when backend is ready
     const token = localStorage.getItem('authToken');
-    if (!token) return;
+    if (!token) {
+      set({
+        isAuthenticated: false,
+        user: null,
+        loading: false,
+        error: null,
+      });
+      return;
+    }
+
+    set({ loading: true });
 
     try {
-      const response = await axios.get<{ user: User }>('/api/auth/me', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      // Validate token with backend
+      await api.get('/meal-plans');
+      
+      // Get user profile data
+      let userData;
+      try {
+        const profileResponse = await api.patch('/auth/profile', {
+          dietaryPreferences: {}
+        });
+        userData = profileResponse.data.data;
+      } catch (profileError) {
+        // Extract basic info from token if profile request fails
+        const tokenPayload = JSON.parse(atob(token.split('.')[1]));
+        userData = {
+          id: tokenPayload.sub,
+          name: '',
+          email: tokenPayload.email,
+          createdAt: '',
+        };
+      }
+      
+      const user = {
+        id: userData.id,
+        name: userData.name || '',
+        email: userData.email,
+        createdAt: userData.createdAt || '',
+      };
       
       set({
         isAuthenticated: true,
-        user: response.data.user,
+        user,
         loading: false,
         error: null,
       });
     } catch (error) {
+      // Clear authentication state for invalid tokens
       localStorage.removeItem('authToken');
       set({
         isAuthenticated: false,
@@ -144,7 +164,6 @@ const useAuthStore = create<AuthStore>((set) => ({
         error: null,
       });
     }
-    */
   },
 }));
 
@@ -167,9 +186,7 @@ axios.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid, logout user
-      const { logout } = useAuthStore.getState();
-      logout();
+      localStorage.removeItem('authToken');
     }
     return Promise.reject(error);
   }
