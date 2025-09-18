@@ -27,7 +27,6 @@ const useAuthStore = create<AuthStore>((set) => ({
         name: 'Test User',
         email: email,
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
       const mockToken = 'mock-jwt-token';
 
@@ -82,7 +81,6 @@ const useAuthStore = create<AuthStore>((set) => ({
         name: userData.name,
         email: userData.email,
         createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
       const mockToken = 'mock-jwt-token';
 
