@@ -5,20 +5,13 @@ export interface User {
   createdAt: string;
 }
 
-export interface LoginCredentials {
+export interface LoginData {
   email: string;
   password: string;
 }
 
-export interface RegisterData {
+export interface RegisterData extends LoginData {
   name: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  user: User;
-  token: string;
 }
 
 export interface AuthState {
@@ -29,13 +22,32 @@ export interface AuthState {
 }
 
 export interface AuthStore extends AuthState {
-  login: (email: string, password: string) => Promise<void>;
+  login: (credentials: LoginData) => Promise<void>;
   register: (userData: RegisterData) => Promise<void>;
   logout: () => void;
   clearError: () => void;
   initializeAuth: () => Promise<void>;
 }
 
-export interface FormErrors {
-  [key: string]: string;
+export interface AuthApiResponse {
+  success: boolean;
+  message: string;
+  data: {
+    user: User;
+    token: string;
+  };
+}
+
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+  errors?: {
+    [field: string]: string;
+  };
+}
+
+export interface ApiSuccessResponse<T = any> {
+  success: true;
+  message: string;
+  data: T;
 }
