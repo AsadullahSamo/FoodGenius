@@ -19,6 +19,7 @@ export interface AuthState {
   user: User | null;
   loading: boolean;
   error: string | null;
+  fieldErrors: { [field: string]: string };
 }
 
 export interface AuthStore extends AuthState {
@@ -26,6 +27,7 @@ export interface AuthStore extends AuthState {
   register: (userData: RegisterData) => Promise<void>;
   logout: () => void;
   clearError: () => void;
+  clearFieldError: (field: string) => void;
   initializeAuth: () => Promise<void>;
 }
 

@@ -9,10 +9,11 @@ const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   loading: false,
   error: null,
+  fieldErrors: {},
 
   // Actions
   login: async (credentials: LoginData): Promise<void> => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, fieldErrors: {} });
 
     try {
       const response = await api.post<AuthApiResponse>('/auth/login', credentials);
@@ -25,31 +26,29 @@ const useAuthStore = create<AuthStore>((set) => ({
         user,
         loading: false,
         error: null,
+        fieldErrors: {},
       });
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
-      let errorMessage = 'Login failed. Please try again.';
+      let fieldErrors: { [field: string]: string } = {};
       
-      if (axiosError.response?.status === 401) {
-        errorMessage = 'Invalid email or password';
-      } else if (axiosError.response?.data?.message) {
-        errorMessage = axiosError.response.data.message;
-      } else if (axiosError.code === 'NETWORK_ERROR' || !axiosError.response) {
-        errorMessage = 'Unable to connect. Please try again.';
+      if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
+        fieldErrors = axiosError.response.data.errors;
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: errorMessage,
+        error: null,
+        fieldErrors,
       });
       throw error;
     }
   },
 
   register: async (userData: RegisterData): Promise<void> => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, fieldErrors: {} });
 
     try {
       const response = await api.post<AuthApiResponse>('/auth/register', {
@@ -66,26 +65,31 @@ const useAuthStore = create<AuthStore>((set) => ({
         user,
         loading: false,
         error: null,
+        fieldErrors: {},
       });
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
-      let errorMessage = 'Registration failed. Please try again.'
+      let fieldErrors: { [field: string]: string } = {};
       
-      if (axiosError.response?.status === 409) {
-        errorMessage = 'Email already exists';
-      } else if (axiosError.response?.status === 500) {
-        errorMessage = 'Registration completed but login failed. Please try logging in with your credentials.';
-      } else if (axiosError.response?.data?.message) {
-        errorMessage = axiosError.response.data.message;
-      } else if (axiosError.code === 'NETWORK_ERROR' || !axiosError.response) {
-        errorMessage = 'Unable to connect. Please try again.';
+      if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
+        fieldErrors = axiosError.response.data.errors;
+      } else if (axiosError.response?.status === 409) {
+        if (axiosError.response.data?.errors) {
+          fieldErrors = axiosError.response.data.errors;
+        } else {
+          const backendMessage = axiosError.response.data?.message || '';
+          if (backendMessage.toLowerCase().includes('email')) {
+            fieldErrors = { email: 'This email is already registered' };
+          }
+        }
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: errorMessage,
+        error: null,
+        fieldErrors,
       });
       throw error;
     }
@@ -98,11 +102,21 @@ const useAuthStore = create<AuthStore>((set) => ({
       user: null,
       loading: false,
       error: null,
+      fieldErrors: {},
     });
   },
 
   clearError: (): void => {
-    set({ error: null });
+    set({ fieldErrors: {} });
+  },
+
+  clearFieldError: (field: string): void => {
+    set((state) => ({
+      fieldErrors: {
+        ...state.fieldErrors,
+        [field]: '',
+      },
+    }));
   },
 
   initializeAuth: async (): Promise<void> => {
@@ -113,6 +127,7 @@ const useAuthStore = create<AuthStore>((set) => ({
         user: null,
         loading: false,
         error: null,
+        fieldErrors: {},
       });
       return;
     }
@@ -153,15 +168,16 @@ const useAuthStore = create<AuthStore>((set) => ({
         user,
         loading: false,
         error: null,
+        fieldErrors: {},
       });
     } catch (error) {
-      // Clear authentication state for invalid tokens
       localStorage.removeItem('authToken');
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
         error: null,
+        fieldErrors: {},
       });
     }
   },

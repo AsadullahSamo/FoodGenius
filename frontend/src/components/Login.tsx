@@ -11,7 +11,7 @@ interface LoginFormData {
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const { login, loading, error, clearError, isAuthenticated } = useAuthStore();
+  const { login, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated } = useAuthStore();
   
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
@@ -28,12 +28,10 @@ const Login: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // Clear errors when component mounts or form data changes
+  // Clear errors when component mounts
   useEffect(() => {
-    if (error) {
-      clearError();
-    }
-  }, [formData, clearError]);
+    clearError();
+  }, [clearError]);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,6 +70,11 @@ const Login: React.FC = () => {
         ...prev,
         [name]: ''
       }));
+    }
+    
+    // Clear backend field error when user starts typing
+    if (fieldErrors[name]) {
+      clearFieldError(name);
     }
   };
 
@@ -173,21 +176,21 @@ const Login: React.FC = () => {
                 value={formData.email}
                 onChange={handleInputChange}
                 className={`appearance-none relative block w-full px-5 py-3 border-2 ${
-                  formErrors.email 
+                  formErrors.email || fieldErrors.email
                     ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
                     : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
                 } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
                 placeholder="Email address"
-                aria-invalid={formErrors.email ? 'true' : 'false'}
-                aria-describedby={formErrors.email ? 'email-error' : undefined}
+                aria-invalid={formErrors.email || fieldErrors.email ? 'true' : 'false'}
+                aria-describedby={formErrors.email || fieldErrors.email ? 'email-error' : undefined}
               />
-              {formErrors.email && (
+              {(formErrors.email || fieldErrors.email) && (
                 <p id="email-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
                   <span className="inline-flex items-center">
                     <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                     </svg>
-                    {formErrors.email}
+                    {formErrors.email || fieldErrors.email}
                   </span>
                 </p>
               )}
@@ -208,13 +211,13 @@ const Login: React.FC = () => {
                   value={formData.password}
                   onChange={handleInputChange}
                   className={`appearance-none relative block w-full px-5 pr-12 py-3 border-2 ${
-                    formErrors.password 
+                    formErrors.password || fieldErrors.password
                       ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
                       : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
                   } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
                   placeholder="Password"
-                  aria-invalid={formErrors.password ? 'true' : 'false'}
-                  aria-describedby={formErrors.password ? 'password-error' : undefined}
+                  aria-invalid={formErrors.password || fieldErrors.password ? 'true' : 'false'}
+                  aria-describedby={formErrors.password || fieldErrors.password ? 'password-error' : undefined}
                 />
                 <button
                   type="button"
@@ -231,25 +234,18 @@ const Login: React.FC = () => {
                   )}
                 </button>
               </div>
-              {formErrors.password && (
+              {(formErrors.password || fieldErrors.password) && (
                 <p id="password-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
                   <span className="inline-flex items-center">
                     <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                     </svg>
-                    {formErrors.password}
+                    {formErrors.password || fieldErrors.password}
                   </span>
                 </p>
               )}
             </div>
           </div>
-
-          {/* Global Error Display */}
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3" role="alert" aria-live="polite">
-              <p className="text-sm text-red-600" id="global-error">{error}</p>
-            </div>
-          )}
 
           {/* Forgot Password Link */}
           <div className="text-center">
