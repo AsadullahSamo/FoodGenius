@@ -1,10 +1,7 @@
 import { create } from 'zustand';
 import axios, { AxiosError } from 'axios';
-import type { AuthStore, RegisterData, User } from '../types/auth';
-
-interface ApiError {
-  message: string;
-}
+import api from '../services/api';
+import type { AuthStore, RegisterData, User, AuthApiResponse, ApiErrorResponse, LoginData } from '../types/auth';
 
 const useAuthStore = create<AuthStore>((set) => ({
   // State
@@ -14,38 +11,13 @@ const useAuthStore = create<AuthStore>((set) => ({
   error: null,
 
   // Actions
-  login: async (email: string, _password: string): Promise<void> => {
+  login: async (credentials: LoginData): Promise<void> => {
     set({ loading: true, error: null });
 
     try {
-      // TODO: Temporary mock login - replace with actual backend endpoint
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-
-      // Mock successful response
-      const mockUser: User = {
-        id: '1',
-        name: 'Test User',
-        email: email,
-        createdAt: new Date().toISOString(),
-      };
-      const mockToken = 'mock-jwt-token';
-
-      localStorage.setItem('authToken', mockToken);
-
-      set({
-        isAuthenticated: true,
-        user: mockUser,
-        loading: false,
-        error: null,
-      });
-
-      /* TODO: Enable this when backend is ready
-      const response = await axios.post<AuthResponse>('/api/auth/login', {
-        email,
-        password,
-      });
+      const response = await api.post<AuthApiResponse>('/auth/login', credentials);
       
-      const { user, token } = response.data;
+      const { user, token } = response.data.data;
       localStorage.setItem('authToken', token);
       
       set({
@@ -54,10 +26,18 @@ const useAuthStore = create<AuthStore>((set) => ({
         loading: false,
         error: null,
       });
-      */
     } catch (error) {
-      const axiosError = error as AxiosError<ApiError>;
-      const errorMessage = axiosError.response?.data?.message || 'Login failed. Please try again.';
+      const axiosError = error as AxiosError<ApiErrorResponse>;
+      let errorMessage = 'Login failed. Please try again.';
+      
+      if (axiosError.response?.status === 401) {
+        errorMessage = 'Invalid email or password';
+      } else if (axiosError.response?.data?.message) {
+        errorMessage = axiosError.response.data.message;
+      } else if (axiosError.code === 'NETWORK_ERROR' || !axiosError.response) {
+        errorMessage = 'Unable to connect. Please try again.';
+      }
+      
       set({
         isAuthenticated: false,
         user: null,
@@ -111,7 +91,7 @@ const useAuthStore = create<AuthStore>((set) => ({
       });
       */
     } catch (error) {
-      const axiosError = error as AxiosError<ApiError>;
+      const axiosError = error as AxiosError<ApiErrorResponse>;
       const errorMessage = axiosError.response?.data?.message || 'Registration failed. Please try again.';
       set({
         isAuthenticated: false,

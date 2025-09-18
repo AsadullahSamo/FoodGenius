@@ -2,7 +2,7 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {Eye, EyeOff, Leaf, Utensils } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
-import type { FormErrors } from '../types/auth';
+
 
 interface LoginFormData {
   email: string;
@@ -18,7 +18,7 @@ const Login: React.FC = () => {
     password: '',
   });
   
-  const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [formErrors, setFormErrors] = useState<{[field: string]: string}>({});
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
   // Redirect if already authenticated
@@ -41,7 +41,7 @@ const Login: React.FC = () => {
   };
 
   const validateForm = (): boolean => {
-    const errors: FormErrors = {};
+    const errors: {[field: string]: string} = {};
 
     // Email validation
     if (!formData.email.trim()) {
@@ -83,7 +83,7 @@ const Login: React.FC = () => {
     }
 
     try {
-      await login(formData.email, formData.password);
+      await login(formData);
       // Navigation will be handled by the useEffect hook
     } catch (err) {
       // Error is handled by the store

@@ -2,7 +2,7 @@ import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Leaf, Utensils } from 'lucide-react';
 import useAuthStore from '../stores/authStore';
-import type { FormErrors, RegisterData } from '../types/auth';
+import type { RegisterData } from '../types/auth';
 
 interface SignupFormData extends RegisterData {
   confirmPassword: string;
@@ -19,7 +19,7 @@ const Signup: React.FC = () => {
     confirmPassword: '',
   });
   
-  const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [formErrors, setFormErrors] = useState<{[field: string]: string}>({});
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
@@ -47,7 +47,7 @@ const Signup: React.FC = () => {
   };
 
   const validateForm = (): boolean => {
-    const errors: FormErrors = {};
+    const errors: {[field: string]: string} = {};
 
     // Name validation
     if (!formData.name.trim()) {
