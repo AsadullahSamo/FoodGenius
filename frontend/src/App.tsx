@@ -54,6 +54,22 @@ const App: React.FC = () => {
               </div>
             } 
           />
+          <Route 
+            path="/meal-planning" 
+            element={
+              isAuthenticated ? (
+                <div className="min-h-screen flex items-center justify-center bg-gray-50">
+                  <div className="text-center">
+                    <h1 className="text-3xl font-bold text-gray-900 mb-4">Meal Planning</h1>
+                    <p className="text-gray-600">Quick meal planning interface coming soon...</p>
+                    <p className="text-sm text-gray-500 mt-4">This will be implemented in Task 7: QuickPlanningModal</p>
+                  </div>
+                </div>
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            } 
+          />
           <Route path="/" element={<Navigate to="/login" replace />} />
         </Routes>
       </div>

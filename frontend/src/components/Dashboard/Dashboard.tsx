@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { RefreshCw, AlertCircle, Wifi, WifiOff } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
+import DashboardSections from './DashboardSections';
 
 const Dashboard: React.FC = () => {
   const {
@@ -213,27 +214,7 @@ const Dashboard: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Today's Meals</h2>
-              <p className="text-gray-600">Dashboard sections coming soon...</p>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Sustainability Score</h2>
-              <p className="text-gray-600">Sustainability tracking coming soon...</p>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h2>
-              <p className="text-gray-600">Activity feed coming soon...</p>
-            </div>
-            
-            <div className="bg-white rounded-lg shadow p-6 md:col-span-2 lg:col-span-3">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Sustainability Trend</h2>
-              <p className="text-gray-600">Trend chart coming soon...</p>
-            </div>
-          </div>
+          <DashboardSections />
         )}      </main>
     </div>
   );
