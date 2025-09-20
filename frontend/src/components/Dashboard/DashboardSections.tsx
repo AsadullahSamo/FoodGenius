@@ -1,7 +1,8 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { Plus, Calendar, Leaf, ChefHat, Utensils } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import QuickPlanningModal from './QuickPlanningModal';
+import SustainabilityTrend from './SustainabilityTrend';
 import type { Recipe } from '../../types/dashboard';
 
 const getSustainabilityColor = (score: number) =>
@@ -108,6 +109,16 @@ const DashboardSections: React.FC = () => {
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
+  const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
+  const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
+  const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
+
+  // Load sustainability trend data on component mount
+  useEffect(() => {
+    if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
+      loadSustainabilityTrend();
+    }
+  }, [sustainabilityTrend.length, loadingSustainabilityTrend, loadSustainabilityTrend]);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
@@ -162,7 +173,8 @@ const DashboardSections: React.FC = () => {
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 p-6">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center space-x-3">
@@ -324,6 +336,15 @@ const DashboardSections: React.FC = () => {
             </div>
           </div>
         )}
+      </div>
+      </div>
+      
+      <div className="mt-6">
+        <SustainabilityTrend 
+          data={sustainabilityTrend}
+          loading={loadingSustainabilityTrend}
+          userSustainabilityGoal={80} // TODO: Get from user preferences
+        />
       </div>
       
       <QuickPlanningModal

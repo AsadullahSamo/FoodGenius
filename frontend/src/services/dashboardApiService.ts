@@ -51,7 +51,8 @@ const handleApiCall = async <T>(apiCall: () => Promise<{ data: { success: boolea
 
 export const mealPlanApi = {
   getTodaysMealPlan: async (): Promise<MealPlan | null> => {
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = new Date(now.getTime() + (5 * 60 * 60 * 1000)).toISOString().split('T')[0];
 
     try {
       const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
@@ -162,7 +163,8 @@ export const dashboardApi = {
     }
 
     const recentMealPlans = await mealPlanApi.getRecentMealPlans(5);
-    const sustainabilityTrend = generateSustainabilityTrend(recentMealPlans);
+    const trendMealPlans = await mealPlanApi.getRecentMealPlans(14);
+    const sustainabilityTrend = generateSustainabilityTrend(trendMealPlans);
 
     return {
       todaysMealPlan,
@@ -173,7 +175,8 @@ export const dashboardApi = {
   },
 
   createQuickMealPlan: async (selections: QuickMealSelection): Promise<MealPlan> => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date();
+    const localDate = new Date(today.getTime() + (5 * 60 * 60 * 1000)).toISOString().split('T')[0];
 
     try {
       const existingMealPlan = await mealPlanApi.getTodaysMealPlan();
@@ -194,7 +197,7 @@ export const dashboardApi = {
         return updatedPlan;
       } else {
         const payload: CreateMealPlanPayload = {
-          planDate: today,
+          planDate: localDate,
           breakfastRecipeId: selections.breakfast || null,
           lunchRecipeId: selections.lunch || null,
           dinnerRecipeId: selections.dinner || null,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2 } from 'lucide-react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
 import type { Recipe, QuickMealSelection } from '../../types/dashboard';
@@ -43,62 +43,32 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [combinedScore, setCombinedScore] = useState(0);
+  const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
+  const RECIPES_PER_PAGE = 10;
 
   // Load AI-powered meal suggestions
   const loadSuggestions = useCallback(async () => {
     setLoadingSuggestions(true);
     try {
-      // TODO: Replace with TensorFlow.js AI-powered recommendations based on user preferences
-      // For now, using backend recipe API to get diverse suggestions
-      const allRecipes = await recipeApi.getRecipes({ limit: 20 });
+      const allRecipes = await recipeApi.getRecipes({ limit: 50 });
       
       if (allRecipes.length === 0) {
         setSuggestions([]);
         return;
       }
 
-      // Mock AI logic - TODO: Replace with actual ML model
       const mockSuggestions: MealSuggestion[] = [];
       
-      // Get breakfast suggestions (lighter meals)
-      const breakfastRecipes = allRecipes
-        .filter(r => r.nutritionInfo.calories && r.nutritionInfo.calories < 400)
-        .slice(0, 2);
-      
-      breakfastRecipes.forEach(recipe => {
-        mockSuggestions.push({
-          id: `breakfast-${recipe.id}`,
-          mealType: 'breakfast',
-          recipe,
-          aiReason: 'Light and nutritious start to your day'
-        });
-      });
-
-      // Get lunch suggestions (moderate calories)
-      const lunchRecipes = allRecipes
-        .filter(r => r.nutritionInfo.calories && r.nutritionInfo.calories >= 400 && r.nutritionInfo.calories < 700)
-        .slice(0, 2);
-      
-      lunchRecipes.forEach(recipe => {
-        mockSuggestions.push({
-          id: `lunch-${recipe.id}`,
-          mealType: 'lunch',
-          recipe,
-          aiReason: 'Balanced midday fuel'
-        });
-      });
-
-      // Get dinner suggestions (higher calories, high sustainability)
-      const dinnerRecipes = allRecipes
-        .filter(r => r.sustainabilityScore >= 60)
-        .slice(0, 2);
-      
-      dinnerRecipes.forEach(recipe => {
-        mockSuggestions.push({
-          id: `dinner-${recipe.id}`,
-          mealType: 'dinner',
-          recipe,
-          aiReason: 'Sustainable and satisfying evening meal'
+      allRecipes.forEach(recipe => {
+        ['breakfast', 'lunch', 'dinner'].forEach(mealType => {
+          mockSuggestions.push({
+            id: `${mealType}-${recipe.id}`,
+            mealType: mealType as 'breakfast' | 'lunch' | 'dinner',
+            recipe,
+            aiReason: mealType === 'breakfast' ? 'Start your day right' : 
+                     mealType === 'lunch' ? 'Perfect midday fuel' : 
+                     'End your day well'
+          });
         });
       });
 
@@ -162,6 +132,23 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }));
   }, []);
 
+  const handlePageChange = useCallback((mealType: string, direction: 'prev' | 'next') => {
+    setCurrentPage(prev => {
+      const mealSuggestions = suggestions.filter(s => s.mealType === mealType);
+      const totalPages = Math.ceil(mealSuggestions.length / RECIPES_PER_PAGE);
+      const currentPageNum = prev[mealType] || 0;
+      
+      let newPage = currentPageNum;
+      if (direction === 'next' && currentPageNum < totalPages - 1) {
+        newPage = currentPageNum + 1;
+      } else if (direction === 'prev' && currentPageNum > 0) {
+        newPage = currentPageNum - 1;
+      }
+      
+      return { ...prev, [mealType]: newPage };
+    });
+  }, [suggestions, RECIPES_PER_PAGE]);
+
   const handleSave = useCallback(async () => {
     try {
       await createQuickMealPlan(selectedMeals);
@@ -176,6 +163,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setSuggestions([]);
     setCombinedScore(0);
     setLoadingSuggestions(false);
+    setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     onClose();
   }, [onClose]);
 
@@ -184,8 +172,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   return (
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
         <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={handleClose} />        
-        <div className="inline-block w-full max-w-4xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg">
-          <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="inline-block w-full max-w-4xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg max-h-[90vh] flex flex-col">
+          <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <Sparkles className="h-6 w-6 text-green-600" />
               <h2 className="text-xl font-semibold text-gray-900">Quick Meal Planning</h2>
@@ -198,7 +186,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             </button>
           </div>
 
-          <div className="p-6">
+          <div className="p-6 flex-1 overflow-y-auto">
             
             {MEAL_TYPES.some(type => selectedMeals[type]) && (
               <div className="mb-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
@@ -232,19 +220,48 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 {MEAL_TYPES.map(mealType => {
                   const mealSuggestions = suggestions.filter(s => s.mealType === mealType);
                   const selectedRecipeId = selectedMeals[mealType];
+                  const currentPageNum = currentPage[mealType] || 0;
+                  const startIndex = currentPageNum * RECIPES_PER_PAGE;
+                  const endIndex = startIndex + RECIPES_PER_PAGE;
+                  const paginatedSuggestions = mealSuggestions.slice(startIndex, endIndex);
+                  const totalPages = Math.ceil(mealSuggestions.length / RECIPES_PER_PAGE);
                   
                   return (
                     <div key={mealType} className="space-y-3">
-                      <h3 className="text-lg font-medium text-gray-900 capitalize flex items-center space-x-2">
-                        <ChefHat className="h-5 w-5 text-gray-400" />
-                        <span>{mealType}</span>
-                        {selectedRecipeId && (
-                          <span className="text-sm text-green-600 font-normal">✓ Selected</span>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-medium text-gray-900 capitalize flex items-center space-x-2">
+                          <ChefHat className="h-5 w-5 text-gray-400" />
+                          <span>{mealType}</span>
+                          {selectedRecipeId && (
+                            <span className="text-sm text-green-600 font-normal">✓ Selected</span>
+                          )}
+                        </h3>
+                        
+                        {totalPages > 1 && (
+                          <div className="flex items-center space-x-2">
+                            <button
+                              onClick={() => handlePageChange(mealType, 'prev')}
+                              disabled={currentPageNum === 0}
+                              className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <span className="text-sm text-gray-600">
+                              {currentPageNum + 1} / {totalPages}
+                            </span>
+                            <button
+                              onClick={() => handlePageChange(mealType, 'next')}
+                              disabled={currentPageNum >= totalPages - 1}
+                              className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <ChevronRight className="h-4 w-4" />
+                            </button>
+                          </div>
                         )}
-                      </h3>
+                      </div>
                       
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {mealSuggestions.map(suggestion => {
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {paginatedSuggestions.map(suggestion => {
                           const isSelected = selectedRecipeId === suggestion.recipe.id;
                           
                           return (
@@ -319,7 +336,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             )}
           </div>
 
-          <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
+          <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50 flex-shrink-0">
             <div className="flex items-center space-x-4">
               <div className="flex items-center space-x-2">
                 <div className="flex space-x-1">
