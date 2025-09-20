@@ -1,7 +1,7 @@
-import React, { useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useState } from 'react';
 import { Plus, Calendar, Leaf, TrendingUp, ChefHat, Utensils } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
+import QuickPlanningModal from './QuickPlanningModal';
 import type { Recipe } from '../../types/dashboard';
 
 const getSustainabilityColor = (score: number) =>
@@ -105,7 +105,7 @@ const MealCard: React.FC<{
 );
 
 const DashboardSections: React.FC = () => {
-  const navigate = useNavigate();
+  const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
   
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
@@ -134,7 +134,7 @@ const DashboardSections: React.FC = () => {
     []
   );
 
-  const handleQuickPlan = useCallback(() => navigate('/meal-planning'), [navigate]);
+  const handleQuickPlan = useCallback(() => setIsQuickPlanModalOpen(true), []);
 
   const makeAddMealHandler = useCallback(
     (mealType: string) => () => handleAddMeal(mealType),
@@ -304,6 +304,11 @@ const DashboardSections: React.FC = () => {
           </div>
         )}
       </div>
+
+      <QuickPlanningModal
+        isOpen={isQuickPlanModalOpen}
+        onClose={() => setIsQuickPlanModalOpen(false)}
+      />
     </div>
   );
 };

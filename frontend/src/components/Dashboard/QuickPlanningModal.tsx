@@ -1,0 +1,324 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2 } from 'lucide-react';
+import useDashboardStore from '../../stores/dashboardStore';
+import { recipeApi } from '../../services/dashboardApiService';
+import type { Recipe, QuickMealSelection } from '../../types/dashboard';
+
+interface QuickPlanningModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+interface MealSuggestion {
+  id: string;
+  mealType: 'breakfast' | 'lunch' | 'dinner';
+  recipe: Recipe;
+  aiReason?: string;
+}
+
+const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
+
+const getSustainabilityClasses = (score: number) => {
+  if (score >= 80) return 'text-green-600 bg-green-50 border-green-200';
+  if (score >= 50) return 'text-yellow-600 bg-yellow-50 border-yellow-200';
+  return 'text-red-600 bg-red-50 border-red-200';
+};
+
+const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose }) => {
+  const { createQuickMealPlan, loadingQuickPlan, todaysMealPlan } = useDashboardStore();
+  
+  const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
+  const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [combinedScore, setCombinedScore] = useState(0);
+
+  // Load AI-powered meal suggestions
+  const loadSuggestions = useCallback(async () => {
+    setLoadingSuggestions(true);
+    try {
+      // TODO: Replace with TensorFlow.js AI-powered recommendations based on user preferences
+      // For now, using backend recipe API to get diverse suggestions
+      const allRecipes = await recipeApi.getRecipes({ limit: 20 });
+      
+      if (allRecipes.length === 0) {
+        setSuggestions([]);
+        return;
+      }
+
+      // Mock AI logic - TODO: Replace with actual ML model
+      const mockSuggestions: MealSuggestion[] = [];
+      
+      // Get breakfast suggestions (lighter meals)
+      const breakfastRecipes = allRecipes
+        .filter(r => r.nutritionInfo.calories && r.nutritionInfo.calories < 400)
+        .slice(0, 2);
+      
+      breakfastRecipes.forEach(recipe => {
+        mockSuggestions.push({
+          id: `breakfast-${recipe.id}`,
+          mealType: 'breakfast',
+          recipe,
+          aiReason: 'Light and nutritious start to your day'
+        });
+      });
+
+      // Get lunch suggestions (moderate calories)
+      const lunchRecipes = allRecipes
+        .filter(r => r.nutritionInfo.calories && r.nutritionInfo.calories >= 400 && r.nutritionInfo.calories < 700)
+        .slice(0, 2);
+      
+      lunchRecipes.forEach(recipe => {
+        mockSuggestions.push({
+          id: `lunch-${recipe.id}`,
+          mealType: 'lunch',
+          recipe,
+          aiReason: 'Balanced midday fuel'
+        });
+      });
+
+      // Get dinner suggestions (higher calories, high sustainability)
+      const dinnerRecipes = allRecipes
+        .filter(r => r.sustainabilityScore >= 60)
+        .slice(0, 2);
+      
+      dinnerRecipes.forEach(recipe => {
+        mockSuggestions.push({
+          id: `dinner-${recipe.id}`,
+          mealType: 'dinner',
+          recipe,
+          aiReason: 'Sustainable and satisfying evening meal'
+        });
+      });
+
+      setSuggestions(mockSuggestions);
+    } catch (error) {
+      console.error('Failed to load meal suggestions:', error);
+      setSuggestions([]);
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  }, []);
+
+  // Calculate combined sustainability score
+  useEffect(() => {
+    const selectedRecipes = Object.values(selectedMeals)
+      .map(recipeId => suggestions.find(s => s.recipe.id === recipeId)?.recipe)
+      .filter(Boolean) as Recipe[];
+    
+    if (selectedRecipes.length === 0) {
+      setCombinedScore(0);
+      return;
+    }
+
+    const avgScore = selectedRecipes.reduce((sum, recipe) => sum + recipe.sustainabilityScore, 0) / selectedRecipes.length;
+    setCombinedScore(Math.round(avgScore));
+  }, [selectedMeals, suggestions]);
+
+  useEffect(() => {
+    if (isOpen && todaysMealPlan) {
+      setSelectedMeals({
+        breakfast: todaysMealPlan.breakfastRecipeId,
+        lunch: todaysMealPlan.lunchRecipeId,
+        dinner: todaysMealPlan.dinnerRecipeId
+      });
+    }
+  }, [isOpen, todaysMealPlan]);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadSuggestions();
+    }
+  }, [isOpen, loadSuggestions]);
+
+  const handleMealSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', recipeId: string) => {
+    setSelectedMeals(prev => ({
+      ...prev,
+      [mealType]: prev[mealType] !== recipeId ? recipeId : undefined
+    }));
+  }, []);
+
+  const handleSave = useCallback(async () => {
+    try {
+      await createQuickMealPlan(selectedMeals);
+      onClose();
+    } catch (error) {
+      console.error('Failed to save meal plan:', error);
+    }
+  }, [selectedMeals, createQuickMealPlan, onClose]);
+
+  const handleClose = useCallback(() => {
+    setSelectedMeals({});
+    setSuggestions([]);
+    onClose();
+  }, [onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
+        <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={handleClose} />        
+        <div className="inline-block w-full max-w-4xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg">
+          <div className="flex items-center justify-between p-6 border-b border-gray-200">
+            <div className="flex items-center space-x-3">
+              <Sparkles className="h-6 w-6 text-green-600" />
+              <h2 className="text-xl font-semibold text-gray-900">Quick Meal Planning</h2>
+            </div>
+            <button
+              onClick={handleClose}
+              className="text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+
+          <div className="p-6">
+            {MEAL_TYPES.some(type => selectedMeals[type]) && (
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <Leaf className="h-5 w-5 text-green-600" />
+                    <span className="font-medium text-gray-900">Sustainability Preview</span>
+                  </div>
+                  <div className={`px-3 py-1 rounded-full text-sm font-medium ${getSustainabilityClasses(combinedScore)}`}>
+                    {combinedScore}/100
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {loadingSuggestions && (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                <span className="ml-3 text-gray-600">Loading AI suggestions...</span>
+              </div>
+            )}
+
+            {!loadingSuggestions && suggestions.length > 0 && (
+              <div className="space-y-6">
+                {MEAL_TYPES.map(mealType => {
+                  const mealSuggestions = suggestions.filter(s => s.mealType === mealType);
+                  const selectedRecipeId = selectedMeals[mealType];
+                  
+                  return (
+                    <div key={mealType} className="space-y-3">
+                      <h3 className="text-lg font-medium text-gray-900 capitalize flex items-center space-x-2">
+                        <ChefHat className="h-5 w-5 text-gray-400" />
+                        <span>{mealType}</span>
+                        {selectedRecipeId && (
+                          <span className="text-sm text-green-600 font-normal">✓ Selected</span>
+                        )}
+                      </h3>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {mealSuggestions.map(suggestion => {
+                          const isSelected = selectedRecipeId === suggestion.recipe.id;
+                          
+                          return (
+                            <div
+                              key={suggestion.id}
+                              onClick={() => handleMealSelect(mealType, suggestion.recipe.id)}
+                              className={`p-4 border-2 rounded-lg cursor-pointer transition-all hover:shadow-md ${
+                                isSelected 
+                                  ? 'border-green-500 bg-green-50' 
+                                  : 'border-gray-200 hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="flex items-start space-x-3">
+                                <div className="w-16 h-16 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
+                                  {suggestion.recipe.imageUrl ? (
+                                    <img
+                                      src={suggestion.recipe.imageUrl}
+                                      alt={suggestion.recipe.title}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center">
+                                      <ChefHat className="h-6 w-6 text-gray-400" />
+                                    </div>
+                                  )}
+                                </div>
+                                
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-gray-900 truncate">
+                                    {suggestion.recipe.title}
+                                  </h4>
+                                  
+                                  <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                                    {suggestion.recipe.prepTime && (
+                                      <div className="flex items-center space-x-1">
+                                        <Clock className="h-3 w-3" />
+                                        <span>{suggestion.recipe.prepTime}m</span>
+                                      </div>
+                                    )}
+                                    <div className="flex items-center space-x-1">
+                                      <Leaf className="h-3 w-3" />
+                                      <span>{suggestion.recipe.sustainabilityScore}/100</span>
+                                    </div>
+                                    {suggestion.recipe.nutritionInfo.calories && (
+                                      <span>{Math.round(suggestion.recipe.nutritionInfo.calories)} cal</span>
+                                    )}
+                                  </div>
+                                  
+                                  {suggestion.aiReason && (
+                                    <p className="text-xs text-gray-400 mt-2 italic">
+                                      {suggestion.aiReason}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {!loadingSuggestions && suggestions.length === 0 && (
+              <div className="text-center py-12">
+                <ChefHat className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500 mb-2">No recipe suggestions available</p>
+                <p className="text-sm text-gray-400">Try adding some recipes to your collection first</p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
+            <div className="text-sm text-gray-500">
+              {MEAL_TYPES.filter(type => selectedMeals[type]).length} of {MEAL_TYPES.length} meals selected
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleClose}
+                className="px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={loadingQuickPlan || MEAL_TYPES.every(type => !selectedMeals[type])}
+                className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
+              >
+                {loadingQuickPlan ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />
+                    <span>Save Meal Plan</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+  );
+};
+
+export default QuickPlanningModal;
