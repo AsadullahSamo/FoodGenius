@@ -1,0 +1,206 @@
+import api from './api';
+import type {
+  MealPlan,
+  Recipe,
+  MealPlanApiResponse,
+  MealPlansListApiResponse,
+  RecipeApiResponse,
+  RecipesListApiResponse,
+  CreateMealPlanPayload,
+  UpdateMealPlanPayload,
+  RecipeQueryParams,
+  DashboardApiError,
+  SustainabilityDataPoint,
+  QuickMealSelection
+} from '../types/dashboard';
+import type { AxiosError } from 'axios';
+
+const transformError = (error: AxiosError): DashboardApiError => {
+  if (error.response?.data) {
+    const responseData = error.response.data as any;
+    return {
+      message: responseData.message || 'An error occurred',
+      status: error.response.status,
+      field: responseData.field
+    };
+  }
+  
+  if (error.request) {
+    return {
+      message: 'Network error - please check your connection',
+      status: 0
+    };
+  }
+  
+  return {
+    message: error.message || 'An unexpected error occurred'
+  };
+};
+
+const handleApiCall = async <T>(apiCall: () => Promise<{ data: { success: boolean; message?: string; data: T } }>): Promise<T> => {
+  try {
+    const response = await apiCall();
+    if (response.data.success) {
+      return response.data.data;
+    }
+    throw new Error(response.data.message || 'API call failed');
+  } catch (error) {
+    throw transformError(error as AxiosError);
+  }
+};
+
+export const mealPlanApi = {
+  getTodaysMealPlan: async (): Promise<MealPlan | null> => {
+    const today = new Date().toISOString().split('T')[0];
+    const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
+      params: { planDate: today }
+    });
+    
+    if (response.data.success && response.data.data.length > 0) {
+      return response.data.data[0];
+    }
+    return null;
+  },
+
+  getMealPlan: (id: string) => 
+    handleApiCall(() => api.get<MealPlanApiResponse>(`/meal-plans/${id}`)),
+
+  getRecentMealPlans: async (limit = 5): Promise<MealPlan[]> => {
+    try {
+      const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
+        params: { limit, offset: 0 }
+      });
+      return response.data.success ? response.data.data : [];
+    } catch (error) {
+      throw transformError(error as AxiosError);
+    }
+  },
+
+  createMealPlan: (payload: CreateMealPlanPayload) =>
+    handleApiCall(() => api.post<MealPlanApiResponse>('/meal-plans', payload)),
+
+  updateMealPlan: async (payload: UpdateMealPlanPayload): Promise<MealPlan> => {
+    const { id, ...updateData } = payload;
+    return handleApiCall(() => api.put<MealPlanApiResponse>(`/meal-plans/${id}`, updateData));
+  },
+
+  deleteMealPlan: async (id: string): Promise<void> => {
+    try {
+      const response = await api.delete(`/meal-plans/${id}`);
+      if (!response.data.success) {
+        throw new Error(response.data.message || 'Failed to delete meal plan');
+      }
+    } catch (error) {
+      throw transformError(error as AxiosError);
+    }
+  }
+};
+
+export const recipeApi = {
+  getRecipe: (id: string) =>
+    handleApiCall(() => api.get<RecipeApiResponse>(`/recipes/${id}`)),
+
+  getRecipesByIds: async (ids: string[]): Promise<Recipe[]> => {
+    const recipes = await Promise.allSettled(ids.map(id => recipeApi.getRecipe(id)));
+    return recipes
+      .filter((result): result is PromiseFulfilledResult<Recipe> => result.status === 'fulfilled')
+      .map(result => result.value);
+  },
+
+  getRecipes: async (params: RecipeQueryParams = {}): Promise<Recipe[]> => {
+    try {
+      const response = await api.get<RecipesListApiResponse>('/recipes', { params });
+      return response.data.success ? response.data.data : [];
+    } catch (error) {
+      throw transformError(error as AxiosError);
+    }
+  }
+};
+
+export const dashboardApi = {
+  getDashboardData: async () => {
+    const todaysMealPlan = await mealPlanApi.getTodaysMealPlan();
+    
+    let todaysRecipes: Recipe[] = [];
+    if (todaysMealPlan) {
+      const recipeIds = [
+        todaysMealPlan.breakfastRecipeId,
+        todaysMealPlan.lunchRecipeId,
+        todaysMealPlan.dinnerRecipeId
+      ].filter(Boolean) as string[];
+      
+      if (recipeIds.length > 0) {
+        todaysRecipes = await recipeApi.getRecipesByIds(recipeIds);
+      }
+    }
+    
+    const recentMealPlans = await mealPlanApi.getRecentMealPlans(5);
+    const sustainabilityTrend = generateSustainabilityTrend(recentMealPlans);
+    
+    return {
+      todaysMealPlan,
+      todaysRecipes,
+      recentMealPlans,
+      sustainabilityTrend
+    };
+  },
+
+  createQuickMealPlan: (selections: QuickMealSelection): Promise<MealPlan> => {
+    const today = new Date().toISOString().split('T')[0];
+    const payload: CreateMealPlanPayload = {
+      planDate: today,
+      breakfastRecipeId: selections.breakfast,
+      lunchRecipeId: selections.lunch,
+      dinnerRecipeId: selections.dinner,
+      snacks: [],
+      totalNutrition: {}
+    };
+    
+    return mealPlanApi.createMealPlan(payload);
+  }
+};
+
+const generateSustainabilityTrend = (mealPlans: MealPlan[]): SustainabilityDataPoint[] => {
+  const sortedPlans = [...mealPlans].sort((a, b) => 
+    new Date(b.planDate).getTime() - new Date(a.planDate).getTime()
+  );
+  
+  return sortedPlans.slice(0, 7).map(plan => ({
+    date: plan.planDate,
+    score: Number(plan.dailySustainabilityScore) || 0,
+    carbonFootprint: Math.max(0, 10 - (Number(plan.dailySustainabilityScore) || 0) / 10)
+  })).reverse();
+};
+
+export const withRetry = async <T>(
+  apiCall: () => Promise<T>,
+  maxRetries = 3,
+  delay = 1000
+): Promise<T> => {
+  let lastError: DashboardApiError;
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await apiCall();
+    } catch (error) {
+      lastError = error as DashboardApiError;
+      
+      if (lastError.status && lastError.status >= 400 && lastError.status < 500) {
+        throw lastError;
+      }
+      
+      if (attempt < maxRetries) {
+        await new Promise(resolve => setTimeout(resolve, delay * attempt));
+      }
+    }
+  }
+  
+  throw lastError!;
+};
+
+export default {
+  mealPlan: mealPlanApi,
+  recipe: recipeApi,
+  dashboard: dashboardApi,
+  withRetry
+};
