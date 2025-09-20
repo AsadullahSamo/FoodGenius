@@ -38,12 +38,12 @@ export interface MealPlan {
   id: string;
   userId: string;
   planDate: string;
-  breakfastRecipeId?: string;
-  lunchRecipeId?: string;
-  dinnerRecipeId?: string;
+  breakfastRecipeId?: string | null;
+  lunchRecipeId?: string | null;
+  dinnerRecipeId?: string | null;
   snacks: SnackItem[];
   totalNutrition: NutritionInfo;
-  dailySustainabilityScore: number;
+  dailySustainabilityScore: number | null;
   createdAt: string;
 }
 
@@ -94,12 +94,12 @@ export interface RecipeQueryParams extends BaseQueryParams {
 
 export interface CreateMealPlanPayload {
   planDate: string;
-  breakfastRecipeId?: string;
-  lunchRecipeId?: string;
-  dinnerRecipeId?: string;
+  breakfastRecipeId?: string | null;
+  lunchRecipeId?: string | null;
+  dinnerRecipeId?: string | null;
   snacks?: SnackItem[];
   totalNutrition?: NutritionInfo;
-  dailySustainabilityScore?: number;
+  dailySustainabilityScore?: number | null;
 }
 
 export interface UpdateMealPlanPayload extends Partial<CreateMealPlanPayload> {

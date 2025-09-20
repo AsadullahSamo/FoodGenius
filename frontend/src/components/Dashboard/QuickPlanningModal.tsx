@@ -19,9 +19,21 @@ interface MealSuggestion {
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
 
 const getSustainabilityClasses = (score: number) => {
-  if (score >= 80) return 'text-green-600 bg-green-50 border-green-200';
-  if (score >= 50) return 'text-yellow-600 bg-yellow-50 border-yellow-200';
-  return 'text-red-600 bg-red-50 border-red-200';
+  if (score >= 80) return 'text-green-700 bg-green-100 border-green-300 shadow-green-100';
+  if (score >= 50) return 'text-yellow-700 bg-yellow-100 border-yellow-300 shadow-yellow-100';
+  return 'text-red-700 bg-red-100 border-red-300 shadow-red-100';
+};
+
+const getSustainabilityIcon = (score: number) => {
+  if (score >= 80) return '🌱';
+  if (score >= 50) return '🌿';
+  return '🔶';
+};
+
+const getSustainabilityLabel = (score: number) => {
+  if (score >= 80) return 'Excellent environmental impact';
+  if (score >= 50) return 'Good environmental impact';
+  return 'Needs improvement';
 };
 
 const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose }) => {
@@ -99,9 +111,16 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, []);
 
-  // Calculate combined sustainability score
   useEffect(() => {
-    const selectedRecipes = Object.values(selectedMeals)
+    const selectedRecipeIds = Object.values(selectedMeals).filter(Boolean);
+    
+    if (selectedRecipeIds.length === 0) {
+      setCombinedScore(0);
+      return;
+    }
+
+    // Find all selected recipes from suggestions
+    const selectedRecipes = selectedRecipeIds
       .map(recipeId => suggestions.find(s => s.recipe.id === recipeId)?.recipe)
       .filter(Boolean) as Recipe[];
     
@@ -110,17 +129,23 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       return;
     }
 
-    const avgScore = selectedRecipes.reduce((sum, recipe) => sum + recipe.sustainabilityScore, 0) / selectedRecipes.length;
+    // Calculate weighted average based on actual selected recipes
+    const totalScore = selectedRecipes.reduce((sum, recipe) => sum + Number(recipe.sustainabilityScore || 0), 0);
+    const avgScore = totalScore / selectedRecipes.length;
     setCombinedScore(Math.round(avgScore));
   }, [selectedMeals, suggestions]);
 
   useEffect(() => {
-    if (isOpen && todaysMealPlan) {
-      setSelectedMeals({
-        breakfast: todaysMealPlan.breakfastRecipeId,
-        lunch: todaysMealPlan.lunchRecipeId,
-        dinner: todaysMealPlan.dinnerRecipeId
-      });
+    if (isOpen) {
+      if (todaysMealPlan) {
+        setSelectedMeals({
+          breakfast: todaysMealPlan.breakfastRecipeId || undefined,
+          lunch: todaysMealPlan.lunchRecipeId || undefined,
+          dinner: todaysMealPlan.dinnerRecipeId || undefined
+        });
+      } else {
+        setSelectedMeals({});
+      }
     }
   }, [isOpen, todaysMealPlan]);
 
@@ -149,6 +174,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const handleClose = useCallback(() => {
     setSelectedMeals({});
     setSuggestions([]);
+    setCombinedScore(0);
+    setLoadingSuggestions(false);
     onClose();
   }, [onClose]);
 
@@ -172,14 +199,21 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           </div>
 
           <div className="p-6">
+            
             {MEAL_TYPES.some(type => selectedMeals[type]) && (
-              <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+              <div className="mb-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <Leaf className="h-5 w-5 text-green-600" />
-                    <span className="font-medium text-gray-900">Sustainability Preview</span>
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Leaf className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <span className="font-semibold text-gray-900">Sustainability Preview</span>
+                      <p className="text-sm text-gray-600">{getSustainabilityLabel(combinedScore)}</p>
+                    </div>
                   </div>
-                  <div className={`px-3 py-1 rounded-full text-sm font-medium ${getSustainabilityClasses(combinedScore)}`}>
+                  <div className={`px-4 py-2 rounded-full text-sm font-bold border-2 shadow-sm ${getSustainabilityClasses(combinedScore)}`}>
+                    <span className="mr-1">{getSustainabilityIcon(combinedScore)}</span>
                     {combinedScore}/100
                   </div>
                 </div>
@@ -286,8 +320,23 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           </div>
 
           <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
-            <div className="text-sm text-gray-500">
-              {MEAL_TYPES.filter(type => selectedMeals[type]).length} of {MEAL_TYPES.length} meals selected
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <div className="flex space-x-1">
+                  {MEAL_TYPES.map((mealType) => (
+                    <div
+                      key={mealType}
+                      className={`w-3 h-3 rounded-full ${
+                        selectedMeals[mealType] ? 'bg-green-500' : 'bg-gray-300'
+                      }`}
+                      title={`${mealType} ${selectedMeals[mealType] ? 'selected' : 'not selected'}`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm font-medium text-gray-700">
+                  {MEAL_TYPES.filter(type => selectedMeals[type]).length} of {MEAL_TYPES.length} meals selected
+                </span>
+              </div>
             </div>
             
             <div className="flex items-center space-x-3">
@@ -299,7 +348,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               </button>
               <button
                 onClick={handleSave}
-                disabled={loadingQuickPlan || MEAL_TYPES.every(type => !selectedMeals[type])}
+                disabled={loadingQuickPlan}
                 className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
               >
                 {loadingQuickPlan ? (

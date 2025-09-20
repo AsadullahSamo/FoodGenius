@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Plus, Calendar, Leaf, TrendingUp, ChefHat, Utensils } from 'lucide-react';
+import { Plus, Calendar, Leaf, ChefHat, Utensils } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import type { Recipe } from '../../types/dashboard';
@@ -12,9 +12,6 @@ const getSustainabilityBgColor = (score: number) =>
 const getSustainabilityMessage = (score: number) => {
   return score >= 80 ? 'Excellent choices! 🌱' : score >= 50 ? 'Good progress! 🌿' : 'Room for improvement 🌱';
 };
-
-const formatDate = (dateString: string) =>
-  new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
@@ -29,20 +26,10 @@ const MealSkeletonItem: React.FC = () => (
   </div>
 );
 
-const ActivitySkeletonItem: React.FC = () => (
-  <div className="animate-pulse flex items-center space-x-3">
-    <div className="w-10 h-10 bg-gray-200 rounded-lg"></div>
-    <div className="flex-1">
-      <div className="h-4 bg-gray-200 rounded w-3/4 mb-1"></div>
-      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-    </div>
-  </div>
-);
-
-const SkeletonList: React.FC<{ count: number; type: 'meal' | 'activity' }> = ({ count, type }) => (
+const SkeletonList: React.FC<{ count: number }> = ({ count }) => (
   <>
     {[...Array(count)].map((_, i) => (
-      type === 'meal' ? <MealSkeletonItem key={i} /> : <ActivitySkeletonItem key={i} />
+      <MealSkeletonItem key={i} />
     ))}
   </>
 );
@@ -50,68 +37,77 @@ const SkeletonList: React.FC<{ count: number; type: 'meal' | 'activity' }> = ({ 
 const MealCard: React.FC<{
   mealType: string;
   recipe?: Recipe;
-  onAddMeal: () => void;
   onRecipeClick: () => void;
-}> = React.memo(({ mealType, recipe, onAddMeal, onRecipeClick }) => (
-    <div className="flex items-center justify-between p-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
-      <div className="flex items-center space-x-3">
-        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+}> = React.memo(({ mealType, recipe, onRecipeClick }) => {
+  const mealIcons = {
+    breakfast: '🌅',
+    lunch: '☀️', 
+    dinner: '🌙'
+  };
+  
+  return (
+    <div className="group relative bg-white border border-gray-200 rounded-xl hover:border-green-300 hover:shadow-lg transition-all duration-300 overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-r from-green-50/0 to-green-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+      <div className="relative flex items-center space-x-3 p-3">
+        <div className="flex-shrink-0">
           {recipe?.imageUrl ? (
-            <img
-              src={recipe.imageUrl}
-              alt={recipe.title}
-              className="w-full h-full object-cover rounded-lg"
-            />
+            <div className="w-12 h-12 rounded-lg overflow-hidden shadow-sm ring-1 ring-white">
+              <img
+                src={recipe.imageUrl}
+                alt={recipe.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            </div>
           ) : (
-            <ChefHat className="h-6 w-6 text-gray-400" />
+            <div className="w-12 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center shadow-sm">
+              <div className="text-xl">{mealIcons[mealType as keyof typeof mealIcons]}</div>
+            </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="font-medium text-gray-900 capitalize text-sm">{mealType}</h4>
+          <div className="flex items-center space-x-2 mb-1">
+            <h4 className="font-semibold text-gray-900 capitalize text-sm">{mealType}</h4>
+            <div className="w-1.5 h-1.5 bg-green-400 rounded-full opacity-60"></div>
+          </div>
           {recipe ? (
             <div>
               <button
-                className="text-sm text-gray-600 truncate hover:text-green-600 transition-colors text-left w-full"
+                className="text-gray-700 hover:text-green-700 font-medium transition-colors text-left w-full text-sm truncate mb-1"
                 onClick={onRecipeClick}
                 type="button"
               >
                 {recipe.title}
-              </button>              
-              <div className="flex items-center space-x-2 text-xs text-gray-500 mt-1">
-                <span>{recipe.prepTime ? `${recipe.prepTime} min` : 'Quick'}</span>
-                <span>•</span>
-                <div className="flex items-center">
-                  <Leaf className="h-3 w-3 mr-1" />
-                  <span>{recipe.sustainabilityScore}/100</span>
+              </button>
+              <div className="flex items-center space-x-2 text-xs">
+                <div className="flex items-center space-x-1 bg-blue-50 px-1.5 py-0.5 rounded-md">
+                  <span className="text-blue-600">⏱</span>
+                  <span className="text-blue-700 font-medium">{recipe.prepTime ? `${recipe.prepTime}m` : 'Quick'}</span>
+                </div>
+                <div className="flex items-center space-x-1 bg-green-50 px-1.5 py-0.5 rounded-md">
+                  <Leaf className="h-2.5 w-2.5 text-green-600" />
+                  <span className="text-green-700 font-medium">{recipe.sustainabilityScore}</span>
                 </div>
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-500">Not planned</p>
+            <div className="flex items-center space-x-2">
+              <p className="text-gray-500 text-sm">Not planned yet</p>
+              <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
+              <span className="text-xs text-gray-400">Click to add</span>
+            </div>
           )}
         </div>
       </div>
-      {!recipe && (
-        <button
-          onClick={onAddMeal}
-          className="flex items-center justify-center w-8 h-8 bg-green-100 hover:bg-green-200 text-green-600 rounded-full transition-colors"
-          title={`Add ${mealType}`}
-        >
-          <Plus className="h-4 w-4" />
-        </button>
-      )}
     </div>
-  )
-);
+  );
+});
 
 const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
-  
+
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
-  const recentMealPlans = useDashboardStore(state => state.recentMealPlans);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
-  const loadingRecentActivity = useDashboardStore(state => state.loadingRecentActivity);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
@@ -119,27 +115,46 @@ const DashboardSections: React.FC = () => {
     [todaysRecipes]
   );
 
+  const calculateActualSustainabilityScore = useCallback(() => {
+    if (!todaysMealPlan || todaysRecipes.length === 0) {
+      return todaysMealPlan?.dailySustainabilityScore || 0;
+    }
+
+    const mealRecipeIds = [
+      todaysMealPlan.breakfastRecipeId,
+      todaysMealPlan.lunchRecipeId,
+      todaysMealPlan.dinnerRecipeId
+    ].filter(Boolean);
+
+    if (mealRecipeIds.length === 0) {
+      return 0;
+    }
+
+    const mealRecipes = mealRecipeIds
+      .map(id => todaysRecipes.find(r => r.id === id))
+      .filter(Boolean) as Recipe[];
+
+    if (mealRecipes.length === 0) {
+      return todaysMealPlan.dailySustainabilityScore || 0;
+    }
+
+    const totalScore = mealRecipes.reduce((sum, recipe) => sum + Number(recipe.sustainabilityScore || 0), 0);
+    return Math.round(totalScore / mealRecipes.length);
+  }, [todaysMealPlan, todaysRecipes]);
+
+  const actualSustainabilityScore = calculateActualSustainabilityScore();
+
   const handleRecipeClick = useCallback(
     (recipeId: string) => console.log(`Recipe details for ${recipeId} - Recipe detail pages will be implemented by another team member`),
     []
   );
 
-  const handleMealPlanClick = useCallback(
-    (mealPlanId: string) => console.log(`Meal plan details for ${mealPlanId} - Meal plan detail pages will be implemented by another team member`),
-    []
-  );
-
-  const handleAddMeal = useCallback(
-    (mealType: string) => console.log(`Add ${mealType} - Recipe browsing pages will be implemented by another team member`),
-    []
-  );
 
   const handleQuickPlan = useCallback(() => setIsQuickPlanModalOpen(true), []);
 
-  const makeAddMealHandler = useCallback(
-    (mealType: string) => () => handleAddMeal(mealType),
-    [handleAddMeal]
-  );
+  const handleModalClose = useCallback(() => {
+    setIsQuickPlanModalOpen(false);
+  }, []);
 
   const makeRecipeClickHandler = useCallback(
     (id?: string) => () => id && handleRecipeClick(id),
@@ -147,167 +162,174 @@ const DashboardSections: React.FC = () => {
   );
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Today's Meals</h2>
-          <Calendar className="h-5 w-5 text-gray-400" />
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl mx-auto">
+      <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-md">
+              <Utensils className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-800">Today's Meals</h2>
+              <p className="text-xs text-gray-500">Plan your perfect day</p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-1 text-gray-400">
+            <Calendar className="h-4 w-4" />
+            <span className="text-xs font-medium">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+          </div>
         </div>
         {!loadingTodaysMealPlan && (!todaysMealPlan || (!todaysMealPlan.breakfastRecipeId && !todaysMealPlan.lunchRecipeId && !todaysMealPlan.dinnerRecipeId)) && (
-          <div className="text-center py-6">
-            <ChefHat className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 mb-4">No meals planned for today</p>
+          <div className="text-center py-8">
+            <div className="relative mb-4">
+              <div className="w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full mx-auto flex items-center justify-center shadow-inner">
+                <ChefHat className="h-8 w-8 text-gray-400" />
+              </div>
+              <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-md">
+                <Plus className="h-2.5 w-2.5 text-white" />
+              </div>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-700 mb-2">Ready to plan something delicious?</h3>
+            <p className="text-gray-500 mb-6 max-w-xs mx-auto text-sm">Start planning your meals for today!</p>
             <button
               onClick={handleQuickPlan}
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg font-medium transition-colors inline-flex items-center space-x-2"
+              className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 inline-flex items-center space-x-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
             >
-              <Utensils className="h-5 w-5" />
+              <Utensils className="h-4 w-4" />
               <span>Plan Today's Meals</span>
             </button>
           </div>
         )}
-        
+
         {loadingTodaysMealPlan ? (
-          <div className="space-y-3">
-            <SkeletonList count={3} type="meal" />
+          <div className="space-y-4">
+            <SkeletonList count={3} />
           </div>
         ) : todaysMealPlan && (todaysMealPlan.breakfastRecipeId || todaysMealPlan.lunchRecipeId || todaysMealPlan.dinnerRecipeId) ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {MEAL_TYPES.map(mealType => (
               <MealCard
                 key={mealType}
                 mealType={mealType}
                 recipe={getRecipeById(
-                  mealType === 'breakfast' ? todaysMealPlan?.breakfastRecipeId :
-                  mealType === 'lunch' ? todaysMealPlan?.lunchRecipeId :
-                  mealType === 'dinner' ? todaysMealPlan?.dinnerRecipeId : undefined
-                )}                onAddMeal={makeAddMealHandler(mealType)}
-                onRecipeClick={makeRecipeClickHandler(todaysMealPlan?.[`${mealType}RecipeId` as keyof typeof todaysMealPlan] as string)}
+                  mealType === 'breakfast' ? todaysMealPlan?.breakfastRecipeId || undefined :
+                    mealType === 'lunch' ? todaysMealPlan?.lunchRecipeId || undefined :
+                      mealType === 'dinner' ? todaysMealPlan?.dinnerRecipeId || undefined : undefined
+                )}
+                onRecipeClick={makeRecipeClickHandler((todaysMealPlan?.[`${mealType}RecipeId` as keyof typeof todaysMealPlan] as string | null) || undefined)}
               />
             ))}
           </div>
         ) : null}
         {todaysMealPlan && (todaysMealPlan.breakfastRecipeId || todaysMealPlan.lunchRecipeId || todaysMealPlan.dinnerRecipeId) && (
-          <div className="mt-4 pt-4 border-t border-gray-200">
+          <div className="mt-4 pt-4 border-t border-gray-100">
             <button
               onClick={handleQuickPlan}
-              className="w-full text-green-600 hover:text-green-700 hover:bg-green-50 px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center justify-center space-x-2"
+              className="w-full bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               <span>Modify Plan</span>
             </button>
           </div>
         )}
       </div>
 
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Sustainability Score</h2>
-          <Leaf className="h-5 w-5 text-green-600" />
-        </div>
+      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 rounded-xl shadow-lg border border-green-100 hover:shadow-xl transition-all duration-300 p-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-green-200/15 to-transparent rounded-full -mr-12 -mt-12"></div>
+        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-emerald-200/15 to-transparent rounded-full -ml-8 -mb-8"></div>
         
+        <div className="relative flex items-center justify-between mb-5">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-r from-green-600 to-emerald-700 rounded-lg flex items-center justify-center shadow-md">
+              <Leaf className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-green-800">Sustainability Score</h2>
+              <p className="text-xs text-green-600">Your environmental impact</p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-1">
+            <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></div>
+            <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" style={{animationDelay: '0.5s'}}></div>
+            <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
+          </div>
+        </div>
+
         {loadingTodaysMealPlan ? (
           <div className="animate-pulse">
             <div className="h-16 bg-gray-200 rounded-lg mb-4"></div>
             <div className="h-4 bg-gray-200 rounded w-2/3"></div>
           </div>
         ) : todaysMealPlan ? (
-          <div className="text-center">
-            <div className={`inline-flex items-center justify-center w-20 h-20 rounded-full border-4 ${getSustainabilityBgColor(todaysMealPlan.dailySustainabilityScore)} mb-4`}>
-              <span className={`text-3xl font-bold ${getSustainabilityColor(todaysMealPlan.dailySustainabilityScore)}`}>
-                {Math.round(todaysMealPlan.dailySustainabilityScore)}
-              </span>
-            </div>
-            <p className="text-sm text-gray-600 mb-2">Today's Impact</p>
-            <div className="flex items-center justify-center text-sm text-gray-500">
-              <span>
-                {todaysMealPlan.totalNutrition?.calories ? 
-                  `${Math.round(todaysMealPlan.totalNutrition.calories * 0.0002)} kg CO₂` : 
-                  '0 kg CO₂'
-                }
-              </span>
-            </div>
-            <div className="mt-4 text-xs text-gray-400">
-              {getSustainabilityMessage(todaysMealPlan.dailySustainabilityScore)}
-            </div>
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gray-100 border-4 border-gray-200 mb-4">
-              <span className="text-3xl font-bold text-gray-400">--</span>
-            </div>
-            <p className="text-sm text-gray-500">No meals planned</p>
-            <p className="text-xs text-gray-400 mt-2">Add meals to see your impact</p>
-          </div>
-        )}
-      </div>
-
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Activity</h2>
-          <TrendingUp className="h-5 w-5 text-gray-400" />
-        </div>
-        
-        {loadingRecentActivity ? (
-          <div className="space-y-3">
-            <SkeletonList count={5} type="activity" />
-          </div>
-        ) : recentMealPlans.length > 0 ? (
-          <div className="space-y-3">
-            {recentMealPlans.slice(0, 5).map((mealPlan) => {
-              const completedMeals = [
-                mealPlan.breakfastRecipeId,
-                mealPlan.lunchRecipeId,
-                mealPlan.dinnerRecipeId
-              ].filter(Boolean).length;
-              
-              return (
-                <div
-                  key={mealPlan.id}
-                  className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
-                  onClick={() => handleMealPlanClick(mealPlan.id)}
-                >
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${getSustainabilityBgColor(mealPlan.dailySustainabilityScore)}`}>
-                    <span className={`text-sm font-semibold ${getSustainabilityColor(mealPlan.dailySustainabilityScore)}`}>
-                      {Math.round(mealPlan.dailySustainabilityScore)}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium text-gray-900">
-                        {formatDate(mealPlan.planDate)}
-                      </p>
-                      <div className="flex items-center space-x-1">
-                        {[...Array(3)].map((_, index) => (
-                          <div
-                            key={index}
-                            className={`w-2 h-2 rounded-full ${
-                              index < completedMeals ? 'bg-green-400' : 'bg-gray-200'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      {completedMeals}/3 meals planned
-                    </p>
-                  </div>
+          <div className="relative text-center">
+            <div className="relative inline-block mb-4">
+              <div className={`w-20 h-20 rounded-full border-4 ${getSustainabilityBgColor(actualSustainabilityScore)} shadow-lg relative overflow-hidden`}>
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className={`text-2xl font-bold ${getSustainabilityColor(actualSustainabilityScore)}`}>
+                    {actualSustainabilityScore}
+                  </span>
                 </div>
-              );
-            })}
+              </div>
+              <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2">
+                <div className={`px-2 py-0.5 rounded-full text-xs font-medium shadow-sm ${getSustainabilityBgColor(actualSustainabilityScore)} ${getSustainabilityColor(actualSustainabilityScore)}`}>
+                  /100
+                </div>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              
+              <div className={`px-3 py-2 rounded-lg ${getSustainabilityBgColor(actualSustainabilityScore)} border ${getSustainabilityColor(actualSustainabilityScore).replace('text-', 'border-')}`}>
+                <div className="flex items-center justify-center space-x-2">
+                  <span className="text-lg">
+                    {actualSustainabilityScore >= 80 ? '🌱' : actualSustainabilityScore >= 50 ? '🌿' : '🌾'}
+                  </span>
+                  <span className={`font-medium text-sm ${getSustainabilityColor(actualSustainabilityScore)}`}>
+                    {getSustainabilityMessage(actualSustainabilityScore)}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         ) : (
-          <div className="text-center py-8">
-            <TrendingUp className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-sm text-gray-500 mb-2">No recent activity</p>
-            <p className="text-xs text-gray-400">Start planning meals to see your history</p>
+          <div className="relative text-center py-8">
+            <div className="relative inline-block mb-4">
+              <div className="w-20 h-20 rounded-full border-4 border-dashed border-gray-300 bg-gray-50 shadow-inner relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-100/50 to-transparent"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-2xl text-gray-400 font-light">--</span>
+                </div>
+              </div>
+              <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2">
+                <div className="px-2 py-0.5 bg-gray-200 text-gray-500 rounded-full text-xs font-medium shadow-sm">
+                  /100
+                </div>
+              </div>
+            </div>
+            
+            <div className="space-y-3">
+              <h3 className="text-base font-semibold text-gray-600">No Impact Data Yet</h3>
+              <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
+                <span>🌱</span>
+                <span>Plan meals to track your impact</span>
+              </div>
+              
+              <div className="px-3 py-2 bg-gray-100 border border-dashed border-gray-300 rounded-lg">
+                <div className="flex items-center justify-center space-x-2">
+                  <span className="text-lg">✨</span>
+                  <span className="text-gray-600 font-medium text-sm">Start your sustainability journey!</span>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
-
+      
       <QuickPlanningModal
+        key={todaysMealPlan?.id || 'no-plan'}
         isOpen={isQuickPlanModalOpen}
-        onClose={() => setIsQuickPlanModalOpen(false)}
+        onClose={handleModalClose}
       />
     </div>
   );

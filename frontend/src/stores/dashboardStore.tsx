@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { dashboardApi, withRetry } from '../services/dashboardApiService';
+import { dashboardApi, withRetry, recipeApi } from '../services/dashboardApiService';
 import type {
   MealPlan,
   Recipe,
@@ -127,28 +127,43 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
     set({ loadingQuickPlan: true, error: null });
 
     try {
-      const newMealPlan = await withRetry(async () => {
+      const updatedMealPlan = await withRetry(async () => {
         return await dashboardApi.createQuickMealPlan(meals);
       });
 
-      const { loadTodaysMealPlan, loadRecentActivity } = get();
-      
       set({
-        todaysMealPlan: newMealPlan,
+        todaysMealPlan: updatedMealPlan,
         loadingQuickPlan: false,
-        error: null
+        error: null,
+        lastRefresh: null
       });
+      
+      const recipeIds = [
+        updatedMealPlan.breakfastRecipeId,
+        updatedMealPlan.lunchRecipeId,
+        updatedMealPlan.dinnerRecipeId
+      ].filter(Boolean) as string[];
+      
+      let updatedRecipes: Recipe[] = [];
+      if (recipeIds.length > 0) {
+        updatedRecipes = await recipeApi.getRecipesByIds(recipeIds);
+      }
+      
+      set(state => ({
+        ...state,
+        todaysRecipes: updatedRecipes
+      }));
+      
+      const { loadRecentActivity } = get();
+      await loadRecentActivity();
+      
 
-      Promise.all([
-        loadTodaysMealPlan(),
-        loadRecentActivity()
-      ]).catch(console.error);
 
     } catch (error) {
       const dashboardError = error as DashboardApiError;
       set({
         loadingQuickPlan: false,
-        error: dashboardError.message || 'Failed to create meal plan'
+        error: dashboardError.message || 'Failed to save meal plan'
       });
       throw error;
     }

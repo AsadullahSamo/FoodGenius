@@ -24,14 +24,14 @@ const transformError = (error: AxiosError): DashboardApiError => {
       field: responseData.field
     };
   }
-  
+
   if (error.request) {
     return {
       message: 'Network error - please check your connection',
       status: 0
     };
   }
-  
+
   return {
     message: error.message || 'An unexpected error occurred'
   };
@@ -52,25 +52,52 @@ const handleApiCall = async <T>(apiCall: () => Promise<{ data: { success: boolea
 export const mealPlanApi = {
   getTodaysMealPlan: async (): Promise<MealPlan | null> => {
     const today = new Date().toISOString().split('T')[0];
-    const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
-      params: { planDate: today }
-    });
-    
-    if (response.data.success && response.data.data.length > 0) {
-      return response.data.data[0];
+
+    try {
+      const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
+        params: { limit: 50 } 
+      });
+
+      if (response.data.success && response.data.data.length > 0) {
+        const todaysMealPlans = response.data.data.filter(plan => {
+          const planDate = plan.planDate.split('T')[0]; 
+          return planDate === today;
+        });
+
+        if (todaysMealPlans.length === 0) {
+          return null;
+        }
+
+        const mostRecentPlan = todaysMealPlans.sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        )[0];
+
+        return mostRecentPlan;
+      }
+      return null;
+    } catch (error) {
+      throw transformError(error as AxiosError);
     }
-    return null;
   },
 
-  getMealPlan: (id: string) => 
+  getMealPlan: (id: string) =>
     handleApiCall(() => api.get<MealPlanApiResponse>(`/meal-plans/${id}`)),
 
   getRecentMealPlans: async (limit = 5): Promise<MealPlan[]> => {
     try {
       const response = await api.get<MealPlansListApiResponse>('/meal-plans', {
-        params: { limit, offset: 0 }
+        params: { limit: limit * 2, offset: 0 }
       });
-      return response.data.success ? response.data.data : [];
+
+      if (response.data.success && response.data.data.length > 0) {
+        const sortedPlans = response.data.data
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, limit);
+
+        return sortedPlans;
+      }
+
+      return [];
     } catch (error) {
       throw transformError(error as AxiosError);
     }
@@ -120,7 +147,7 @@ export const recipeApi = {
 export const dashboardApi = {
   getDashboardData: async () => {
     const todaysMealPlan = await mealPlanApi.getTodaysMealPlan();
-    
+
     let todaysRecipes: Recipe[] = [];
     if (todaysMealPlan) {
       const recipeIds = [
@@ -128,15 +155,15 @@ export const dashboardApi = {
         todaysMealPlan.lunchRecipeId,
         todaysMealPlan.dinnerRecipeId
       ].filter(Boolean) as string[];
-      
+
       if (recipeIds.length > 0) {
         todaysRecipes = await recipeApi.getRecipesByIds(recipeIds);
       }
     }
-    
+
     const recentMealPlans = await mealPlanApi.getRecentMealPlans(5);
     const sustainabilityTrend = generateSustainabilityTrend(recentMealPlans);
-    
+
     return {
       todaysMealPlan,
       todaysRecipes,
@@ -145,26 +172,51 @@ export const dashboardApi = {
     };
   },
 
-  createQuickMealPlan: (selections: QuickMealSelection): Promise<MealPlan> => {
+  createQuickMealPlan: async (selections: QuickMealSelection): Promise<MealPlan> => {
     const today = new Date().toISOString().split('T')[0];
-    const payload: CreateMealPlanPayload = {
-      planDate: today,
-      breakfastRecipeId: selections.breakfast,
-      lunchRecipeId: selections.lunch,
-      dinnerRecipeId: selections.dinner,
-      snacks: [],
-      totalNutrition: {}
-    };
-    
-    return mealPlanApi.createMealPlan(payload);
+
+    try {
+      const existingMealPlan = await mealPlanApi.getTodaysMealPlan();
+
+      if (existingMealPlan) {
+        const updatePayload: UpdateMealPlanPayload = {
+          id: existingMealPlan.id,
+          planDate: existingMealPlan.planDate,
+          breakfastRecipeId: selections.breakfast || null,
+          lunchRecipeId: selections.lunch || null,
+          dinnerRecipeId: selections.dinner || null,
+          snacks: existingMealPlan.snacks || [],
+          totalNutrition: existingMealPlan.totalNutrition || {},
+          dailySustainabilityScore: null
+        };
+
+        const updatedPlan = await mealPlanApi.updateMealPlan(updatePayload);
+        return updatedPlan;
+      } else {
+        const payload: CreateMealPlanPayload = {
+          planDate: today,
+          breakfastRecipeId: selections.breakfast || null,
+          lunchRecipeId: selections.lunch || null,
+          dinnerRecipeId: selections.dinner || null,
+          snacks: [],
+          totalNutrition: {},
+          dailySustainabilityScore: null
+        };
+
+        const newPlan = await mealPlanApi.createMealPlan(payload);
+        return newPlan;
+      }
+    } catch (error) {
+      throw error;
+    }
   }
 };
 
 const generateSustainabilityTrend = (mealPlans: MealPlan[]): SustainabilityDataPoint[] => {
-  const sortedPlans = [...mealPlans].sort((a, b) => 
+  const sortedPlans = [...mealPlans].sort((a, b) =>
     new Date(b.planDate).getTime() - new Date(a.planDate).getTime()
   );
-  
+
   return sortedPlans.slice(0, 7).map(plan => ({
     date: plan.planDate,
     score: Number(plan.dailySustainabilityScore) || 0,
@@ -178,23 +230,23 @@ export const withRetry = async <T>(
   delay = 1000
 ): Promise<T> => {
   let lastError: DashboardApiError;
-  
+
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       return await apiCall();
     } catch (error) {
       lastError = error as DashboardApiError;
-      
+
       if (lastError.status && lastError.status >= 400 && lastError.status < 500) {
         throw lastError;
       }
-      
+
       if (attempt < maxRetries) {
         await new Promise(resolve => setTimeout(resolve, delay * attempt));
       }
     }
   }
-  
+
   throw lastError!;
 };
 
