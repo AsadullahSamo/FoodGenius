@@ -9,9 +9,13 @@ const getSustainabilityColor = (score: number) =>
 
 const getSustainabilityBgColor = (score: number) =>
   score >= 80 ? 'bg-green-50 border-green-200' : score >= 50 ? 'bg-yellow-50 border-yellow-200' : 'bg-red-50 border-red-200';
+const getSustainabilityMessage = (score: number) => {
+  return score >= 80 ? 'Excellent choices! 🌱' : score >= 50 ? 'Good progress! 🌿' : 'Room for improvement 🌱';
+};
 
 const formatDate = (dateString: string) =>
   new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
 
@@ -66,12 +70,13 @@ const MealCard: React.FC<{
           <h4 className="font-medium text-gray-900 capitalize text-sm">{mealType}</h4>
           {recipe ? (
             <div>
-              <p 
-                className="text-sm text-gray-600 truncate cursor-pointer hover:text-green-600 transition-colors"
+              <button
+                className="text-sm text-gray-600 truncate hover:text-green-600 transition-colors text-left w-full"
                 onClick={onRecipeClick}
+                type="button"
               >
                 {recipe.title}
-              </p>
+              </button>              
               <div className="flex items-center space-x-2 text-xs text-gray-500 mt-1">
                 <span>{recipe.prepTime ? `${recipe.prepTime} min` : 'Quick'}</span>
                 <span>•</span>
@@ -172,8 +177,11 @@ const DashboardSections: React.FC = () => {
               <MealCard
                 key={mealType}
                 mealType={mealType}
-                recipe={getRecipeById(todaysMealPlan?.[`${mealType}RecipeId` as keyof typeof todaysMealPlan] as string)}
-                onAddMeal={makeAddMealHandler(mealType)}
+                recipe={getRecipeById(
+                  mealType === 'breakfast' ? todaysMealPlan?.breakfastRecipeId :
+                  mealType === 'lunch' ? todaysMealPlan?.lunchRecipeId :
+                  mealType === 'dinner' ? todaysMealPlan?.dinnerRecipeId : undefined
+                )}                onAddMeal={makeAddMealHandler(mealType)}
                 onRecipeClick={makeRecipeClickHandler(todaysMealPlan?.[`${mealType}RecipeId` as keyof typeof todaysMealPlan] as string)}
               />
             ))}
@@ -220,9 +228,7 @@ const DashboardSections: React.FC = () => {
               </span>
             </div>
             <div className="mt-4 text-xs text-gray-400">
-              {todaysMealPlan.dailySustainabilityScore >= 80 && "Excellent choices! 🌱"}
-              {todaysMealPlan.dailySustainabilityScore >= 50 && todaysMealPlan.dailySustainabilityScore < 80 && "Good progress! 🌿"}
-              {todaysMealPlan.dailySustainabilityScore < 50 && "Room for improvement 🌱"}
+              {getSustainabilityMessage(todaysMealPlan.dailySustainabilityScore)}
             </div>
           </div>
         ) : (
