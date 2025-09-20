@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
+import Dashboard from './components/Dashboard/Dashboard';
 import useAuthStore from './stores/authStore';
 
 const App: React.FC = () => {
@@ -21,12 +22,7 @@ const App: React.FC = () => {
             path="/dashboard" 
             element={
               isAuthenticated ? (
-                <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                  <div className="text-center">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-4">Welcome to FoodGenius!</h1>
-                    <p className="text-gray-600">Dashboard coming soon...</p>
-                  </div>
-                </div>
+                <Dashboard />
               ) : (
                 <Navigate to="/login" replace />
               )
