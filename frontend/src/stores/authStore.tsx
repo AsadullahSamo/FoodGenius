@@ -31,16 +31,21 @@ const useAuthStore = create<AuthStore>((set) => ({
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
       let fieldErrors: { [field: string]: string } = {};
+      let generalError: string | null = null;
       
       if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
         fieldErrors = axiosError.response.data.errors;
+      } else if (axiosError.response?.status === 401) {
+        generalError = axiosError.response.data?.message || 'Invalid email or password';
+      } else {
+        generalError = axiosError.response?.data?.message || 'Login failed. Please try again.';
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: null,
+        error: generalError,
         fieldErrors,
       });
       throw error;
@@ -70,6 +75,7 @@ const useAuthStore = create<AuthStore>((set) => ({
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
       let fieldErrors: { [field: string]: string } = {};
+      let generalError: string | null = null;
       
       if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
         fieldErrors = axiosError.response.data.errors;
@@ -80,15 +86,19 @@ const useAuthStore = create<AuthStore>((set) => ({
           const backendMessage = axiosError.response.data?.message || '';
           if (backendMessage.toLowerCase().includes('email')) {
             fieldErrors = { email: 'This email is already registered' };
+          } else {
+            generalError = backendMessage || 'Registration failed. Please try again.';
           }
         }
+      } else {
+        generalError = axiosError.response?.data?.message || 'Registration failed. Please try again.';
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: null,
+        error: generalError,
         fieldErrors,
       });
       throw error;

@@ -1,25 +1,27 @@
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {Eye, EyeOff, Leaf, Utensils } from 'lucide-react';
-import useAuthStore from '../stores/authStore';
+import { Eye, EyeOff, Leaf, Utensils } from 'lucide-react';
+import useAuthStore from '../../stores/authStore';
+import type { RegisterData } from '../../types/auth';
 
-
-interface LoginFormData {
-  email: string;
-  password: string;
+interface SignupFormData extends RegisterData {
+  confirmPassword: string;
 }
 
-const Login: React.FC = () => {
+const Signup: React.FC = () => {
   const navigate = useNavigate();
-  const { login, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated } = useAuthStore();
+  const { register, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated } = useAuthStore();
   
-  const [formData, setFormData] = useState<LoginFormData>({
+  const [formData, setFormData] = useState<SignupFormData>({
+    name: '',
     email: '',
     password: '',
+    confirmPassword: '',
   });
   
   const [formErrors, setFormErrors] = useState<{[field: string]: string}>({});
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -38,19 +40,34 @@ const Login: React.FC = () => {
     return emailRegex.test(email);
   };
 
+  const validatePassword = (password: string): boolean => {
+    return password.length >= 8;
+  };
+
+  {/* Form Credentials Validation */}
   const validateForm = (): boolean => {
     const errors: {[field: string]: string} = {};
 
-    // Email validation
+    if (!formData.name.trim()) {
+      errors.name = 'Name is required';
+    }
+
     if (!formData.email.trim()) {
       errors.email = 'Email is required';
     } else if (!validateEmail(formData.email)) {
       errors.email = 'Please enter a valid email address';
     }
 
-    // Password validation
     if (!formData.password) {
       errors.password = 'Password is required';
+    } else if (!validatePassword(formData.password)) {
+      errors.password = 'Password must be at least 8 characters long';
+    }
+
+    if (!formData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password';
+    } else if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
     }
 
     setFormErrors(errors);
@@ -71,10 +88,24 @@ const Login: React.FC = () => {
         [name]: ''
       }));
     }
-    
     // Clear backend field error when user starts typing
     if (fieldErrors[name]) {
       clearFieldError(name);
+    }
+
+    // Clear password errors if password changes and they match
+    if (name === 'password' && formData.confirmPassword && value === formData.confirmPassword) {
+      setFormErrors(prev => ({
+        ...prev,
+        confirmPassword: ''
+      }));
+    }
+
+    if (name === 'confirmPassword' && formData.password && value === formData.password) {
+      setFormErrors(prev => ({
+        ...prev,
+        confirmPassword: ''
+      }));
     }
   };
 
@@ -86,11 +117,15 @@ const Login: React.FC = () => {
     }
 
     try {
-      await login(formData);
+      await register({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
       // Navigation will be handled by the useEffect hook
     } catch (err) {
       // Error is handled by the store
-      console.error('Login failed:', err);
+      console.error('Registration failed:', err);
     }
   };
 
@@ -98,42 +133,43 @@ const Login: React.FC = () => {
     setShowPassword(!showPassword);
   };
 
+  const toggleConfirmPasswordVisibility = (): void => {
+    setShowConfirmPassword(!showConfirmPassword);
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-6 sm:py-12 px-2 sm:px-6 lg:px-8 relative overflow-hidden">
       {/* Responsive background pattern - positioned to avoid form overlap */}
       <div className="absolute inset-0 opacity-5 hidden md:block" aria-hidden="true">
-        {/* Top corners - safe zones */}
-        <div className="absolute top-8 left-8 xl:top-16 xl:left-16 transform rotate-12">
-          <Leaf className="h-12 w-12 lg:h-16 lg:w-16 text-green-600" aria-hidden="true" />
-        </div>
-        <div className="absolute top-20 right-8 xl:top-32 xl:right-20 transform -rotate-12">
-          <Utensils className="h-8 w-8 lg:h-12 lg:w-12 text-green-500" aria-hidden="true" />
-        </div>
-        
-        {/* Bottom corners - safe zones */}
-        <div className="absolute bottom-20 left-8 xl:bottom-32 xl:left-20 transform rotate-45">
-          <Leaf className="h-14 w-14 lg:h-20 lg:w-20 text-green-400" aria-hidden="true" />
-        </div>
-        <div className="absolute bottom-8 right-8 xl:bottom-20 xl:right-16 transform -rotate-45">
+        <div className="absolute top-12 left-12 xl:top-16 xl:left-16 transform rotate-15">
           <Utensils className="h-10 w-10 lg:h-14 lg:w-14 text-green-600" aria-hidden="true" />
         </div>
-        
-        {/* Side decorations - positioned away from center form area */}
-        <div className="absolute top-1/2 left-4 xl:left-1/4 transform rotate-90 -translate-y-1/2">
-          <Leaf className="h-6 w-6 lg:h-10 lg:w-10 text-green-300" aria-hidden="true" />
+        <div className="absolute top-24 right-8 xl:top-40 xl:right-12 transform -rotate-20">
+          <Leaf className="h-12 w-12 lg:h-16 lg:w-16 text-green-500" aria-hidden="true" />
         </div>
-        <div className="absolute top-1/3 right-4 xl:right-1/3 transform -rotate-30">
-          <Utensils className="h-4 w-4 lg:h-8 lg:w-8 text-green-500" aria-hidden="true" />
+        
+        <div className="absolute bottom-24 left-8 xl:bottom-40 xl:left-12 transform rotate-30">
+          <Utensils className="h-12 w-12 lg:h-16 lg:w-16 text-green-400" aria-hidden="true" />
+        </div>
+        <div className="absolute bottom-12 right-12 xl:bottom-16 xl:right-20 transform -rotate-60">
+          <Leaf className="h-8 w-8 lg:h-12 lg:w-12 text-green-600" aria-hidden="true" />
+        </div>
+        
+        <div className="absolute top-1/3 left-4 xl:left-1/3 transform rotate-75">
+          <Utensils className="h-6 w-6 lg:h-10 lg:w-10 text-green-300" aria-hidden="true" />
+        </div>
+        <div className="absolute top-2/3 right-4 xl:right-1/4 transform -rotate-45">
+          <Leaf className="h-4 w-4 lg:h-8 lg:w-8 text-green-500" aria-hidden="true" />
         </div>
       </div>
       
       {/* Minimal mobile background - very subtle */}
       <div className="absolute inset-0 opacity-3 md:hidden" aria-hidden="true">
-        <div className="absolute top-4 left-4 transform rotate-12">
-          <Leaf className="h-6 w-6 text-green-600" aria-hidden="true" />
-        </div>
-        <div className="absolute bottom-4 right-4 transform -rotate-45">
+        <div className="absolute top-4 left-4 transform rotate-15">
           <Utensils className="h-6 w-6 text-green-600" aria-hidden="true" />
+        </div>
+        <div className="absolute bottom-4 right-4 transform -rotate-60">
+          <Leaf className="h-6 w-6 text-green-600" aria-hidden="true" />
         </div>
       </div>
       
@@ -144,25 +180,57 @@ const Login: React.FC = () => {
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <div className="flex items-center space-x-2">
-                <Leaf className="h-8 w-8 text-green-600" aria-hidden="true" />
-                <h1 className="text-3xl font-extrabold text-green-900">
-                  Sign in to your account
-                </h1>
                 <Utensils className="h-8 w-8 text-green-600" aria-hidden="true" />
+                <h1 className="text-3xl font-extrabold text-green-900">
+                  Create your account
+                </h1>
+                <Leaf className="h-8 w-8 text-green-600" aria-hidden="true" />
               </div>
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed">
-              Welcome back to FoodGenius
+              Join FoodGenius for personalized meal planning
             </p>
             {/* Visual hierarchy separator - decorative only */}
             <div className="mt-4 flex items-center justify-center" aria-hidden="true">
-              <div className="h-px bg-gradient-to-r from-transparent via-green-200 to-transparent w-24"></div>
+              <div className="h-px bg-gradient-to-r from-transparent via-green-200 to-transparent w-32"></div>
             </div>
           </div>
           
-          <form className="space-y-6" onSubmit={handleSubmit} noValidate aria-label="Sign in form">
+          <form className="space-y-6" onSubmit={handleSubmit} noValidate aria-label="Create account form">
           <div className="space-y-4">
-            {/* Email Field */}
+            <div className="group">
+              <label htmlFor="name" className="sr-only">
+                Full name
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                value={formData.name}
+                onChange={handleInputChange}
+                className={`appearance-none relative block w-full px-5 py-3 border-2 ${
+                  formErrors.name || fieldErrors.name
+                    ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
+                    : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
+                placeholder="Full name"
+                aria-invalid={formErrors.name || fieldErrors.name ? 'true' : 'false'}
+                aria-describedby={formErrors.name || fieldErrors.name ? 'name-error' : undefined}
+              />
+              {(formErrors.name || fieldErrors.name) && (
+                <p id="name-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
+                  <span className="inline-flex items-center">
+                    <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    {formErrors.name || fieldErrors.name}
+                  </span>
+                </p>
+              )}
+            </div>
+
             <div className="group">
               <label htmlFor="email" className="sr-only">
                 Email address
@@ -196,7 +264,6 @@ const Login: React.FC = () => {
               )}
             </div>
 
-            {/* Password Field */}
             <div className="group">
               <label htmlFor="password" className="sr-only">
                 Password
@@ -206,7 +273,7 @@ const Login: React.FC = () => {
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   required
                   value={formData.password}
                   onChange={handleInputChange}
@@ -245,6 +312,55 @@ const Login: React.FC = () => {
                 </p>
               )}
             </div>
+
+            <div className="group">
+              <label htmlFor="confirmPassword" className="sr-only">
+                Confirm password
+              </label>
+              <div className="relative">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={formData.confirmPassword}
+                  onChange={handleInputChange}
+                  className={`appearance-none relative block w-full px-5 pr-12 py-3 border-2 ${
+                    formErrors.confirmPassword 
+                      ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20' 
+                      : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                  } placeholder-neutral-500 text-gray-900 rounded-lg focus:outline-none focus:ring-4 transition-all duration-300 ease-in-out transform hover:scale-[1.01] focus:scale-[1.01] sm:text-sm`}
+                  placeholder="Confirm password"
+                  aria-invalid={formErrors.confirmPassword ? 'true' : 'false'}
+                  aria-describedby={formErrors.confirmPassword ? 'confirm-password-error' : undefined}
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                  onClick={toggleConfirmPasswordVisibility}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-pressed={showConfirmPassword}
+                  tabIndex={0}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              {formErrors.confirmPassword && (
+                <p id="confirm-password-error" className="mt-2 text-sm text-red-600 animate-fade-in-down" role="alert">
+                  <span className="inline-flex items-center">
+                    <svg className="w-4 h-4 mr-1 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                    {formErrors.confirmPassword}
+                  </span>
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Forgot Password Link */}
@@ -256,6 +372,20 @@ const Login: React.FC = () => {
               Forgot your password?
             </Link>
           </div>
+
+          {/* Global Error Message */}
+          {error && (
+            <div id="global-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
+              <p className="text-sm text-red-600">
+                <span className="inline-flex items-center">
+                  <svg className="w-4 h-4 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                  {error}
+                </span>
+              </p>
+            </div>
+          )}
 
           {/* Submit Button */}
           <div>
@@ -271,23 +401,23 @@ const Login: React.FC = () => {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  <span aria-live="polite">Signing in...</span>
+                  <span aria-live="polite">Creating account...</span>
                 </div>
               ) : (
-                'Sign in'
+                'Create account'
               )}
             </button>
           </div>
 
-          {/* Signup Link */}
+          {/* Login Link */}
           <div className="text-center">
             <p className="text-sm text-neutral-600">
-              Don't have an account?{' '}
+              Already have an account?{' '}
               <Link
-                to="/signup"
+                to="/login"
                 className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
               >
-                Signup
+                Login
               </Link>
             </p>
           </div>
@@ -298,4 +428,4 @@ const Login: React.FC = () => {
   );
 };
 
-export default Login;
+export default Signup;

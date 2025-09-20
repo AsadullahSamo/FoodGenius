@@ -1,7 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import Login from './components/Login';
-import Signup from './components/Signup';
+import Login from './components/Authentication/Login';
+import Signup from './components/Authentication/Signup';
 import useAuthStore from './stores/authStore';
 
 const App: React.FC = () => {
