@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Plus, Calendar, Leaf, ChefHat, Utensils } from 'lucide-react';
+import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle, RefreshCw } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
@@ -45,9 +45,23 @@ const MealCard: React.FC<{
     lunch: '☀️', 
     dinner: '🌙'
   };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onRecipeClick();
+    }
+  };
   
   return (
-    <div className="group relative bg-white border border-gray-200 rounded-xl hover:border-green-300 hover:shadow-lg transition-all duration-300 overflow-hidden">
+    <div 
+      className="group relative bg-white border border-gray-200 rounded-xl hover:border-green-300 hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer focus-within:ring-2 focus-within:ring-green-500 focus-within:ring-offset-2"
+      onClick={onRecipeClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={recipe ? `View ${recipe.title} recipe for ${mealType}` : `Add ${mealType} meal`}
+    >
       <div className="absolute inset-0 bg-gradient-to-r from-green-50/0 to-green-50/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
       <div className="relative flex items-center space-x-3 p-3">
         <div className="flex-shrink-0">
@@ -55,45 +69,45 @@ const MealCard: React.FC<{
             <div className="w-12 h-12 rounded-lg overflow-hidden shadow-sm ring-1 ring-white">
               <img
                 src={recipe.imageUrl}
-                alt={recipe.title}
+                alt={`${recipe.title} recipe`}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             </div>
           ) : (
             <div className="w-12 h-12 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center shadow-sm">
-              <div className="text-xl">{mealIcons[mealType as keyof typeof mealIcons]}</div>
+              <div className="text-xl" aria-hidden="true">{mealIcons[mealType as keyof typeof mealIcons]}</div>
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center space-x-2 mb-1">
             <h4 className="font-semibold text-gray-900 capitalize text-sm">{mealType}</h4>
-            <div className="w-1.5 h-1.5 bg-green-400 rounded-full opacity-60"></div>
+            <div className="w-1.5 h-1.5 bg-green-400 rounded-full opacity-60" aria-hidden="true"></div>
           </div>
           {recipe ? (
             <div>
-              <button
-                className="text-gray-700 hover:text-green-700 font-medium transition-colors text-left w-full text-sm truncate mb-1"
-                onClick={onRecipeClick}
-                type="button"
-              >
+              <h5 className="text-gray-700 font-medium text-sm truncate mb-1">
                 {recipe.title}
-              </button>
+              </h5>
               <div className="flex items-center space-x-2 text-xs">
                 <div className="flex items-center space-x-1 bg-blue-50 px-1.5 py-0.5 rounded-md">
-                  <span className="text-blue-600">⏱</span>
-                  <span className="text-blue-700 font-medium">{recipe.prepTime ? `${recipe.prepTime}m` : 'Quick'}</span>
+                  <span className="text-blue-600" aria-hidden="true">⏱</span>
+                  <span className="text-blue-700 font-medium" aria-label={`Prep time: ${recipe.prepTime ? `${recipe.prepTime} minutes` : 'Quick'}`}>
+                    {recipe.prepTime ? `${recipe.prepTime}m` : 'Quick'}
+                  </span>
                 </div>
                 <div className="flex items-center space-x-1 bg-green-50 px-1.5 py-0.5 rounded-md">
-                  <Leaf className="h-2.5 w-2.5 text-green-600" />
-                  <span className="text-green-700 font-medium">{recipe.sustainabilityScore}</span>
+                  <Leaf className="h-2.5 w-2.5 text-green-600" aria-hidden="true" />
+                  <span className="text-green-700 font-medium" aria-label={`Sustainability score: ${recipe.sustainabilityScore} out of 100`}>
+                    {recipe.sustainabilityScore}
+                  </span>
                 </div>
               </div>
             </div>
           ) : (
             <div className="flex items-center space-x-2">
               <p className="text-gray-500 text-sm">Not planned yet</p>
-              <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
+              <div className="w-1 h-1 bg-gray-300 rounded-full" aria-hidden="true"></div>
               <span className="text-xs text-gray-400">Click to add</span>
             </div>
           )}
@@ -105,13 +119,17 @@ const MealCard: React.FC<{
 
 const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
+  // Removed notification hook - handled by parent component
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
   const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
   const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
+  const error = useDashboardStore(state => state.error);
+  const refreshDashboard = useDashboardStore(state => state.refreshDashboard);
 
   // Load sustainability trend data on component mount
   useEffect(() => {
@@ -172,42 +190,81 @@ const DashboardSections: React.FC = () => {
     [handleRecipeClick]
   );
 
+  const handleRetry = useCallback(async () => {
+    if (retryCount >= 3) return;
+    setRetryCount(prev => prev + 1);
+    try {
+      await refreshDashboard();
+      setRetryCount(0);
+    } catch (err) {
+      console.error('Retry failed:', err);
+    }
+  }, [refreshDashboard, retryCount]);
+
+  // Error handling with retry mechanism
+  if (error && !loadingTodaysMealPlan) {
+    return (
+      <div className="max-w-7xl mx-auto">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-lg font-semibold text-red-800 mb-2">Unable to load dashboard</h2>
+          <p className="text-red-600 mb-4">{error}</p>
+          <button
+            onClick={handleRetry}
+            disabled={retryCount >= 3}
+            className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            aria-label="Retry loading dashboard"
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            {retryCount >= 3 ? 'Max retries reached' : `Retry (${retryCount}/3)`}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 p-6">
-        <div className="flex items-center justify-between mb-5">
+      <section 
+        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 p-6"
+        aria-labelledby="todays-meals-heading"
+      >
+        <header className="flex items-center justify-between mb-5">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-gradient-to-r from-green-500 to-emerald-600 rounded-lg flex items-center justify-center shadow-md">
-              <Utensils className="h-5 w-5 text-white" />
+              <Utensils className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-800">Today's Meals</h2>
+              <h2 id="todays-meals-heading" className="text-xl font-bold text-gray-800">Today's Meals</h2>
               <p className="text-xs text-gray-500">Plan your perfect day</p>
             </div>
           </div>
           <div className="flex items-center space-x-1 text-gray-400">
-            <Calendar className="h-4 w-4" />
-            <span className="text-xs font-medium">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            <span className="text-xs font-medium" aria-label={`Today's date: ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`}>
+              {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </span>
           </div>
-        </div>
+        </header>
         {!loadingTodaysMealPlan && (!todaysMealPlan || (!todaysMealPlan.breakfastRecipeId && !todaysMealPlan.lunchRecipeId && !todaysMealPlan.dinnerRecipeId)) && (
-          <div className="text-center py-8">
+          <div className="text-center py-8" role="region" aria-label="Empty meal plan state">
             <div className="relative mb-4">
               <div className="w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-200 rounded-full mx-auto flex items-center justify-center shadow-inner">
-                <ChefHat className="h-8 w-8 text-gray-400" />
+                <ChefHat className="h-8 w-8 text-gray-400" aria-hidden="true" />
               </div>
               <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-md">
-                <Plus className="h-2.5 w-2.5 text-white" />
+                <Plus className="h-2.5 w-2.5 text-white" aria-hidden="true" />
               </div>
             </div>
             <h3 className="text-lg font-semibold text-gray-700 mb-2">Ready to plan something delicious?</h3>
             <p className="text-gray-500 mb-6 max-w-xs mx-auto text-sm">Start planning your meals for today!</p>
             <button
               onClick={handleQuickPlan}
-              className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 inline-flex items-center space-x-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+              className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 inline-flex items-center space-x-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+              aria-label="Open meal planning interface"
             >
-              <Utensils className="h-4 w-4" />
+              <Utensils className="h-4 w-4" aria-hidden="true" />
               <span>Plan Today's Meals</span>
             </button>
           </div>
@@ -218,7 +275,7 @@ const DashboardSections: React.FC = () => {
             <SkeletonList count={3} />
           </div>
         ) : todaysMealPlan && (todaysMealPlan.breakfastRecipeId || todaysMealPlan.lunchRecipeId || todaysMealPlan.dinnerRecipeId) ? (
-          <div className="space-y-4">
+          <nav className="space-y-4" aria-label="Today's planned meals">
             {MEAL_TYPES.map(mealType => (
               <MealCard
                 key={mealType}
@@ -231,41 +288,45 @@ const DashboardSections: React.FC = () => {
                 onRecipeClick={makeRecipeClickHandler((todaysMealPlan?.[`${mealType}RecipeId` as keyof typeof todaysMealPlan] as string | null) || undefined)}
               />
             ))}
-          </div>
+          </nav>
         ) : null}
         {todaysMealPlan && (todaysMealPlan.breakfastRecipeId || todaysMealPlan.lunchRecipeId || todaysMealPlan.dinnerRecipeId) && (
           <div className="mt-4 pt-4 border-t border-gray-100">
             <button
               onClick={handleQuickPlan}
-              className="w-full bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md"
+              className="w-full bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+              aria-label="Modify today's meal plan"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Modify Plan</span>
             </button>
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="bg-gradient-to-br from-green-50 via-white to-emerald-50 rounded-xl shadow-lg border border-green-100 hover:shadow-xl transition-all duration-300 p-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-green-200/15 to-transparent rounded-full -mr-12 -mt-12"></div>
-        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-emerald-200/15 to-transparent rounded-full -ml-8 -mb-8"></div>
+      <section 
+        className="bg-gradient-to-br from-green-50 via-white to-emerald-50 rounded-xl shadow-lg border border-green-100 hover:shadow-xl transition-all duration-300 p-6 relative overflow-hidden"
+        aria-labelledby="sustainability-score-heading"
+      >
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-green-200/15 to-transparent rounded-full -mr-12 -mt-12" aria-hidden="true"></div>
+        <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-emerald-200/15 to-transparent rounded-full -ml-8 -mb-8" aria-hidden="true"></div>
         
-        <div className="relative flex items-center justify-between mb-5">
+        <header className="relative flex items-center justify-between mb-5">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-gradient-to-r from-green-600 to-emerald-700 rounded-lg flex items-center justify-center shadow-md">
-              <Leaf className="h-5 w-5 text-white" />
+              <Leaf className="h-5 w-5 text-white" aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-green-800">Sustainability Score</h2>
+              <h2 id="sustainability-score-heading" className="text-xl font-bold text-green-800">Sustainability Score</h2>
               <p className="text-xs text-green-600">Your environmental impact</p>
             </div>
           </div>
-          <div className="flex items-center space-x-1">
+          <div className="flex items-center space-x-1" aria-hidden="true">
             <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></div>
             <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" style={{animationDelay: '0.5s'}}></div>
             <div className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" style={{animationDelay: '1s'}}></div>
           </div>
-        </div>
+        </header>
 
         {loadingTodaysMealPlan ? (
           <div className="animate-pulse">
@@ -273,10 +334,14 @@ const DashboardSections: React.FC = () => {
             <div className="h-4 bg-gray-200 rounded w-2/3"></div>
           </div>
         ) : todaysMealPlan ? (
-          <div className="relative text-center">
+          <div className="relative text-center" role="region" aria-label="Sustainability score display">
             <div className="relative inline-block mb-4">
-              <div className={`w-20 h-20 rounded-full border-4 ${getSustainabilityBgColor(actualSustainabilityScore)} shadow-lg relative overflow-hidden`}>
-                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent"></div>
+              <div 
+                className={`w-20 h-20 rounded-full border-4 ${getSustainabilityBgColor(actualSustainabilityScore)} shadow-lg relative overflow-hidden`}
+                role="img"
+                aria-label={`Sustainability score: ${actualSustainabilityScore} out of 100`}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" aria-hidden="true"></div>
                 <div className="absolute inset-0 flex items-center justify-center">
                   <span className={`text-2xl font-bold ${getSustainabilityColor(actualSustainabilityScore)}`}>
                     {actualSustainabilityScore}
@@ -291,10 +356,9 @@ const DashboardSections: React.FC = () => {
             </div>
             
             <div className="space-y-3">
-              
               <div className={`px-3 py-2 rounded-lg ${getSustainabilityBgColor(actualSustainabilityScore)} border ${getSustainabilityColor(actualSustainabilityScore).replace('text-', 'border-')}`}>
                 <div className="flex items-center justify-center space-x-2">
-                  <span className="text-lg">
+                  <span className="text-lg" aria-hidden="true">
                     {actualSustainabilityScore >= 80 ? '🌱' : actualSustainabilityScore >= 50 ? '🌿' : '🌾'}
                   </span>
                   <span className={`font-medium text-sm ${getSustainabilityColor(actualSustainabilityScore)}`}>
@@ -305,10 +369,14 @@ const DashboardSections: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="relative text-center py-8">
+          <div className="relative text-center py-8" role="region" aria-label="No sustainability data available">
             <div className="relative inline-block mb-4">
-              <div className="w-20 h-20 rounded-full border-4 border-dashed border-gray-300 bg-gray-50 shadow-inner relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-gray-100/50 to-transparent"></div>
+              <div 
+                className="w-20 h-20 rounded-full border-4 border-dashed border-gray-300 bg-gray-50 shadow-inner relative overflow-hidden"
+                role="img"
+                aria-label="No sustainability score available"
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-gray-100/50 to-transparent" aria-hidden="true"></div>
                 <div className="absolute inset-0 flex items-center justify-center">
                   <span className="text-2xl text-gray-400 font-light">--</span>
                 </div>
@@ -323,20 +391,20 @@ const DashboardSections: React.FC = () => {
             <div className="space-y-3">
               <h3 className="text-base font-semibold text-gray-600">No Impact Data Yet</h3>
               <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
-                <span>🌱</span>
+                <span aria-hidden="true">🌱</span>
                 <span>Plan meals to track your impact</span>
               </div>
               
               <div className="px-3 py-2 bg-gray-100 border border-dashed border-gray-300 rounded-lg">
                 <div className="flex items-center justify-center space-x-2">
-                  <span className="text-lg">✨</span>
+                  <span className="text-lg" aria-hidden="true">✨</span>
                   <span className="text-gray-600 font-medium text-sm">Start your sustainability journey!</span>
                 </div>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </section>
       </div>
       
       <div className="mt-6">

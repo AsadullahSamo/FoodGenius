@@ -1,18 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
-import { RefreshCw, AlertCircle, Wifi, WifiOff } from 'lucide-react';
+import { RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import DashboardSections from './DashboardSections';
+import { NotificationContainer, useNotification } from '../Common/NotificationSystem';
 
 const Dashboard: React.FC = () => {
   const {
     loading,
-    error,
     refreshDashboard,
-    clearError,
     shouldRefresh,
     lastRefresh
   } = useDashboardStore();
 
+  const { notifications, removeNotification, success, error } = useNotification();
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullToRefreshDistance, setPullToRefreshDistance] = useState(0);
@@ -31,40 +31,36 @@ const Dashboard: React.FC = () => {
     };
   }, []);
 
-  // Auto-refresh functionality
   const handleRefresh = useCallback(async () => {
     if (isRefreshing || !isOnline) return;
-    
     setIsRefreshing(true);
     try {
       await refreshDashboard();
+      success('Dashboard refreshed successfully');
+    } catch {
+      error('Failed to refresh dashboard');
     } finally {
       setIsRefreshing(false);
     }
-  }, [refreshDashboard, isRefreshing, isOnline]);
+  }, [refreshDashboard, isRefreshing, isOnline, success, error]);
 
-  useEffect(() => {
-    if (shouldRefresh() && isOnline) {
-      handleRefresh();
-    }
-  }, [handleRefresh, shouldRefresh, isOnline]);
-
-  // Auto-refresh when user returns to tab
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (!document.hidden && shouldRefresh() && isOnline) {
-        handleRefresh();
-      }
+      if (!document.hidden && shouldRefresh() && isOnline) 
+          handleRefresh();
     };
 
+    if (shouldRefresh() && isOnline) 
+        handleRefresh();
+    
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [handleRefresh, shouldRefresh, isOnline]);
 
-  // Pull-to-refresh for mobile
   useEffect(() => {
+    if (!('ontouchstart' in window)) return;
+
     let startY = 0;
-    let currentY = 0;
     let isScrolling = false;
 
     const handleTouchStart = (e: TouchEvent) => {
@@ -76,10 +72,7 @@ const Dashboard: React.FC = () => {
 
     const handleTouchMove = (e: TouchEvent) => {
       if (!isScrolling || window.scrollY > 0) return;
-
-      currentY = e.touches[0].clientY;
-      const distance = Math.max(0, currentY - startY);
-      
+      const distance = Math.max(0, e.touches[0].clientY - startY);
       if (distance > 0) {
         e.preventDefault();
         setPullToRefreshDistance(Math.min(distance, 100));
@@ -88,63 +81,26 @@ const Dashboard: React.FC = () => {
     };
 
     const handleTouchEnd = () => {
-      if (isPulling && isOnline) {
-        handleRefresh();
-      }
-      
+      if (isPulling && isOnline) 
+          handleRefresh();
       setPullToRefreshDistance(0);
       setIsPulling(false);
       isScrolling = false;
     };
 
-    // Only add touch events on mobile devices
-    if ('ontouchstart' in window) {
-      document.addEventListener('touchstart', handleTouchStart, { passive: false });
-      document.addEventListener('touchmove', handleTouchMove, { passive: false });
-      document.addEventListener('touchend', handleTouchEnd);
-    }
+    document.addEventListener('touchstart', handleTouchStart, { passive: false });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+    document.addEventListener('touchend', handleTouchEnd);
 
     return () => {
-      if ('ontouchstart' in window) {
-        document.removeEventListener('touchstart', handleTouchStart);
-        document.removeEventListener('touchmove', handleTouchMove);
-        document.removeEventListener('touchend', handleTouchEnd);
-      }
+      document.removeEventListener('touchstart', handleTouchStart);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
     };
   }, [isPulling, isOnline, handleRefresh]);
 
 
-  if (error && !loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
-          <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
-            Something went wrong
-          </h2>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <div className="space-y-2">
-            <button
-              onClick={() => {
-                clearError();
-                handleRefresh();
-              }}
-              disabled={isRefreshing}
-              className="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 transition-colors"
-            >
-              {isRefreshing ? 'Retrying...' : 'Try Again'}
-            </button>
-            <button
-              onClick={clearError}
-              className="w-full bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -161,7 +117,6 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Offline indicator */}
       {!isOnline && (
         <div className="bg-yellow-500 text-white text-center py-2 px-4">
           <WifiOff className="h-4 w-4 inline-block mr-2" />
@@ -216,6 +171,11 @@ const Dashboard: React.FC = () => {
         ) : (
           <DashboardSections />
         )}      </main>
+      
+      <NotificationContainer 
+        notifications={notifications} 
+        onRemove={removeNotification} 
+      />
     </div>
   );
 };
