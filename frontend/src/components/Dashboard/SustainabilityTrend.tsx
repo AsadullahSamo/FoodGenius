@@ -144,8 +144,8 @@ const SustainabilityTrend: React.FC<SustainabilityTrendProps> = ({
         )}
       </div>
       
-      <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-64 overflow-x-auto">
+        <ResponsiveContainer width="100%" height="100%" minWidth={500}>
           <LineChart
             data={chartData}
             margin={{
