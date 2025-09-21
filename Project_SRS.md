@@ -18,10 +18,11 @@ A comprehensive meal planning application that provides intelligent meal suggest
 
 ### 2.1 Smart Meal Planning
 
-- AI-powered meal suggestions based on dietary preferences, health conditions, budget, and cultural preferences.  
+- AI-powered meal suggestions based on dietary preferences, health conditions, budget, and **automatic cultural preferences from user's origin/area**.  
 - Weekly/monthly meal planning with automatic grocery list generation.  
-- Recipe optimization for locally available ingredients.  
-- Nutritional analysis and balance recommendations.
+- Recipe optimization for locally available ingredients specific to user's region (Sindh, KPK, etc.).  
+- Nutritional analysis and balance recommendations personalized to user's weight, height, and health goals.  
+- **Cultural Integration**: All meal plans automatically incorporate regional cuisines based on user's area and origin.
 
 ### 2.2 Sustainability Scoring
 
@@ -38,10 +39,13 @@ A comprehensive meal planning application that provides intelligent meal suggest
 
 ### 2.4 Nutrition Tracking & AI Insights
 
-- Daily macro/micronutrient (calories) tracking with visual analytics.  
+- **Simplified User Input**: Users describe meals in simple terms; AI handles complex nutritional calculations.  
+- Daily calorie tracking with visual analytics and progress indicators.  
 - AI pattern analysis for eating habits and health correlations.  
-- Personalized nutrition recommendations based on health goals.  
-- Weekly nutrition progress reports and deficiency alerts.
+- **Weekly/Monthly Reports**: Comprehensive nutrition pattern analysis and progress tracking.  
+- Personalized nutrition recommendations based on user profile (weight, height, origin, area, health goals).  
+- **Calorie Management**: AI suggestions for portion control and alternatives when daily limits are exceeded.  
+- Weekly nutrition progress reports and deficiency alerts with cultural meal suggestions.
 
 ---
 
@@ -109,7 +113,9 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 ### 5.1 Users Table
 
 - **PK**: `id` (SERIAL)  
-- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `cultural_preferences`, `sustainability_goals`, `created_at`
+- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `cultural_preferences`, `sustainability_goals`, `weight`, `height`, `age`, `gender`, `origin_region` (Asian), `area_region` (Sindh, KPK, etc.), `health_goals`, `daily_calorie_target`, `profile_completed`, `created_at`
+
+**Note**: `origin_region` and `area_region` automatically determine cultural meal preferences for AI meal planning
 
 ### 5.2 Recipes Table
 
@@ -121,7 +127,9 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 - **PK**: `id` (SERIAL)  
 - **FK**: `user_id` → `users(id)`, `breakfast_recipe_id` → `recipes(id)`, `lunch_recipe_id` → `recipes(id)`, `dinner_recipe_id` → `recipes(id)`  
-- Attributes: `plan_date`, `snacks`, `total_nutrition`, `daily_sustainability_score`, `created_at`
+- Attributes: `plan_date`, `snacks`, `total_nutrition`, `daily_sustainability_score`, `budget_allocated`, `estimated_cost`, `cultural_region_applied`, `created_at`
+
+**Note**: All meal plans automatically use user's `area_region` and `origin_region` for culturally appropriate suggestions
 
 ### 5.4 Social_Shares Table
 
@@ -133,7 +141,9 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 - **PK**: `id` (SERIAL)  
 - **FK**: `user_id` → `users(id)`  
-- Attributes: `tracking_date`, `calories_consumed`, `meals_logged`, `created_at`
+- Attributes: `tracking_date`, `meals_consumed` (simple meal descriptions), `estimated_calories`, `ai_calculated_nutrition` (JSON with detailed macros/micros), `sustainability_impact`, `budget_used`, `created_at`
+
+**User Experience**: Users input simple meal descriptions (e.g., "chicken biryani, medium portion"). AI automatically calculates detailed nutrition, sustainability scores, and budget estimates.
 
 ### 5.6 User_Achievements Table
 
@@ -186,9 +196,13 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 8.2 Nutrition AI Insights
 
-- Trend Analysis: Weekly/monthly nutrition pattern identification using TensorFlow.js statistical functions  
-- Health Correlation: Basic insights between meals and user-reported health metrics  
-- Predictive Recommendations: TensorFlow.js-based suggestions using historical data patterns
+- **Hybrid AI Approach**: TensorFlow.js (primary) for privacy-focused calculations + Gemini API (secondary) for cultural intelligence  
+- **Weekly/Monthly Pattern Analysis**: Comprehensive weekly/monthly nutrition trend identification and progress reports  
+- **Cultural Intelligence**: AI considers user's origin (Asian) and area (Sindh, KPK) for culturally appropriate meal suggestions  
+- **Simplified Input Processing**: AI converts simple meal descriptions to detailed nutritional breakdowns  
+- **Calorie Management**: Intelligent suggestions for portion adjustments when daily targets are exceeded  
+- **Personalized Recommendations**: Based on user's weight, height, activity level, and regional food preferences  
+- **Budget-Conscious Suggestions**: AI factors budget constraints into nutrition and meal planning recommendations
 
 ---
 
