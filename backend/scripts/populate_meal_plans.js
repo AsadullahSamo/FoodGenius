@@ -2,13 +2,48 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import db from '../src/db/db.js';
-import { mealPlans, recipes } from '../src/db/schema.js';
+import { mealPlans, recipes, users } from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 
 console.log('🚀 Starting meal plans population script...');
 
 async function populateMealPlans() {
   try {
+    // Get test user or create one if needed
+    let testUser = null;
+    const existingUsers = await db.select().from(users).limit(1);
+    
+    if (existingUsers && existingUsers.length > 0) {
+      testUser = existingUsers[0];
+      console.log(`🧑‍💻 Using existing user: ${testUser.name} (${testUser.id})`);
+    } else {
+      const newTestUser = {
+        id: uuidv4(),
+        name: 'Test User',
+        email: 'test@example.com',
+        passwordHash: '$2b$10$XmNcT.XBBzWAujCt3ovvB.AxEeJJbEY3WZRuCCAPxsA58OXGC0qVi', // 'password123'
+        dietaryPreferences: { vegetarian: false, vegan: false, glutenFree: false },
+        healthConditions: [],
+        culturalPreferences: [],
+        sustainabilityGoals: { reduceCarbonFootprint: true, reduceWaste: true },
+        createdAt: new Date()
+      };
+      
+      try {
+        await db.insert(users).values(newTestUser);
+        testUser = newTestUser;
+        console.log(`🧑‍💻 Created new test user: Test User (${testUser.id})`);
+      } catch (error) {
+        console.error('❌ Failed to create test user:', error.message);
+        process.exit(1);
+      }
+    }
+    
+    if (!testUser || !testUser.id) {
+      console.error('❌ Could not determine a user ID for meal plans');
+      process.exit(1);
+    }
+    
     const allRecipes = await db.select().from(recipes);
     
     if (allRecipes.length === 0) {
@@ -42,7 +77,7 @@ async function populateMealPlans() {
       
       const mealPlan = {
         id: uuidv4(),
-        userId: null,
+        userId: testUser.id,
         planDate: planDate,
         breakfastRecipeId: selectedBreakfast?.id || null,
         lunchRecipeId: selectedLunch?.id || null,
@@ -81,6 +116,7 @@ async function populateMealPlans() {
     
     if (successCount > 0) {
       console.log('\n📈 Meal Plan Summary:');
+      console.log(`👤 All meal plans assigned to user: ${testUser.name} (${testUser.id})`);
       console.log('📅 Created 30 days of meal plans going back from today');
       console.log('🍳 Each plan includes breakfast, lunch, and dinner');
       console.log('📊 Sustainability scores calculated from recipe combinations');
