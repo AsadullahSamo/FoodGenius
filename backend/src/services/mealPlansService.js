@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { getRowUserId } from '../utils/dbUtils.js';
 import { scoreMealPlan } from './sustainabilityService.js';
 
-export async function createMealPlan({ userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks, totalNutrition, dailySustainabilityScore }) {
+export async function createMealPlan({ userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks, totalNutrition, dailySustainabilityScore, culturalRegionApplied }) {
   if (!planDate) {
     const err = new Error('planDate is required');
     err.status = 400;
@@ -30,7 +30,7 @@ export async function createMealPlan({ userId, planDate, breakfastRecipeId, lunc
       carbonFootprint = res.carbonFootprint;
     }
   }
-  const [row] = await db.insert(mealPlans).values({ id, userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks: parsedSnacks, totalNutrition: parsedTotalNutrition, dailySustainabilityScore: computedScore, createdAt: new Date() }).returning();
+  const [row] = await db.insert(mealPlans).values({ id, userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks: parsedSnacks, totalNutrition: parsedTotalNutrition, dailySustainabilityScore: computedScore, culturalRegionApplied, createdAt: new Date() }).returning();
   return row;
 }
 
@@ -44,7 +44,7 @@ export async function getMealPlan(id, userId) {
   return row || null;
 }
 
-export async function updateMealPlan(id, { userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks, totalNutrition, dailySustainabilityScore }) {
+export async function updateMealPlan(id, { userId, planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks, totalNutrition, dailySustainabilityScore, culturalRegionApplied }) {
   const [existing] = await db.select().from(mealPlans).where(eq(mealPlans.id, id));
   if (!existing) {
     const err = new Error('Meal plan not found');
@@ -57,7 +57,7 @@ export async function updateMealPlan(id, { userId, planDate, breakfastRecipeId, 
     err.status = 403;
     throw err;
   }
-  const updated = await db.update(mealPlans).set({ planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks: JSON.stringify(snacks || []), totalNutrition: JSON.stringify(totalNutrition || {}), dailySustainabilityScore }).where(eq(mealPlans.id, id)).returning();
+  const updated = await db.update(mealPlans).set({ planDate, breakfastRecipeId, lunchRecipeId, dinnerRecipeId, snacks: JSON.stringify(snacks || []), totalNutrition: JSON.stringify(totalNutrition || {}), dailySustainabilityScore, culturalRegionApplied }).where(eq(mealPlans.id, id)).returning();
   return updated[0];
 }
 
