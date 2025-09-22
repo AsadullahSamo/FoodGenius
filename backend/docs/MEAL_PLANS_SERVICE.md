@@ -17,6 +17,7 @@ Creates and manages daily meal plans linking recipes and snack items; stores agg
 | snacks | json | Array of snack items |
 | totalNutrition | json | Aggregate nutrient summary (+ optionally `_recipes`) |
 | dailySustainabilityScore | numeric | Score 0-100 |
+| culturalRegionApplied | text | Optional region key applied to this plan (e.g., `indian`) |
 | createdAt | timestamp | Auto-set |
 
 ## Endpoints
@@ -38,6 +39,7 @@ Create a meal plan for a date.
 | snacks | array | no | Array of snack objects |
 | totalNutrition | object | no | Precomputed nutrition summary; may include `_recipes` array for scoring |
 | dailySustainabilityScore | number | no | Override computed score |
+| culturalRegionApplied | string | no | Region key (e.g., `indian`) that was applied when generating this plan |
 
 #### Response 201
 ```
@@ -121,5 +123,7 @@ Delete a meal plan.
   - `POST /meal-plans`
   - `GET /meal-plans`
   - `GET /meal-plans/:id`
+  - `GET /meal-plans/:id/grocery-list`
+  - `GET /meal-plans/grocery-list` (range aggregation with query params `from`, `to`, `days`, and `format=csv`)
   - `PUT /meal-plans/:id`
   - `DELETE /meal-plans/:id`
