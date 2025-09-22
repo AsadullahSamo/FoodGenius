@@ -9,9 +9,14 @@ This folder contains low-level, implementation-oriented documentation for each b
 | Achievements | `ACHIEVEMENTS_SERVICE.md` | User gamification records |
 | Ingredient Impacts | `INGREDIENT_IMPACTS_SERVICE.md` | Sustainability emission factors CRUD |
 | Recipes | `RECIPES_SERVICE.md` | Recipe CRUD + sustainability scoring |
+| Substitutions | `SUBSTITUTIONS_SERVICE.md` | Ingredient substitution rules for cultural optimization |
 | Meal Plans | `MEAL_PLANS_SERVICE.md` | Daily meal plan management & aggregated scoring |
 | Nutrition Tracking | `NUTRITION_SERVICE.md` | Daily nutrition logs |
+| Meal Plans AI (experimental) | `MEAL_PLANS_AI.md` | Mocked AI endpoints for recommendations & auto-generation |
+| Nutrition AI (experimental) | `NUTRITION_AI.md` | Mocked nutrition parsing endpoints |
 | Social Shares | `SOCIAL_SHARES_SERVICE.md` | Share records & integration hooks |
+| Reviews | `REVIEWS_SERVICE.md` | Recipe reviews: create, list, delete |
+| Storage | `STORAGE_SERVICE.md` | File upload presign & delete (S3) - currently placeholder |
 | Sustainability Utilities | `SUSTAINABILITY_SERVICE.md` | Internal scoring helpers |
 
 ## Architecture Overview
@@ -73,6 +78,7 @@ See `../src/db/schema.js` for canonical definitions. Highlights:
 - `social_shares`: content sharing metadata.
 - `user_achievements`: gamification progress.
 - `ingredient_impacts`: emission factors for ingredients.
+- `ingredient_substitutions`: substitution rules (migration: `migrations/1707000000000_create_ingredient_substitutions.sql` and seed script `scripts/seed_ingredient_substitutions.js`).
 
 ## Environment Variables
 | Variable | Purpose | Example |
