@@ -1,4 +1,7 @@
+import dotenv from 'dotenv';
 import express from 'express';
+// ensure env vars are loaded when app is imported in tests
+dotenv.config();
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -7,8 +10,14 @@ import recipesRoutes from './routes/recipes.js';
 import mealPlansRoutes from './routes/mealPlans.js';
 import socialSharesRoutes from './routes/socialShares.js';
 import nutritionRoutes from './routes/nutrition.js';
+import nutritionAIRoutes from './routes/nutritionAI.js';
 import achievementsRoutes from './routes/achievements.js';
 import ingredientImpactsRoutes from './routes/ingredientImpacts.js';
+import storageRoutes from './routes/storage.js';
+import mealPlansAIRoutes from './routes/mealPlansAI.js';
+import sustainabilityRoutes from './routes/sustainability.js';
+import reviewsRoutes from './routes/reviews.js';
+import substitutionsRoutes from './routes/substitutions.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
@@ -33,8 +42,14 @@ app.use('/api/recipes', recipesRoutes);
 app.use('/api/meal-plans', mealPlansRoutes);
 app.use('/api/social-shares', socialSharesRoutes);
 app.use('/api/nutrition', nutritionRoutes);
+app.use('/api/nutrition/ai', nutritionAIRoutes);
 app.use('/api/achievements', achievementsRoutes);
 app.use('/api/ingredient-impacts', ingredientImpactsRoutes);
+app.use('/api/storage', storageRoutes);
+app.use('/api/meal-plans/ai', mealPlansAIRoutes);
+app.use('/api/sustainability', sustainabilityRoutes);
+app.use('/api/reviews', reviewsRoutes);
+app.use('/api/substitutions', substitutionsRoutes);
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
