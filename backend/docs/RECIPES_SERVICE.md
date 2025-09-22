@@ -116,3 +116,10 @@ Delete recipe (ownership required).
 	- `GET /recipes/:id` (public)
 	- `PUT /recipes/:id` (protected)
 	- `DELETE /recipes/:id` (protected)
+
+	### POST /recipes/:id/optimize (Protected)
+	Create a transient optimized variant of a recipe using regional substitution rules. The API consults `ingredient_substitutions` and returns a non-persistent optimized recipe by default; persistence/versioning is not performed unless an explicit workflow persists the optimized variant.
+
+	Input: `{ targetRegion?: string, persist?: boolean }`
+
+	Response: optimized recipe object with `metadata.optimizedFor` and `metadata.note`.
