@@ -98,8 +98,8 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 4.5 AI/ML Services
 
-- Recommendation Engine: TensorFlow.js (client-side collaborative filtering)  
-- Sustainability Calculations: Simple scoring algorithm based on predefined ingredient impact values
+- Recommendation Engine: TensorFlow.js (client-side collaborative filtering), pattern recognition and analysis, calorie and other important metrics calculations and weekly/monthly nutritional pattern and reports.
+- Gemini API (secondary) for cultural intelligence, complex culture aware context-based and user's profile based meal suggestions, complex nutritional advice, budget-friendly recommendations
 
 ### 4.6 Deployment
 
