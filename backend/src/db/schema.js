@@ -9,6 +9,16 @@ export const users = pgTable('users', {
   healthConditions: json('health_conditions'),
   culturalPreferences: json('cultural_preferences'),
   sustainabilityGoals: json('sustainability_goals'),
+  healthGoals: json('health_goals'),
+  originRegion: text('origin_region'),
+  areaRegion: text('area_region'),
+  dailyCalorieTarget: integer('daily_calorie_target'),
+  profileCompleted: boolean('profile_completed'),
+  // SRS: additional AI context fields
+  weight: numeric('weight'),
+  height: numeric('height'),
+  age: integer('age'),
+  gender: text('gender'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -22,6 +32,7 @@ export const recipes = pgTable('recipes', {
   nutritionInfo: json('nutrition_info'),
   sustainabilityScore: numeric('sustainability_score'),
   carbonFootprint: numeric('carbon_footprint'),
+  estimatedCost: numeric('estimated_cost'),
   imageUrl: text('image_url'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -36,6 +47,9 @@ export const mealPlans = pgTable('meal_plans', {
   snacks: json('snacks'),
   totalNutrition: json('total_nutrition'),
   dailySustainabilityScore: numeric('daily_sustainability_score'),
+  budgetAllocated: numeric('budget_allocated'),
+  estimatedCost: numeric('estimated_cost'),
+  culturalRegionApplied: text('cultural_region_applied'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -57,6 +71,10 @@ export const nutritionTracking = pgTable('nutrition_tracking', {
   trackingDate: date('tracking_date').notNull(),
   caloriesConsumed: numeric('calories_consumed'),
   mealsLogged: json('meals_logged'),
+  aiCalculatedNutrition: json('ai_calculated_nutrition'),
+  sustainabilityImpact: json('sustainability_impact'),
+  budgetUsed: numeric('budget_used'),
+  source: text('source'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -75,5 +93,24 @@ export const ingredientImpacts = pgTable('ingredient_impacts', {
   ingredientName: text('ingredient_name').notNull(),
   co2PerUnit: numeric('co2_per_unit'),
   unit: text('unit'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const ingredientSubstitutions = pgTable('ingredient_substitutions', {
+  id: text('id').primaryKey(),
+  matchPattern: text('match_pattern').notNull(), // regex or substring to match ingredient names
+  replaceWith: text('replace_with').notNull(),
+  region: text('region'), // region key this substitution applies to
+  unitAware: boolean('unit_aware'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const recipeReviews = pgTable('recipe_reviews', {
+  id: text('id').primaryKey(),
+  recipeId: text('recipe_id').notNull(),
+  userId: text('user_id').notNull(),
+  rating: integer('rating').notNull(),
+  review: text('review'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
