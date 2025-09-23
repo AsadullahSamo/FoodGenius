@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp } from 'lucide-react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Star, Zap } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
+import { geminiService } from '../../services/geminiService';
 import useAuthStore from '../../stores/authStore';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
+import type { GeminiMealSuggestion } from '../../types/gemini';
 
 interface QuickPlanningModalProps {
   isOpen: boolean;
@@ -16,6 +18,12 @@ interface MealSuggestion {
   mealType: 'breakfast' | 'lunch' | 'dinner';
   recipe: Recipe;
   aiReason?: string;
+}
+
+interface GeminiSuggestion {
+  id: string;
+  mealType: 'breakfast' | 'lunch' | 'dinner';
+  suggestion: GeminiMealSuggestion;
 }
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
@@ -44,13 +52,16 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   
   const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
   const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
+  const [geminiSuggestions, setGeminiSuggestions] = useState<GeminiSuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [loadingGemini, setLoadingGemini] = useState(false);
   const [combinedScore, setCombinedScore] = useState(0);
   const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
   const [budget, setBudget] = useState<number>(50);
   const [totalEstimatedCost, setTotalEstimatedCost] = useState<number>(0);
   const [budgetWarning, setBudgetWarning] = useState<boolean>(false);
   const [culturalFilter, setCulturalFilter] = useState<CulturalRecipeFilter | null>(null);
+  const [activeTab, setActiveTab] = useState<'existing' | 'ai'>('ai');
   const RECIPES_PER_PAGE = 10;
 
   // Load culturally filtered meal suggestions
@@ -95,38 +106,83 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [user, culturalFilter, budget]);
 
+  // Load AI-generated meal suggestions
+  const loadGeminiSuggestions = useCallback(async () => {
+    if (!user || !geminiService.isAvailable()) return;
+    
+    setLoadingGemini(true);
+    try {
+      const allSuggestions: GeminiSuggestion[] = [];
+      
+      for (const mealType of MEAL_TYPES) {
+        const suggestions = await geminiService.generateCulturalMealPlan({
+          userProfile: user,
+          budget: budget / 3, // Budget per meal
+          mealType
+        });
+        
+        suggestions.forEach((suggestion, index) => {
+          allSuggestions.push({
+            id: `gemini-${mealType}-${index}`,
+            mealType,
+            suggestion
+          });
+        });
+      }
+      
+      setGeminiSuggestions(allSuggestions);
+    } catch (error) {
+      console.error('Failed to load Gemini suggestions:', error);
+      setGeminiSuggestions([]);
+    } finally {
+      setLoadingGemini(false);
+    }
+  }, [user, budget]);
+
   useEffect(() => {
-    const selectedRecipeIds = Object.values(selectedMeals).filter(Boolean);
+    const selectedIds = Object.values(selectedMeals).filter(Boolean);
     
-    if (selectedRecipeIds.length === 0) {
+    if (selectedIds.length === 0) {
       setCombinedScore(0);
       setTotalEstimatedCost(0);
       setBudgetWarning(false);
       return;
     }
 
-    // Find all selected recipes from suggestions
-    const selectedRecipes = selectedRecipeIds
-      .map(recipeId => suggestions.find(s => s.recipe.id === recipeId)?.recipe)
-      .filter(Boolean) as Recipe[];
-    
-    if (selectedRecipes.length === 0) {
+    let totalCost = 0;
+    let totalScore = 0;
+    let itemCount = 0;
+
+    selectedIds.forEach(id => {
+      // Check if it's a regular recipe
+      const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
+      if (recipe) {
+        totalCost += recipe.estimated_cost || 0;
+        totalScore += Number(recipe.sustainabilityScore || 0);
+        itemCount++;
+        return;
+      }
+
+      // Check if it's a Gemini suggestion
+      const geminiSuggestion = geminiSuggestions.find(s => s.id === id)?.suggestion;
+      if (geminiSuggestion) {
+        totalCost += geminiSuggestion.estimated_cost || 0;
+        // Convert cultural relevance score to sustainability score (0-1 to 0-100)
+        totalScore += Math.round((geminiSuggestion.cultural_relevance_score || 0) * 100);
+        itemCount++;
+      }
+    });
+
+    if (itemCount > 0) {
+      setCombinedScore(Math.round(totalScore / itemCount));
+      setTotalEstimatedCost(totalCost);
+      setBudgetWarning(totalCost > budget);
+    } else {
       setCombinedScore(0);
       setTotalEstimatedCost(0);
       setBudgetWarning(false);
-      return;
     }
-
-    // Calculate weighted average based on actual selected recipes
-    const totalScore = selectedRecipes.reduce((sum, recipe) => sum + Number(recipe.sustainabilityScore || 0), 0);
-    const avgScore = totalScore / selectedRecipes.length;
-    setCombinedScore(Math.round(avgScore));
-
-    // Calculate total estimated cost
-    const totalCost = selectedRecipes.reduce((sum, recipe) => sum + (recipe.estimated_cost || 0), 0);
-    setTotalEstimatedCost(totalCost);
-    setBudgetWarning(totalCost > budget);
-  }, [selectedMeals, suggestions, budget]);
+  }, [selectedMeals, suggestions, geminiSuggestions, budget]);
 
   useEffect(() => {
     if (isOpen) {
@@ -160,13 +216,21 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   useEffect(() => {
     if (isOpen) {
       loadSuggestions();
+      loadGeminiSuggestions();
     }
-  }, [isOpen, loadSuggestions]);
+  }, [isOpen, loadSuggestions, loadGeminiSuggestions]);
 
   const handleMealSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', recipeId: string) => {
     setSelectedMeals(prev => ({
       ...prev,
       [mealType]: prev[mealType] !== recipeId ? recipeId : undefined
+    }));
+  }, []);
+
+  const handleGeminiSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', suggestionId: string) => {
+    setSelectedMeals(prev => ({
+      ...prev,
+      [mealType]: prev[mealType] !== suggestionId ? suggestionId : undefined
     }));
   }, []);
 
@@ -199,9 +263,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const handleClose = useCallback(() => {
     setSelectedMeals({});
     setSuggestions([]);
+    setGeminiSuggestions([]);
     setCombinedScore(0);
     setLoadingSuggestions(false);
+    setLoadingGemini(false);
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
+    setActiveTab('ai');
     onClose();
   }, [onClose]);
 
@@ -269,6 +336,36 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               )}
             </div>
 
+            {/* Tab Navigation */}
+            <div className="mb-6">
+              <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg">
+                <button
+                  onClick={() => setActiveTab('ai')}
+                  className={`flex-1 flex items-center justify-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeTab === 'ai'
+                      ? 'bg-white text-green-700 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <Zap className="h-4 w-4" />
+                  <span>AI Suggestions</span>
+                  {loadingGemini && <Loader2 className="h-3 w-3 animate-spin" />}
+                </button>
+                <button
+                  onClick={() => setActiveTab('existing')}
+                  className={`flex-1 flex items-center justify-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    activeTab === 'existing'
+                      ? 'bg-white text-green-700 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <ChefHat className="h-4 w-4" />
+                  <span>Existing Recipes</span>
+                  {loadingSuggestions && <Loader2 className="h-3 w-3 animate-spin" />}
+                </button>
+              </div>
+            </div>
+
             {MEAL_TYPES.some(type => selectedMeals[type]) && (
               <div className="mb-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
                 <div className="flex items-center justify-between">
@@ -289,14 +386,187 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               </div>
             )}
 
-            {loadingSuggestions && (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-green-600" />
-                <span className="ml-3 text-gray-600">Loading AI suggestions...</span>
-              </div>
+            {/* AI Suggestions Tab */}
+            {activeTab === 'ai' && (
+              <>
+                {loadingGemini && (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                    <span className="ml-3 text-gray-600">Generating AI suggestions...</span>
+                  </div>
+                )}
+
+                {!loadingGemini && geminiSuggestions.length > 0 && (
+                  <div className="space-y-6">
+                    {MEAL_TYPES.map(mealType => {
+                      const mealSuggestions = geminiSuggestions.filter(s => s.mealType === mealType);
+                      const selectedId = selectedMeals[mealType];
+                      
+                      return (
+                        <div key={mealType} className="space-y-4">
+                          <h3 className="text-lg font-medium text-gray-900 capitalize flex items-center space-x-2">
+                            <Zap className="h-5 w-5 text-green-600" />
+                            <span>{mealType}</span>
+                            {selectedId && mealSuggestions.some(s => s.id === selectedId) && (
+                              <span className="text-sm text-green-600 font-normal">✓ Selected</span>
+                            )}
+                          </h3>
+                          
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {mealSuggestions.map(({ id, suggestion }) => {
+                              const isSelected = selectedId === id;
+                              
+                              return (
+                                <div
+                                  key={id}
+                                  onClick={() => handleGeminiSelect(mealType, id)}
+                                  className={`relative p-6 border-2 rounded-xl cursor-pointer transition-all hover:shadow-lg ${
+                                    isSelected 
+                                      ? 'border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-md' 
+                                      : 'border-gray-200 hover:border-green-300 bg-white'
+                                  }`}
+                                >
+                                  {/* Header with image and title */}
+                                  <div className="flex items-start space-x-4 mb-4">
+                                    <div className="w-20 h-20 bg-gray-100 rounded-xl flex-shrink-0 overflow-hidden">
+                                      {suggestion.image_url && !suggestion.image_url.includes('placeholder') ? (
+                                        <img
+                                          src={suggestion.image_url}
+                                          alt={suggestion.name}
+                                          className="w-full h-full object-cover"
+                                          onError={(e) => {
+                                            const target = e.target as HTMLImageElement;
+                                            target.src = 'https://placehold.co/80x80/f3f4f6/9ca3af/png?text=Food';
+                                            target.onerror = null; // Prevent infinite loop
+                                          }}
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full flex items-center justify-center bg-gray-200 text-gray-500 text-xs">
+                                          🍽️
+                                        </div>
+                                      )}
+                                    </div>
+                                    
+                                    <div className="flex-1 min-w-0">
+                                      <h4 className="font-semibold text-gray-900 text-lg mb-1">
+                                        {suggestion.name}
+                                      </h4>
+                                      <p className="text-sm text-gray-600" style={{
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical',
+                                        overflow: 'hidden'
+                                      }}>
+                                        {suggestion.description}
+                                      </p>
+                                    </div>
+                                    
+                                    {isSelected && (
+                                      <div className="absolute top-4 right-4">
+                                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+                                          <span className="text-white text-xs">✓</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {/* Stats Row */}
+                                  <div className="flex items-center justify-between mb-4 text-sm">
+                                    <div className="flex items-center space-x-4">
+                                      <div className="flex items-center space-x-1 text-green-600">
+                                        <DollarSign className="h-4 w-4" />
+                                        <span className="font-medium">${suggestion.estimated_cost.toFixed(2)}</span>
+                                      </div>
+                                      <div className="flex items-center space-x-1 text-orange-600">
+                                        <span className="text-lg">🔥</span>
+                                        <span className="font-medium">{suggestion.calories} cal</span>
+                                      </div>
+                                      <div className="flex items-center space-x-1 text-purple-600">
+                                        <Star className="h-4 w-4" />
+                                        <span className="font-medium">{Math.round(suggestion.cultural_relevance_score * 100)}%</span>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Nutrition Info */}
+                                  <div className="mb-4">
+                                    <div className="grid grid-cols-4 gap-2 text-xs">
+                                      <div className="text-center p-2 bg-blue-50 rounded-lg">
+                                        <div className="font-semibold text-blue-700">{suggestion.nutrition_info.protein}g</div>
+                                        <div className="text-blue-600">Protein</div>
+                                      </div>
+                                      <div className="text-center p-2 bg-yellow-50 rounded-lg">
+                                        <div className="font-semibold text-yellow-700">{suggestion.nutrition_info.carbs}g</div>
+                                        <div className="text-yellow-600">Carbs</div>
+                                      </div>
+                                      <div className="text-center p-2 bg-red-50 rounded-lg">
+                                        <div className="font-semibold text-red-700">{suggestion.nutrition_info.fat}g</div>
+                                        <div className="text-red-600">Fat</div>
+                                      </div>
+                                      <div className="text-center p-2 bg-green-50 rounded-lg">
+                                        <div className="font-semibold text-green-700">{suggestion.nutrition_info.fiber}g</div>
+                                        <div className="text-green-600">Fiber</div>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Ingredients Preview */}
+                                  <div className="mb-3">
+                                    <div className="text-xs font-medium text-gray-700 mb-2">Key Ingredients:</div>
+                                    <div className="flex flex-wrap gap-1">
+                                      {suggestion.ingredients.slice(0, 4).map((ingredient, idx) => (
+                                        <span
+                                          key={idx}
+                                          className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs"
+                                        >
+                                          {ingredient}
+                                        </span>
+                                      ))}
+                                      {suggestion.ingredients.length > 4 && (
+                                        <span className="px-2 py-1 bg-gray-100 text-gray-500 rounded-full text-xs">
+                                          +{suggestion.ingredients.length - 4} more
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Quick Instructions Preview */}
+                                  <div className="text-xs text-gray-600">
+                                    <span className="font-medium">Quick Steps: </span>
+                                    {suggestion.instructions[0]?.substring(0, 60)}
+                                    {suggestion.instructions[0]?.length > 60 && '...'}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {!loadingGemini && geminiSuggestions.length === 0 && (
+                  <div className="text-center py-12">
+                    <Zap className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 mb-2">No AI suggestions available</p>
+                    <p className="text-sm text-gray-400">Complete your profile to get personalized suggestions</p>
+                  </div>
+                )}
+              </>
             )}
 
-            {!loadingSuggestions && suggestions.length > 0 && (
+            {/* Existing Recipes Tab */}
+            {activeTab === 'existing' && (
+              <>
+                {loadingSuggestions && (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                    <span className="ml-3 text-gray-600">Loading existing recipes...</span>
+                  </div>
+                )}
+
+                {!loadingSuggestions && suggestions.length > 0 && (
               <div className="space-y-6">
                 {MEAL_TYPES.map(mealType => {
                   const mealSuggestions = suggestions.filter(s => s.mealType === mealType);
@@ -414,12 +684,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               </div>
             )}
 
-            {!loadingSuggestions && suggestions.length === 0 && (
-              <div className="text-center py-12">
-                <ChefHat className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                <p className="text-gray-500 mb-2">No recipe suggestions available</p>
-                <p className="text-sm text-gray-400">Try adding some recipes to your collection first</p>
-              </div>
+                {!loadingSuggestions && suggestions.length === 0 && (
+                  <div className="text-center py-12">
+                    <ChefHat className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 mb-2">No recipe suggestions available</p>
+                    <p className="text-sm text-gray-400">Try adding some recipes to your collection first</p>
+                  </div>
+                )}
+              </>
             )}
           </div>
 

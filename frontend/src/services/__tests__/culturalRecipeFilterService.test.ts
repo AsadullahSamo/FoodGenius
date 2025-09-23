@@ -246,7 +246,8 @@ describe('CulturalRecipeFilterService', () => {
             carbs: 60,
             fat: 8,
             fiber: 4
-          }
+          },
+          image_url: 'https://example.com/image.jpg'
         }
       ];
       vi.mocked(geminiService.generateCulturalMealPlan).mockResolvedValue(mockAISuggestions);

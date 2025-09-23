@@ -17,6 +17,7 @@ export interface GeminiMealSuggestion {
     vitamins?: Record<string, number>;
     minerals?: Record<string, number>;
   };
+  image_url: string;
 }
 
 export interface NutritionRecommendation {

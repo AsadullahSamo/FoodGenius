@@ -108,7 +108,12 @@ describe('QuickPlanningModal', () => {
   });
 
   it('displays recipe cost information', async () => {
+    const user = userEvent.setup();
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
+    
+    // Switch to existing recipes tab
+    const existingTab = screen.getByText('Existing Recipes');
+    await user.click(existingTab);
     
     await waitFor(() => {
       expect(screen.getAllByText('$15.00').length).toBeGreaterThan(0);
@@ -119,6 +124,10 @@ describe('QuickPlanningModal', () => {
   it('calculates total estimated cost when meals are selected', async () => {
     const user = userEvent.setup();
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
+    
+    // Switch to existing recipes tab
+    const existingTab = screen.getByText('Existing Recipes');
+    await user.click(existingTab);
     
     await waitFor(() => {
       expect(screen.getAllByText('Traditional Rice Bowl')).toHaveLength(3);
@@ -146,6 +155,10 @@ describe('QuickPlanningModal', () => {
     await waitFor(() => {
       expect(screen.getByText('$10.00')).toBeInTheDocument();
     });
+    
+    // Switch to existing recipes tab
+    const existingTab = screen.getByText('Existing Recipes');
+    await user.click(existingTab);
     
     // Wait for recipes to load and select one
     await waitFor(() => {
@@ -191,6 +204,10 @@ describe('QuickPlanningModal', () => {
     // Set budget
     const slider = screen.getByRole('slider');
     fireEvent.change(slider, { target: { value: '75' } });
+    
+    // Switch to existing recipes tab
+    const existingTab = screen.getByText('Existing Recipes');
+    await user.click(existingTab);
     
     await waitFor(() => {
       expect(screen.getAllByText('Traditional Rice Bowl')).toHaveLength(3);
@@ -251,12 +268,16 @@ describe('QuickPlanningModal', () => {
     
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
     
-    expect(screen.getByText('Loading AI suggestions...')).toBeInTheDocument();
+    expect(screen.getByText('Generating AI suggestions...')).toBeInTheDocument();
   });
 
   it('displays sustainability preview with selected meals', async () => {
     const user = userEvent.setup();
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
+    
+    // Switch to existing recipes tab
+    const existingTab = screen.getByText('Existing Recipes');
+    await user.click(existingTab);
     
     await waitFor(() => {
       expect(screen.getAllByText('Traditional Rice Bowl')).toHaveLength(3);
