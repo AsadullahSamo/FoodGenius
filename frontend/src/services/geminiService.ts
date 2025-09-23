@@ -79,11 +79,12 @@ class GeminiService {
     
     const prompt = `
       Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
-      - Cultural Background: ${userProfile.origin_region} from ${userProfile.area_region}
+      - Cultural Background: ${userProfile.origin_region || 'General'} from ${userProfile.area_region || 'General'}
       - Budget: $${budget}
       - Weight: ${userProfile.weight || 'not specified'}kg
       - Height: ${userProfile.height || 'not specified'}cm
       - Age: ${userProfile.age || 'not specified'}
+      - Gender: ${userProfile.gender || "Assume it from the other available information"}
       - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
       - Health Goals: ${userProfile.health_goals?.join(', ') || 'none specified'}
       - Dietary Preferences: ${userProfile.dietary_preferences?.join(', ') || 'none specified'}
@@ -111,8 +112,8 @@ class GeminiService {
 
     const fallbackData: GeminiMealSuggestion[] = [
       {
-        name: `Traditional ${userProfile.area_region} ${mealType}`,
-        description: `A culturally appropriate ${mealType} from ${userProfile.area_region}`,
+        name: `Traditional ${userProfile.area_region || 'General'} ${mealType}`,
+        description: `A culturally appropriate ${mealType} from ${userProfile.area_region || 'General'}`,
         ingredients: ['Rice', 'Vegetables', 'Spices'],
         instructions: ['Cook rice', 'Prepare vegetables', 'Season with spices'],
         estimated_cost: budget * 0.8,
@@ -185,7 +186,7 @@ class GeminiService {
     const { excessCalories, userProfile, currentMeals } = params;
     
     const prompt = `
-      Generate calorie mitigation suggestions for a user from ${userProfile.origin_region} (${userProfile.area_region}) who has exceeded their daily calorie target by ${excessCalories} calories.
+      Generate calorie mitigation suggestions for a user from ${userProfile.origin_region || 'General'} (${userProfile.area_region || 'General'}) who has exceeded their daily calorie target by ${excessCalories} calories.
       
       User Profile:
       - Weight: ${userProfile.weight || 'not specified'}kg
