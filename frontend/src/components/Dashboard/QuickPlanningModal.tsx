@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
-import type { Recipe, QuickMealSelection } from '../../types/dashboard';
+import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
+import useAuthStore from '../../stores/authStore';
+import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
 
 interface QuickPlanningModalProps {
   isOpen: boolean;
@@ -38,28 +40,40 @@ const getSustainabilityLabel = (score: number) => {
 
 const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose }) => {
   const { createQuickMealPlan, loadingQuickPlan, todaysMealPlan } = useDashboardStore();
+  const { user } = useAuthStore();
   
   const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
   const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [combinedScore, setCombinedScore] = useState(0);
   const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
+  const [budget, setBudget] = useState<number>(50);
+  const [totalEstimatedCost, setTotalEstimatedCost] = useState<number>(0);
+  const [budgetWarning, setBudgetWarning] = useState<boolean>(false);
+  const [culturalFilter, setCulturalFilter] = useState<CulturalRecipeFilter | null>(null);
   const RECIPES_PER_PAGE = 10;
 
-  // Load AI-powered meal suggestions
+  // Load culturally filtered meal suggestions
   const loadSuggestions = useCallback(async () => {
     setLoadingSuggestions(true);
     try {
-      const allRecipes = await recipeApi.getRecipes({ limit: 50 });
+      let filteredRecipes: Recipe[] = [];
       
-      if (allRecipes.length === 0) {
+      if (user && culturalFilter) {
+        const result = await culturalRecipeFilterService.filterRecipes(culturalFilter, { limit: 50 });
+        filteredRecipes = result.recipes;
+      } else {
+        filteredRecipes = await recipeApi.getRecipes({ limit: 50 });
+      }
+      
+      if (filteredRecipes.length === 0) {
         setSuggestions([]);
         return;
       }
 
       const mockSuggestions: MealSuggestion[] = [];
       
-      allRecipes.forEach(recipe => {
+      filteredRecipes.forEach(recipe => {
         ['breakfast', 'lunch', 'dinner'].forEach(mealType => {
           mockSuggestions.push({
             id: `${mealType}-${recipe.id}`,
@@ -79,13 +93,15 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     } finally {
       setLoadingSuggestions(false);
     }
-  }, []);
+  }, [user, culturalFilter, budget]);
 
   useEffect(() => {
     const selectedRecipeIds = Object.values(selectedMeals).filter(Boolean);
     
     if (selectedRecipeIds.length === 0) {
       setCombinedScore(0);
+      setTotalEstimatedCost(0);
+      setBudgetWarning(false);
       return;
     }
 
@@ -96,6 +112,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     
     if (selectedRecipes.length === 0) {
       setCombinedScore(0);
+      setTotalEstimatedCost(0);
+      setBudgetWarning(false);
       return;
     }
 
@@ -103,7 +121,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     const totalScore = selectedRecipes.reduce((sum, recipe) => sum + Number(recipe.sustainabilityScore || 0), 0);
     const avgScore = totalScore / selectedRecipes.length;
     setCombinedScore(Math.round(avgScore));
-  }, [selectedMeals, suggestions]);
+
+    // Calculate total estimated cost
+    const totalCost = selectedRecipes.reduce((sum, recipe) => sum + (recipe.estimated_cost || 0), 0);
+    setTotalEstimatedCost(totalCost);
+    setBudgetWarning(totalCost > budget);
+  }, [selectedMeals, suggestions, budget]);
 
   useEffect(() => {
     if (isOpen) {
@@ -113,11 +136,26 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           lunch: todaysMealPlan.lunchRecipeId || undefined,
           dinner: todaysMealPlan.dinnerRecipeId || undefined
         });
+        setBudget(todaysMealPlan.budget_allocated || 50);
       } else {
         setSelectedMeals({});
+        setBudget(50);
       }
     }
   }, [isOpen, todaysMealPlan]);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      const filter: CulturalRecipeFilter = {
+        origin_region: user.origin_region || 'General',
+        area_region: user.area_region || 'General',
+        budget_max: budget,
+        dietary_restrictions: user.dietary_preferences,
+        health_conditions: user.health_conditions
+      };
+      setCulturalFilter(filter);
+    }
+  }, [isOpen, user, budget]);
 
   useEffect(() => {
     if (isOpen) {
@@ -151,12 +189,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   const handleSave = useCallback(async () => {
     try {
-      await createQuickMealPlan(selectedMeals);
+      await createQuickMealPlan(selectedMeals, { budget, estimatedCost: totalEstimatedCost, culturalRegion: culturalFilter?.area_region });
       onClose();
     } catch (error) {
       console.error('Failed to save meal plan:', error);
     }
-  }, [selectedMeals, createQuickMealPlan, onClose]);
+  }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter]);
 
   const handleClose = useCallback(() => {
     setSelectedMeals({});
@@ -188,6 +226,49 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
           <div className="p-6 flex-1 overflow-y-auto">
             
+            <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-2">
+                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <span className="font-medium text-gray-900">Daily Budget</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold text-gray-900">${budget.toFixed(2)}</div>
+                  {totalEstimatedCost > 0 && (
+                    <div className={`text-sm ${budgetWarning ? 'text-red-600' : 'text-green-600'}`}>
+                      Est. ${totalEstimatedCost.toFixed(2)} {budgetWarning && '(Over budget!)'}
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <input
+                  type="range"
+                  min="10"
+                  max="200"
+                  step="5"
+                  value={budget}
+                  onChange={(e) => setBudget(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                  style={{
+                    background: `linear-gradient(to right, #10b981 0%, #10b981 ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb 100%)`
+                  }}
+                />
+                <div className="flex justify-between text-xs text-gray-500">
+                  <span>$10</span>
+                  <span>$200</span>
+                </div>
+              </div>
+              
+              {user?.origin_region && (
+                <div className="mt-3 flex items-center space-x-2 text-sm text-gray-600">
+                  <Sparkles className="h-4 w-4" />
+                  <span>Showing recipes for {user.area_region || user.origin_region} cuisine</span>
+                </div>
+              )}
+            </div>
+
             {MEAL_TYPES.some(type => selectedMeals[type]) && (
               <div className="mb-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
                 <div className="flex items-center justify-between">
@@ -308,6 +389,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     {suggestion.recipe.nutritionInfo.calories && (
                                       <span>{Math.round(suggestion.recipe.nutritionInfo.calories)} cal</span>
                                     )}
+                                    {suggestion.recipe.estimated_cost && (
+                                      <div className="flex items-center space-x-1">
+                                        <DollarSign className="h-3 w-3" />
+                                        <span>${suggestion.recipe.estimated_cost.toFixed(2)}</span>
+                                      </div>
+                                    )}
                                   </div>
                                   
                                   {suggestion.aiReason && (
@@ -354,6 +441,15 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   {MEAL_TYPES.filter(type => selectedMeals[type]).length} of {MEAL_TYPES.length} meals selected
                 </span>
               </div>
+              
+              {totalEstimatedCost > 0 && (
+                <div className="flex items-center space-x-2">
+                  <TrendingUp className={`h-4 w-4 ${budgetWarning ? 'text-red-500' : 'text-green-500'}`} />
+                  <span className={`text-sm font-medium ${budgetWarning ? 'text-red-700' : 'text-green-700'}`}>
+                    ${totalEstimatedCost.toFixed(2)} / ${budget.toFixed(2)}
+                  </span>
+                </div>
+              )}
             </div>
             
             <div className="flex items-center space-x-3">

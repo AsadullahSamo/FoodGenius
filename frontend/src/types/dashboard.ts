@@ -117,6 +117,9 @@ export interface CreateMealPlanPayload {
   snacks?: SnackItem[];
   totalNutrition?: NutritionInfo;
   dailySustainabilityScore?: number | null;
+  budgetAllocated?: number;
+  estimatedCost?: number;
+  culturalRegionApplied?: string;
 }
 
 export interface UpdateMealPlanPayload extends Partial<CreateMealPlanPayload> {

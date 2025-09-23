@@ -174,7 +174,7 @@ export const dashboardApi = {
     };
   },
 
-  createQuickMealPlan: async (selections: QuickMealSelection): Promise<MealPlan> => {
+  createQuickMealPlan: async (selections: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }): Promise<MealPlan> => {
     const today = new Date();
     const localDate = new Date(today.getTime() + (5 * 60 * 60 * 1000)).toISOString().split('T')[0];
 
@@ -190,7 +190,10 @@ export const dashboardApi = {
           dinnerRecipeId: selections.dinner || null,
           snacks: existingMealPlan.snacks || [],
           totalNutrition: existingMealPlan.totalNutrition || {},
-          dailySustainabilityScore: null
+          dailySustainabilityScore: null,
+          budgetAllocated: options?.budget,
+          estimatedCost: options?.estimatedCost,
+          culturalRegionApplied: options?.culturalRegion
         };
 
         const updatedPlan = await mealPlanApi.updateMealPlan(updatePayload);
@@ -203,7 +206,10 @@ export const dashboardApi = {
           dinnerRecipeId: selections.dinner || null,
           snacks: [],
           totalNutrition: {},
-          dailySustainabilityScore: null
+          dailySustainabilityScore: null,
+          budgetAllocated: options?.budget,
+          estimatedCost: options?.estimatedCost,
+          culturalRegionApplied: options?.culturalRegion
         };
 
         const newPlan = await mealPlanApi.createMealPlan(payload);
