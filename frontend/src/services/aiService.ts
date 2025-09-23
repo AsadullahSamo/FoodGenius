@@ -1,0 +1,357 @@
+import {
+  AIMealSuggestion,
+  NutritionRecommendation,
+  MitigationSuggestion,
+  AIMealPlanParams,
+  NutritionAnalysisParams,
+  CalorieMitigationParams,
+  AIServiceError
+} from '../types/ai';
+
+class AIService {
+  private apiKey: string | null = null;
+  private isInitialized = false;
+  private baseURL = 'https://openrouter.ai/api/v1/chat/completions';
+
+  constructor() {
+    this.initialize();
+  }
+
+  private initialize(): void {
+    try {
+      this.apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
+      
+      if (!this.apiKey) {
+        console.warn('OpenRouter API key not found. AI features will be disabled.');
+        return;
+      }
+
+      this.isInitialized = true;
+      console.log('AI service initialized successfully with OpenRouter');
+    } catch (error) {
+      console.error('Failed to initialize AI service:', error);
+      this.handleError(error, 'INITIALIZATION_ERROR');
+    }
+  }
+
+  private handleError(error: any, code: string): AIServiceError {
+    const aiError: AIServiceError = {
+      message: error?.message || 'Unknown AI service error',
+      code,
+      details: error
+    };
+    
+    console.error(`AI Service Error [${code}]:`, aiError);
+    return aiError;
+  }
+
+  private async makeRequest<T>(prompt: string, fallbackData: T): Promise<T> {
+    if (!this.isInitialized || !this.apiKey) {
+      console.warn('AI service not initialized, returning fallback data');
+      return fallbackData;
+    }
+
+    try {
+      console.log('--- AI Request Start ---');
+      console.log('Prompt:', prompt);
+      console.log('Expected fallback data shape:', fallbackData);
+
+      const response = await fetch(this.baseURL, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'HTTP-Referer': window.location.origin,
+          'X-Title': 'FoodGenius',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'x-ai/grok-4-fast:free',
+          messages: [
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 2000
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Raw response from AI:', data);
+
+      const content = data.choices?.[0]?.message?.content;
+      if (!content) {
+        throw new Error('No content in AI response');
+      }
+
+      // Try to parse JSON response
+      try {
+        // Clean the response - remove markdown code blocks if present
+        const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        const parsed = JSON.parse(cleanContent);
+        console.log('Parsed JSON from AI:', parsed);
+        return parsed as T;
+      } catch (parseError) {
+        console.error('JSON.parse failed:', parseError);
+        console.error('Raw content that failed to parse:', content);
+        console.warn('Returning fallback data due to parse failure');
+        return fallbackData;
+      }
+    } catch (error) {
+      console.error('AI API request failed:', error);
+      this.handleError(error, 'API_REQUEST_ERROR');
+      return fallbackData;
+    }
+  }
+
+  async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
+    const { userProfile, budget, mealType } = params;
+    
+    const prompt = `
+      Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
+      - Cultural Background: ${userProfile.origin_region || 'General'} from ${userProfile.area_region || 'General'}
+      - Budget: $${budget}
+      - Weight: ${userProfile.weight || 'not specified'}kg
+      - Height: ${userProfile.height || 'not specified'}cm
+      - Age: ${userProfile.age || 'not specified'}
+      - Gender: ${userProfile.gender || "not specified"}
+      - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
+      - Health Goals: ${userProfile.health_goals?.join(', ') || 'none specified'}
+      - Dietary Preferences: ${userProfile.dietary_preferences?.join(', ') || 'none specified'}
+      - Health Conditions: ${userProfile.health_conditions?.join(', ') || 'none specified'}
+
+      Please provide culturally authentic recipes that fit within the budget and consider the user's health profile.
+      Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
+
+      Return ONLY a valid JSON array with the following structure for each meal:
+      [
+        {
+          "name": "Recipe Name",
+          "description": "Brief description",
+          "ingredients": ["ingredient1", "ingredient2", "ingredient3"],
+          "instructions": ["step1", "step2", "step3", "step4", "step5"],
+          "estimated_cost": 12.50,
+          "calories": 350,
+          "cultural_relevance_score": 0.85,
+          "nutrition_info": {
+            "protein": 15,
+            "carbs": 45,
+            "fat": 10,
+            "fiber": 5
+          }
+        }
+      ]
+
+      Ensure the response is valid JSON without any markdown formatting or additional text.
+    `;
+
+    const fallbackData: AIMealSuggestion[] = [
+      {
+        name: `Traditional ${userProfile.area_region || 'General'} ${mealType}`,
+        description: `A culturally appropriate ${mealType} from ${userProfile.area_region || 'General'}`,
+        ingredients: ['Rice', 'Vegetables', 'Spices'],
+        instructions: [
+          'Cook rice according to package instructions',
+          'Prepare vegetables by washing and chopping',
+          'Heat oil in a pan over medium heat',
+          'Add spices and cook for 30 seconds',
+          'Add vegetables and cook until tender',
+          'Season with salt and pepper to taste'
+        ],
+        estimated_cost: budget * 0.8,
+        calories: mealType === 'breakfast' ? 300 : mealType === 'lunch' ? 500 : 600,
+        cultural_relevance_score: 0.8,
+        nutrition_info: {
+          protein: 15,
+          carbs: 45,
+          fat: 10,
+          fiber: 5
+        },
+        image_url: ''
+      }
+    ];
+
+    const rawMeals = await this.makeRequest(prompt, fallbackData);
+
+    // Always use Pixabay for images - never trust AI-provided image URLs
+    const mealsWithImages: AIMealSuggestion[] = await Promise.all(
+      rawMeals.map(async (meal) => {
+        // Always fetch from Pixabay via our backend proxy for relevant, high-quality images
+        const imageUrl = await this.fetchImageFromPixabay(meal.name);
+        return {
+          ...meal,
+          image_url: imageUrl
+        };
+      })
+    );
+
+    return mealsWithImages;
+  }
+
+  private async fetchImageFromPixabay(query: string): Promise<string> {
+    try {
+      const API_KEY = import.meta.env.VITE_PIXABAY_API_KEY;
+      if (!API_KEY) {
+        console.warn('Pixabay API key not found.');
+        return this.getFallbackImage(query);
+      }
+
+      // Use Pixabay API directly - it supports CORS
+      const pixabayUrl = `https://pixabay.com/api/?key=${API_KEY}&q=${encodeURIComponent(query)}&image_type=photo&category=food&per_page=3&safesearch=true`;
+
+      const response = await fetch(pixabayUrl, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      const image = data.hits?.[0];
+      return image?.webformatURL || this.getFallbackImage(query);
+    } catch (error) {
+      console.error('Failed to fetch image from Pixabay:', error);
+      return this.getFallbackImage(query);
+    }
+  }
+
+  private getFallbackImage(query: string): string {
+    // Use a combination of food-related stock images
+    const foodImages = [
+      'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=300&fit=crop&crop=center', // food prep
+      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop&crop=center', // food bowl
+      'https://images.unsplash.com/photo-1565299624946-b28f40a0ca4b?w=400&h=300&fit=crop&crop=center', // pizza
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop&crop=center', // salad
+      'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop&crop=center'  // burger
+    ];
+    
+    // Use hash of query to consistently pick same image for same recipe
+    const hash = query.split('').reduce((a, b) => {
+      a = ((a << 5) - a) + b.charCodeAt(0);
+      return a & a;
+    }, 0);
+    
+    const imageIndex = Math.abs(hash) % foodImages.length;
+    return foodImages[imageIndex];
+  }
+
+  async analyzeNutritionGap(params: NutritionAnalysisParams): Promise<NutritionRecommendation[]> {
+    const { currentNutrition, targetNutrition, culturalPreferences } = params;
+    
+    const prompt = `
+      Analyze the nutrition gap for a user from ${culturalPreferences.origin_region} (${culturalPreferences.area_region}) with:
+      
+      Current Nutrition:
+      - Calories: ${currentNutrition.calories}
+      - Protein: ${currentNutrition.protein}g
+      - Carbs: ${currentNutrition.carbohydrates}g
+      - Fat: ${currentNutrition.fat}g
+      - Fiber: ${currentNutrition.fiber}g
+      
+      Target Nutrition:
+      - Calories: ${targetNutrition.calories}
+      - Protein: ${targetNutrition.protein}g
+      - Carbs: ${targetNutrition.carbohydrates}g
+      - Fat: ${targetNutrition.fat}g
+      - Fiber: ${targetNutrition.fiber}g
+      
+      Budget: ${culturalPreferences.budget_max || 'not specified'}
+      Dietary Restrictions: ${culturalPreferences.dietary_restrictions?.join(', ') || 'none'}
+      Health Conditions: ${culturalPreferences.health_conditions?.join(', ') || 'none'}
+      
+      Provide culturally appropriate food recommendations to bridge nutrition gaps.
+      
+      Return ONLY a valid JSON array with this structure:
+      [
+        {
+          "nutrient": "nutrient name",
+          "current_amount": 0,
+          "recommended_amount": 0,
+          "gap": 0,
+          "suggested_foods": ["food1", "food2"],
+          "cultural_alternatives": ["cultural_food1", "cultural_food2"]
+        }
+      ]
+    `;
+
+    const fallbackData: NutritionRecommendation[] = [
+      {
+        nutrient: 'Protein',
+        current_amount: currentNutrition.protein || 0,
+        recommended_amount: targetNutrition.protein,
+        gap: targetNutrition.protein - (currentNutrition.protein || 0),
+        suggested_foods: ['Chicken', 'Fish', 'Legumes'],
+        cultural_alternatives: ['Traditional protein sources from your region']
+      }
+    ];
+
+    return this.makeRequest(prompt, fallbackData);
+  }
+
+  async generateMitigationSuggestions(params: CalorieMitigationParams): Promise<MitigationSuggestion[]> {
+    const { excessCalories, userProfile, currentMeals } = params;
+    
+    const prompt = `
+      Generate calorie mitigation suggestions for a user from ${userProfile.origin_region || 'General'} (${userProfile.area_region || 'General'}) who has exceeded their daily calorie target by ${excessCalories} calories.
+      
+      User Profile:
+      - Weight: ${userProfile.weight || 'not specified'}kg
+      - Height: ${userProfile.height || 'not specified'}cm
+      - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
+      - Health Goals: ${userProfile.health_goals?.join(', ') || 'none'}
+      
+      Current Meals: ${currentMeals.map(meal => meal.title || 'Unnamed meal').join(', ')}
+      
+      Provide culturally sensitive suggestions to reduce calorie intake while maintaining nutritional balance.
+      
+      Return ONLY a valid JSON array with this structure:
+      [
+        {
+          "type": "portion_reduction",
+          "description": "description of suggestion",
+          "calorie_reduction": 0,
+          "alternative_recipe": "optional recipe name",
+          "portion_adjustment": 0.0,
+          "cultural_appropriateness": 0.0
+        }
+      ]
+    `;
+
+    const fallbackData: MitigationSuggestion[] = [
+      {
+        type: "portion_reduction",
+        description: 'Reduce portion sizes by 20% to lower calorie intake',
+        calorie_reduction: Math.round(excessCalories * 0.5),
+        portion_adjustment: 0.8,
+        cultural_appropriateness: 0.9
+      }
+    ];
+
+    return this.makeRequest(prompt, fallbackData);
+  }
+
+  isAvailable(): boolean {
+    return this.isInitialized;
+  }
+
+  getStatus(): { initialized: boolean; hasApiKey: boolean } {
+    const hasApiKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
+    return {
+      initialized: this.isInitialized,
+      hasApiKey
+    };
+  }
+}
+
+// Export singleton instance
+export const aiService = new AIService();
+export default aiService;

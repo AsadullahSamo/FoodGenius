@@ -12,6 +12,7 @@ vi.mock('../../../stores/dashboardStore');
 vi.mock('../../../stores/authStore');
 vi.mock('../../../services/culturalRecipeFilterService');
 vi.mock('../../../services/dashboardApiService');
+vi.mock('../../../services/aiService');
 
 const mockDashboardStore = {
   createQuickMealPlan: vi.fn(),
@@ -262,9 +263,17 @@ describe('QuickPlanningModal', () => {
   });
 
   it('shows loading state while fetching suggestions', async () => {
+    // Mock both services to have delayed responses
     (culturalRecipeFilterService.filterRecipes as any).mockImplementation(
       () => new Promise(resolve => setTimeout(() => resolve({ recipes: [], totalCount: 0 }), 100))
     );
+    
+    // Mock AI service to have a delayed response
+    const { aiService } = await import('../../../services/aiService');
+    (aiService.generateCulturalMealPlan as any) = vi.fn().mockImplementation(
+      () => new Promise(resolve => setTimeout(() => resolve([]), 100))
+    );
+    (aiService.isAvailable as any) = vi.fn().mockReturnValue(true);
     
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
     

@@ -1,7 +1,7 @@
 import { User } from './auth';
 import { Recipe, CulturalRecipeFilter, NutritionInfo, NutritionTargets } from './dashboard';
 
-export interface GeminiMealSuggestion {
+export interface AIMealSuggestion {
   name: string;
   description: string;
   ingredients: string[];
@@ -38,7 +38,7 @@ export interface MitigationSuggestion {
   cultural_appropriateness: number;
 }
 
-export interface GeminiMealPlanParams {
+export interface AIMealPlanParams {
   userProfile: User;
   budget: number;
   mealType: 'breakfast' | 'lunch' | 'dinner';
@@ -57,7 +57,7 @@ export interface CalorieMitigationParams {
   currentMeals: Recipe[];
 }
 
-export interface GeminiServiceError {
+export interface AIServiceError {
   message: string;
   code: string;
   details?: any;

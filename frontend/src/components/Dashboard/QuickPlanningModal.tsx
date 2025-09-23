@@ -3,10 +3,10 @@ import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronR
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
-import { geminiService } from '../../services/geminiService';
+import { aiService } from '../../services/aiService';
 import useAuthStore from '../../stores/authStore';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
-import type { GeminiMealSuggestion } from '../../types/gemini';
+import type { AIMealSuggestion } from '../../types/ai';
 
 interface QuickPlanningModalProps {
   isOpen: boolean;
@@ -20,10 +20,10 @@ interface MealSuggestion {
   aiReason?: string;
 }
 
-interface GeminiSuggestion {
+interface AISuggestion {
   id: string;
   mealType: 'breakfast' | 'lunch' | 'dinner';
-  suggestion: GeminiMealSuggestion;
+  suggestion: AIMealSuggestion;
 }
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
@@ -52,9 +52,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   
   const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
   const [suggestions, setSuggestions] = useState<MealSuggestion[]>([]);
-  const [geminiSuggestions, setGeminiSuggestions] = useState<GeminiSuggestion[]>([]);
+  const [aiSuggestions, setAISuggestions] = useState<AISuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
-  const [loadingGemini, setLoadingGemini] = useState(false);
+  const [loadingAI, setLoadingAI] = useState(false);
   const [combinedScore, setCombinedScore] = useState(0);
   const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
   const [budget, setBudget] = useState<number>(50);
@@ -62,6 +62,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [budgetWarning, setBudgetWarning] = useState<boolean>(false);
   const [culturalFilter, setCulturalFilter] = useState<CulturalRecipeFilter | null>(null);
   const [activeTab, setActiveTab] = useState<'existing' | 'ai'>('ai');
+  const [expandedInstructions, setExpandedInstructions] = useState<Set<string>>(new Set());
   const RECIPES_PER_PAGE = 10;
 
   // Load culturally filtered meal suggestions
@@ -107,15 +108,15 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   }, [user, culturalFilter, budget]);
 
   // Load AI-generated meal suggestions
-  const loadGeminiSuggestions = useCallback(async () => {
-    if (!user || !geminiService.isAvailable()) return;
+  const loadAISuggestions = useCallback(async () => {
+    if (!user || !aiService.isAvailable()) return;
     
-    setLoadingGemini(true);
+    setLoadingAI(true);
     try {
-      const allSuggestions: GeminiSuggestion[] = [];
+      const allSuggestions: AISuggestion[] = [];
       
       for (const mealType of MEAL_TYPES) {
-        const suggestions = await geminiService.generateCulturalMealPlan({
+        const suggestions = await aiService.generateCulturalMealPlan({
           userProfile: user,
           budget: budget / 3, // Budget per meal
           mealType
@@ -123,19 +124,19 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         
         suggestions.forEach((suggestion, index) => {
           allSuggestions.push({
-            id: `gemini-${mealType}-${index}`,
+            id: `ai-${mealType}-${index}`,
             mealType,
             suggestion
           });
         });
       }
       
-      setGeminiSuggestions(allSuggestions);
+      setAISuggestions(allSuggestions);
     } catch (error) {
-      console.error('Failed to load Gemini suggestions:', error);
-      setGeminiSuggestions([]);
+      console.error('Failed to load AI suggestions:', error);
+      setAISuggestions([]);
     } finally {
-      setLoadingGemini(false);
+      setLoadingAI(false);
     }
   }, [user, budget]);
 
@@ -163,12 +164,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         return;
       }
 
-      // Check if it's a Gemini suggestion
-      const geminiSuggestion = geminiSuggestions.find(s => s.id === id)?.suggestion;
-      if (geminiSuggestion) {
-        totalCost += geminiSuggestion.estimated_cost || 0;
+      // Check if it's an AI suggestion
+      const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
+      if (aiSuggestion) {
+        totalCost += aiSuggestion.estimated_cost || 0;
         // Convert cultural relevance score to sustainability score (0-1 to 0-100)
-        totalScore += Math.round((geminiSuggestion.cultural_relevance_score || 0) * 100);
+        totalScore += Math.round((aiSuggestion.cultural_relevance_score || 0) * 100);
         itemCount++;
       }
     });
@@ -182,7 +183,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       setTotalEstimatedCost(0);
       setBudgetWarning(false);
     }
-  }, [selectedMeals, suggestions, geminiSuggestions, budget]);
+  }, [selectedMeals, suggestions, aiSuggestions, budget]);
 
   useEffect(() => {
     if (isOpen) {
@@ -216,9 +217,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   useEffect(() => {
     if (isOpen) {
       loadSuggestions();
-      loadGeminiSuggestions();
+      loadAISuggestions();
     }
-  }, [isOpen, loadSuggestions, loadGeminiSuggestions]);
+  }, [isOpen, loadSuggestions, loadAISuggestions]);
 
   const handleMealSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', recipeId: string) => {
     setSelectedMeals(prev => ({
@@ -227,7 +228,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }));
   }, []);
 
-  const handleGeminiSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', suggestionId: string) => {
+  const handleAISelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', suggestionId: string) => {
     setSelectedMeals(prev => ({
       ...prev,
       [mealType]: prev[mealType] !== suggestionId ? suggestionId : undefined
@@ -260,15 +261,28 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter]);
 
+  const toggleInstructionExpansion = useCallback((suggestionId: string) => {
+    setExpandedInstructions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(suggestionId)) {
+        newSet.delete(suggestionId);
+      } else {
+        newSet.add(suggestionId);
+      }
+      return newSet;
+    });
+  }, []);
+
   const handleClose = useCallback(() => {
     setSelectedMeals({});
     setSuggestions([]);
-    setGeminiSuggestions([]);
+    setAISuggestions([]);
     setCombinedScore(0);
     setLoadingSuggestions(false);
-    setLoadingGemini(false);
+    setLoadingAI(false);
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     setActiveTab('ai');
+    setExpandedInstructions(new Set());
     onClose();
   }, [onClose]);
 
@@ -349,7 +363,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 >
                   <Zap className="h-4 w-4" />
                   <span>AI Suggestions</span>
-                  {loadingGemini && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {loadingAI && <Loader2 className="h-3 w-3 animate-spin" />}
                 </button>
                 <button
                   onClick={() => setActiveTab('existing')}
@@ -389,17 +403,17 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             {/* AI Suggestions Tab */}
             {activeTab === 'ai' && (
               <>
-                {loadingGemini && (
+                {loadingAI && (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-green-600" />
                     <span className="ml-3 text-gray-600">Generating AI suggestions...</span>
                   </div>
                 )}
 
-                {!loadingGemini && geminiSuggestions.length > 0 && (
+                {!loadingAI && aiSuggestions.length > 0 && (
                   <div className="space-y-6">
                     {MEAL_TYPES.map(mealType => {
-                      const mealSuggestions = geminiSuggestions.filter(s => s.mealType === mealType);
+                      const mealSuggestions = aiSuggestions.filter(s => s.mealType === mealType);
                       const selectedId = selectedMeals[mealType];
                       
                       return (
@@ -419,7 +433,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                               return (
                                 <div
                                   key={id}
-                                  onClick={() => handleGeminiSelect(mealType, id)}
+                                  onClick={() => handleAISelect(mealType, id)}
                                   className={`relative p-6 border-2 rounded-xl cursor-pointer transition-all hover:shadow-lg ${
                                     isSelected 
                                       ? 'border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-md' 
@@ -530,11 +544,53 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     </div>
                                   </div>
 
-                                  {/* Quick Instructions Preview */}
+                                  {/* Expandable Instructions */}
                                   <div className="text-xs text-gray-600">
-                                    <span className="font-medium">Quick Steps: </span>
-                                    {suggestion.instructions[0]?.substring(0, 60)}
-                                    {suggestion.instructions[0]?.length > 60 && '...'}
+                                    <div className="flex items-center justify-between mb-2">
+                                      <span className="font-medium">Instructions:</span>
+                                      {suggestion.instructions.length > 1 && (
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleInstructionExpansion(id);
+                                          }}
+                                          className="text-green-600 hover:text-green-700 font-medium transition-colors"
+                                        >
+                                          {expandedInstructions.has(id) 
+                                            ? 'Show less' 
+                                            : `Show all ${suggestion.instructions.length} steps`
+                                          }
+                                        </button>
+                                      )}
+                                    </div>
+                                    
+                                    <div className="space-y-1">
+                                      {expandedInstructions.has(id) ? (
+                                        // Show all instructions when expanded
+                                        suggestion.instructions.map((instruction, idx) => (
+                                          <div key={idx} className="flex items-start space-x-2">
+                                            <span className="font-medium text-green-600 flex-shrink-0">
+                                              {idx + 1}.
+                                            </span>
+                                            <span className="text-gray-700">{instruction}</span>
+                                          </div>
+                                        ))
+                                      ) : (
+                                        // Show preview when collapsed
+                                        <div className="flex items-start space-x-2">
+                                          <span className="font-medium text-green-600 flex-shrink-0">1.</span>
+                                          <span className="text-gray-700">
+                                            {suggestion.instructions[0]?.substring(0, 80)}
+                                            {suggestion.instructions[0]?.length > 80 && '...'}
+                                            {suggestion.instructions.length > 1 && (
+                                              <span className="text-green-600 ml-1">
+                                                (+{suggestion.instructions.length - 1} more steps)
+                                              </span>
+                                            )}
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               );
@@ -546,7 +602,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   </div>
                 )}
 
-                {!loadingGemini && geminiSuggestions.length === 0 && (
+                {!loadingAI && aiSuggestions.length === 0 && (
                   <div className="text-center py-12">
                     <Zap className="h-12 w-12 text-gray-300 mx-auto mb-4" />
                     <p className="text-gray-500 mb-2">No AI suggestions available</p>

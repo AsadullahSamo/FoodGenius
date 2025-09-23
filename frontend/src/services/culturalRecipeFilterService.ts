@@ -1,7 +1,7 @@
 import type { Recipe, CulturalRecipeFilter, BudgetConstraints } from '../types/dashboard';
 import type { User } from '../types/auth';
 import { recipeApi } from './dashboardApiService';
-import { geminiService } from './geminiService';
+import { aiService } from './aiService';
 
 export interface FilteredRecipeResult {
   recipes: Recipe[];
@@ -205,7 +205,7 @@ export class CulturalRecipeFilterService {
       health_conditions: filter.health_conditions
     };
 
-    const aiSuggestions = await geminiService.generateCulturalMealPlan({
+    const aiSuggestions = await aiService.generateCulturalMealPlan({
       userProfile: mockUser,
       budget: filter.budget_max || 50,
       mealType: 'lunch'
