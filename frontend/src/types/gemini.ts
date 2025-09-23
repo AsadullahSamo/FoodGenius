@@ -1,3 +1,6 @@
+import { User } from './auth';
+import { Recipe, CulturalRecipeFilter, NutritionInfo, NutritionTargets } from './dashboard';
+
 export interface GeminiMealSuggestion {
   name: string;
   description: string;
@@ -35,55 +38,22 @@ export interface MitigationSuggestion {
 }
 
 export interface GeminiMealPlanParams {
-  userProfile: {
-    weight?: number;
-    height?: number;
-    age?: number;
-    gender?: string;
-    origin_region: string;
-    area_region: string;
-    daily_calorie_target?: number;
-    health_goals?: string[];
-    dietary_preferences?: string[];
-    health_conditions?: string[];
-  };
+  userProfile: User;
   budget: number;
   mealType: 'breakfast' | 'lunch' | 'dinner';
-  existingRecipes?: any[];
+  existingRecipes?: Recipe[];
 }
 
 export interface NutritionAnalysisParams {
-  currentNutrition: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    fiber: number;
-    vitamins?: Record<string, number>;
-    minerals?: Record<string, number>;
-  };
-  targetNutrition: {
-    calories: number;
-    protein: number;
-    carbs: number;
-    fat: number;
-    fiber: number;
-    vitamins?: Record<string, number>;
-    minerals?: Record<string, number>;
-  };
-  culturalPreferences: {
-    origin_region: string;
-    area_region: string;
-    budget_max?: number;
-    dietary_restrictions?: string[];
-    health_conditions?: string[];
-  };
+  currentNutrition: NutritionInfo;
+  targetNutrition: NutritionTargets;
+  culturalPreferences: CulturalRecipeFilter;
 }
 
 export interface CalorieMitigationParams {
   excessCalories: number;
-  userProfile: GeminiMealPlanParams['userProfile'];
-  currentMeals: any[];
+  userProfile: User;
+  currentMeals: Recipe[];
 }
 
 export interface GeminiServiceError {

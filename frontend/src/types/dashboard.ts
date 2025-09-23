@@ -32,6 +32,17 @@ export interface Recipe {
   carbonFootprint: number;
   imageUrl?: string;
   createdAt: string;
+  estimated_cost?: number;
+  origin_region?: string;
+  area_region?: string;
+}
+
+export interface CulturalRecipeFilter {
+  origin_region: string;
+  area_region: string;
+  budget_max?: number;
+  dietary_restrictions?: string[];
+  health_conditions?: string[];
 }
 
 export interface MealPlan {
@@ -45,6 +56,12 @@ export interface MealPlan {
   totalNutrition: NutritionInfo;
   dailySustainabilityScore: number | null;
   createdAt: string;
+  budget_allocated?: number;
+  estimated_cost?: number;
+  cultural_region_applied?: string;
+  calorie_status?: 'under' | 'within' | 'over';
+  nutrition_recommendations?: string[];
+  mitigation_suggestions?: string[];
 }
 
 export interface SustainabilityDataPoint {
@@ -104,4 +121,43 @@ export interface CreateMealPlanPayload {
 
 export interface UpdateMealPlanPayload extends Partial<CreateMealPlanPayload> {
   id: string;
+}
+
+export interface NutritionTargets {
+  calories: number;
+  protein: number;
+  carbohydrates: number;
+  fat: number;
+  fiber: number;
+  vitamins?: Record<string, number>;
+  minerals?: Record<string, number>;
+}
+
+export interface NutritionAnalysis {
+  current: NutritionInfo;
+  targets: NutritionTargets;
+  gaps: Record<string, number>;
+  recommendations: string[];
+  overall_score: number;
+}
+
+export interface BudgetConstraints {
+  daily_budget: number;
+  weekly_budget?: number;
+  monthly_budget?: number;
+  currency: string;
+}
+
+export interface CalorieStatus {
+  current_calories: number;
+  target_calories: number;
+  status: 'under' | 'within' | 'over';
+  difference: number;
+  percentage: number;
+}
+
+export interface CalorieImpactPrediction {
+  predicted_calories: number;
+  impact_on_daily_goal: number;
+  recommendation: string;
 }

@@ -139,14 +139,14 @@ class GeminiService {
       Current Nutrition:
       - Calories: ${currentNutrition.calories}
       - Protein: ${currentNutrition.protein}g
-      - Carbs: ${currentNutrition.carbs}g
+      - Carbs: ${currentNutrition.carbohydrates}g
       - Fat: ${currentNutrition.fat}g
       - Fiber: ${currentNutrition.fiber}g
       
       Target Nutrition:
       - Calories: ${targetNutrition.calories}
       - Protein: ${targetNutrition.protein}g
-      - Carbs: ${targetNutrition.carbs}g
+      - Carbs: ${targetNutrition.carbohydrates}g
       - Fat: ${targetNutrition.fat}g
       - Fiber: ${targetNutrition.fiber}g
       
@@ -170,9 +170,9 @@ class GeminiService {
     const fallbackData: NutritionRecommendation[] = [
       {
         nutrient: 'Protein',
-        current_amount: currentNutrition.protein,
+        current_amount: currentNutrition.protein || 0,
         recommended_amount: targetNutrition.protein,
-        gap: targetNutrition.protein - currentNutrition.protein,
+        gap: targetNutrition.protein - (currentNutrition.protein || 0),
         suggested_foods: ['Chicken', 'Fish', 'Legumes'],
         cultural_alternatives: ['Traditional protein sources from your region']
       }
@@ -193,7 +193,7 @@ class GeminiService {
       - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
       - Health Goals: ${userProfile.health_goals?.join(', ') || 'none'}
       
-      Current Meals: ${currentMeals.map(meal => meal.name || 'Unnamed meal').join(', ')}
+      Current Meals: ${currentMeals.map(meal => meal.title || 'Unnamed meal').join(', ')}
       
       Provide culturally sensitive suggestions to reduce calorie intake while maintaining nutritional balance.
       

@@ -3,6 +3,17 @@ export interface User {
   name: string;
   email: string;
   createdAt: string;
+  weight?: number;
+  height?: number;
+  age?: number;
+  gender?: 'male' | 'female' | 'other';
+  origin_region?: string;
+  area_region?: string;
+  daily_calorie_target?: number;
+  health_goals?: string[];
+  dietary_preferences?: string[];
+  health_conditions?: string[];
+  profile_completed?: boolean;
 }
 
 export interface LoginData {
