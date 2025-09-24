@@ -5,6 +5,8 @@ import { recipeApi } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
 import { aiService } from '../../services/aiService';
 import useAuthStore from '../../stores/authStore';
+import NutritionAnalysisCard from './NutritionAnalysisCard';
+import CalorieImpactIndicator from './CalorieImpactIndicator';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
 import type { AIMealSuggestion } from '../../types/ai';
 
@@ -47,7 +49,15 @@ const getSustainabilityLabel = (score: number) => {
 };
 
 const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose }) => {
-  const { createQuickMealPlan, loadingQuickPlan, todaysMealPlan } = useDashboardStore();
+  const { 
+    createQuickMealPlan, 
+    loadingQuickPlan, 
+    todaysMealPlan,
+    nutritionAnalysis,
+    loadingNutritionAnalysis,
+    analyzeNutritionBalance,
+    predictCalorieImpact
+  } = useDashboardStore();
   const { user } = useAuthStore();
   
   const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
@@ -153,6 +163,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     let totalCost = 0;
     let totalScore = 0;
     let itemCount = 0;
+    const selectedRecipes: Recipe[] = [];
 
     selectedIds.forEach(id => {
       // Check if it's a regular recipe
@@ -161,16 +172,36 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         totalCost += recipe.estimated_cost || 0;
         totalScore += Number(recipe.sustainabilityScore || 0);
         itemCount++;
+        selectedRecipes.push(recipe);
         return;
       }
 
-      // Check if it's an AI suggestion
+      // Check if it's an AI suggestion - convert to Recipe format for nutrition analysis
       const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
       if (aiSuggestion) {
         totalCost += aiSuggestion.estimated_cost || 0;
         // Convert cultural relevance score to sustainability score (0-1 to 0-100)
         totalScore += Math.round((aiSuggestion.cultural_relevance_score || 0) * 100);
         itemCount++;
+        
+        // Convert AI suggestion to Recipe format for nutrition analysis
+        const aiRecipe: Recipe = {
+          id: id,
+          title: aiSuggestion.name,
+          ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing, quantity: 1, unit: 'item' })),
+          nutritionInfo: {
+            calories: aiSuggestion.calories,
+            protein: aiSuggestion.nutrition_info.protein,
+            carbohydrates: aiSuggestion.nutrition_info.carbs,
+            fat: aiSuggestion.nutrition_info.fat,
+            fiber: aiSuggestion.nutrition_info.fiber
+          },
+          sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
+          carbonFootprint: 0,
+          createdAt: new Date().toISOString(),
+          estimated_cost: aiSuggestion.estimated_cost
+        };
+        selectedRecipes.push(aiRecipe);
       }
     });
 
@@ -178,12 +209,17 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       setCombinedScore(Math.round(totalScore / itemCount));
       setTotalEstimatedCost(totalCost);
       setBudgetWarning(totalCost > budget);
+      
+      // Analyze nutrition if user is available and recipes are selected
+      if (user && selectedRecipes.length > 0) {
+        analyzeNutritionBalance(selectedRecipes, user);
+      }
     } else {
       setCombinedScore(0);
       setTotalEstimatedCost(0);
       setBudgetWarning(false);
     }
-  }, [selectedMeals, suggestions, aiSuggestions, budget]);
+  }, [selectedMeals, suggestions, aiSuggestions, budget, user, analyzeNutritionBalance]);
 
   useEffect(() => {
     if (isOpen) {
@@ -400,6 +436,39 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               </div>
             )}
 
+            {/* Nutrition Analysis Card */}
+            <NutritionAnalysisCard
+              analysis={nutritionAnalysis}
+              recipes={Object.values(selectedMeals).filter(Boolean).map(id => {
+                const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
+                if (recipe) return recipe;
+                
+                const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
+                if (aiSuggestion) {
+                  return {
+                    id: id,
+                    title: aiSuggestion.name,
+                    ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing, quantity: 1, unit: 'item' })),
+                    nutritionInfo: {
+                      calories: aiSuggestion.calories,
+                      protein: aiSuggestion.nutrition_info.protein,
+                      carbohydrates: aiSuggestion.nutrition_info.carbs,
+                      fat: aiSuggestion.nutrition_info.fat,
+                      fiber: aiSuggestion.nutrition_info.fiber
+                    },
+                    sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
+                    carbonFootprint: 0,
+                    createdAt: new Date().toISOString(),
+                    estimated_cost: aiSuggestion.estimated_cost
+                  } as Recipe;
+                }
+                return null;
+              }).filter(Boolean) as Recipe[]}
+              user={user}
+              loading={loadingNutritionAnalysis}
+              className="mb-6"
+            />
+
             {/* AI Suggestions Tab */}
             {activeTab === 'ai' && (
               <>
@@ -491,10 +560,19 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                         <DollarSign className="h-4 w-4" />
                                         <span className="font-medium">${suggestion.estimated_cost.toFixed(2)}</span>
                                       </div>
-                                      <div className="flex items-center space-x-1 text-orange-600">
-                                        <span className="text-lg">🔥</span>
-                                        <span className="font-medium">{suggestion.calories} cal</span>
-                                      </div>
+                                      <CalorieImpactIndicator
+                                        recipe={{
+                                          id: id,
+                                          title: suggestion.name,
+                                          ingredients: [],
+                                          nutritionInfo: { calories: suggestion.calories },
+                                          sustainabilityScore: 0,
+                                          carbonFootprint: 0,
+                                          createdAt: ''
+                                        } as Recipe}
+                                        user={user}
+                                        predictCalorieImpact={predictCalorieImpact}
+                                      />
                                       <div className="flex items-center space-x-1 text-purple-600">
                                         <Star className="h-4 w-4" />
                                         <span className="font-medium">{Math.round(suggestion.cultural_relevance_score * 100)}%</span>

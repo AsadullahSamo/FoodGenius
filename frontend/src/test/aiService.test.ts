@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { User } from '../../types/auth';
-import type { AIMealPlanParams } from '../../types/ai';
+import type { User } from '../types/auth';
+import type { AIMealPlanParams } from '../types/ai';
 
 // Mock fetch globally
 const mockFetch = vi.fn();
@@ -17,7 +17,7 @@ describe('AIService', () => {
     vi.stubEnv('VITE_OPENROUTER_API_KEY', 'test-api-key');
     
     // Import fresh service
-    const serviceModule = await import('../aiService');
+    const serviceModule = await import('../services/aiService');
     aiService = serviceModule.aiService;
 
     mockUser = {

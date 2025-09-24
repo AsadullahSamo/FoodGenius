@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { CulturalRecipeFilterService, culturalRecipeFilterService } from '../culturalRecipeFilterService';
-import type { Recipe, CulturalRecipeFilter, BudgetConstraints } from '../../types/dashboard';
-import type { User } from '../../types/auth';
-import { recipeApi } from '../dashboardApiService';
+import { CulturalRecipeFilterService, culturalRecipeFilterService } from '../services/culturalRecipeFilterService';
+import type { Recipe, CulturalRecipeFilter, BudgetConstraints } from '../types/dashboard';
+import type { User } from '../types/auth';
+import { recipeApi } from '../services/dashboardApiService';
 vi.mock('../dashboardApiService', () => ({ recipeApi: { getRecipes: vi.fn() } }));
 vi.mock('../aiService', () => ({ aiService: { generateCulturalMealPlan: vi.fn() } }));
 
@@ -248,7 +248,7 @@ describe('CulturalRecipeFilterService', () => {
           image_url: 'https://example.com/image.jpg'
         }
       ];
-      const { aiService } = await import('../aiService');
+      const { aiService } = await import('../services/aiService');
       vi.mocked(aiService.generateCulturalMealPlan).mockResolvedValue(mockAISuggestions);
 
       const filter: CulturalRecipeFilter = {
@@ -268,7 +268,7 @@ describe('CulturalRecipeFilterService', () => {
       vi.mocked(recipeApi.getRecipes).mockResolvedValue([]);
 
       // Mock AI service failure
-      const { aiService } = await import('../aiService');
+      const { aiService } = await import('../services/aiService');
       vi.mocked(aiService.generateCulturalMealPlan).mockRejectedValue(new Error('AI service failed'));
 
       const filter: CulturalRecipeFilter = {
@@ -329,7 +329,7 @@ describe('CulturalRecipeFilterService', () => {
   describe('error handling', () => {
     it('should handle API errors gracefully', async () => {
       vi.mocked(recipeApi.getRecipes).mockRejectedValue(new Error('API Error'));
-      const { aiService } = await import('../aiService');
+      const { aiService } = await import('../services/aiService');
       vi.mocked(aiService.generateCulturalMealPlan).mockRejectedValue(new Error('AI Error'));
 
       const filter: CulturalRecipeFilter = {

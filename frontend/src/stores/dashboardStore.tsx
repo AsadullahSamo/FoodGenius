@@ -1,12 +1,16 @@
 import { create } from 'zustand';
 import { dashboardApi, withRetry, recipeApi } from '../services/dashboardApiService';
+import { nutritionCalculatorService } from '../services/nutritionCalculatorService';
 import type {
   MealPlan,
   Recipe,
   SustainabilityDataPoint,
   QuickMealSelection,
-  DashboardApiError
+  DashboardApiError,
+  NutritionTargets,
+  NutritionAnalysis
 } from '../types/dashboard';
+import type { User } from '../types/auth';
 
 interface DashboardStore {
   todaysMealPlan: MealPlan | null;
@@ -20,6 +24,9 @@ interface DashboardStore {
   loadingRecentActivity: boolean;
   loadingSustainabilityTrend: boolean;
   loadingQuickPlan: boolean;
+  nutritionTargets: NutritionTargets | null;
+  nutritionAnalysis: NutritionAnalysis | null;
+  loadingNutritionAnalysis: boolean;
   
   loadTodaysMealPlan: () => Promise<void>;
   loadRecentActivity: () => Promise<void>;
@@ -29,6 +36,9 @@ interface DashboardStore {
   clearError: () => void;
   shouldRefresh: () => boolean;
   invalidateCache: () => void;
+  calculateNutritionTargets: (user: User) => void;
+  analyzeNutritionBalance: (recipes: Recipe[], user: User) => void;
+  predictCalorieImpact: (recipe: Recipe, user: User) => { predicted_calories: number; impact_on_daily_goal: number; recommendation: string };
 }
 
 const CACHE_DURATION = 5 * 60 * 1000;
@@ -45,6 +55,9 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
   loadingRecentActivity: false,
   loadingSustainabilityTrend: false,
   loadingQuickPlan: false,
+  nutritionTargets: null,
+  nutritionAnalysis: null,
+  loadingNutritionAnalysis: false,
 
   loadTodaysMealPlan: async (): Promise<void> => {
     set({ loadingTodaysMealPlan: true, error: null });
@@ -206,6 +219,50 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
 
   invalidateCache: (): void => {
     set({ lastRefresh: null });
+  },
+
+  calculateNutritionTargets: (user: User): void => {
+    try {
+      const targets = nutritionCalculatorService.calculatePersonalizedTargets(user);
+      set({ nutritionTargets: targets });
+    } catch (error) {
+      console.error('Failed to calculate nutrition targets:', error);
+      set({ nutritionTargets: null });
+    }
+  },
+
+  analyzeNutritionBalance: (recipes: Recipe[], user: User): void => {
+    set({ loadingNutritionAnalysis: true });
+    
+    try {
+      const targets = nutritionCalculatorService.calculatePersonalizedTargets(user);
+      const analysis = nutritionCalculatorService.analyzeNutritionBalance(recipes, targets);
+      
+      set({ 
+        nutritionTargets: targets,
+        nutritionAnalysis: analysis,
+        loadingNutritionAnalysis: false 
+      });
+    } catch (error) {
+      console.error('Failed to analyze nutrition balance:', error);
+      set({ 
+        nutritionAnalysis: null,
+        loadingNutritionAnalysis: false 
+      });
+    }
+  },
+
+  predictCalorieImpact: (recipe: Recipe, user: User) => {
+    try {
+      return nutritionCalculatorService.predictCalorieImpact(recipe, user);
+    } catch (error) {
+      console.error('Failed to predict calorie impact:', error);
+      return {
+        predicted_calories: recipe.nutritionInfo.calories || 0,
+        impact_on_daily_goal: 0,
+        recommendation: 'Unable to calculate calorie impact'
+      };
+    }
   }
 }));
 
