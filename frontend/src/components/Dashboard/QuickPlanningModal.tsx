@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Star, Zap } from 'lucide-react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Zap, Globe2 } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
@@ -122,7 +122,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   const loadAISuggestions = useCallback(async (forceReload = false) => {
     if (!user || !aiService.isAvailable() || loadingAI || aiRequestRef.current) return;
-    if (aiSuccessRef.current && !forceReload) return; // Don't reload unless forced
+    if (aiSuccessRef.current && !forceReload) return;
     
     aiRequestRef.current = true;
     setLoadingAI(true);
@@ -338,13 +338,13 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter]);
 
-  const toggleInstructionExpansion = useCallback((suggestionId: string) => {
+  const toggleExpansion = useCallback((itemId: string) => {
     setExpandedInstructions(prev => {
       const newSet = new Set(prev);
-      if (newSet.has(suggestionId)) {
-        newSet.delete(suggestionId);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
       } else {
-        newSet.add(suggestionId);
+        newSet.add(itemId);
       }
       return newSet;
     });
@@ -376,7 +376,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   return (
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
         <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={handleClose} />        
-        <div className="inline-block w-full max-w-4xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg max-h-[90vh] flex flex-col">
+        <div className="inline-block w-full max-w-6xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg max-h-[90vh] flex flex-col">
           <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <Sparkles className="h-6 w-6 text-green-600" />
@@ -627,8 +627,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                         user={user}
                                         predictCalorieImpact={predictCalorieImpact}
                                       />
-                                      <div className="flex items-center space-x-1 text-purple-600">
-                                        <Star className="h-4 w-4" />
+                                      <div className="flex items-center space-x-1 text-orange-600" title="Cultural Authenticity - How traditional this recipe is to your region">
+                                        <Globe2 className="h-4 w-4" />
+                                        <span className="font-medium text-xs">Authentic</span>
                                         <span className="font-medium">{Math.round(suggestion.cultural_relevance_score * 100)}%</span>
                                       </div>
                                     </div>
@@ -656,11 +657,31 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     </div>
                                   </div>
 
-                                  {/* Ingredients Preview */}
+                                  {/* Expandable Ingredients */}
                                   <div className="mb-3">
-                                    <div className="text-xs font-medium text-gray-700 mb-2">Key Ingredients:</div>
+                                    <div className="flex items-center justify-between mb-2">
+                                      <span className="text-xs font-medium text-gray-700">Ingredients:</span>
+                                      {suggestion.ingredients.length > 4 && (
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleExpansion(`ingredients-${id}`);
+                                          }}
+                                          className="text-green-600 hover:text-green-700 font-medium transition-colors text-xs"
+                                        >
+                                          {expandedInstructions.has(`ingredients-${id}`) 
+                                            ? 'Show less' 
+                                            : `Show all ${suggestion.ingredients.length} ingredients`
+                                          }
+                                        </button>
+                                      )}
+                                    </div>
+                                    
                                     <div className="flex flex-wrap gap-1">
-                                      {suggestion.ingredients.slice(0, 4).map((ingredient, idx) => (
+                                      {(expandedInstructions.has(`ingredients-${id}`) 
+                                        ? suggestion.ingredients 
+                                        : suggestion.ingredients.slice(0, 4)
+                                      ).map((ingredient, idx) => (
                                         <span
                                           key={idx}
                                           className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs"
@@ -668,7 +689,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                           {ingredient}
                                         </span>
                                       ))}
-                                      {suggestion.ingredients.length > 4 && (
+                                      {!expandedInstructions.has(`ingredients-${id}`) && suggestion.ingredients.length > 4 && (
                                         <span className="px-2 py-1 bg-gray-100 text-gray-500 rounded-full text-xs">
                                           +{suggestion.ingredients.length - 4} more
                                         </span>
@@ -684,7 +705,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                         <button
                                           onClick={(e) => {
                                             e.stopPropagation();
-                                            toggleInstructionExpansion(id);
+                                            toggleExpansion(id);
                                           }}
                                           className="text-green-600 hover:text-green-700 font-medium transition-colors"
                                         >
