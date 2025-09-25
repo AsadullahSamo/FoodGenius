@@ -151,9 +151,7 @@ const useAuthStore = create<AuthStore>((set) => ({
       // Get user profile data
       let userData;
       try {
-        const profileResponse = await api.patch('/auth/profile', {
-          dietaryPreferences: {}
-        });
+        const profileResponse = await api.get('/auth/profile');
         userData = profileResponse.data.data;
       } catch (profileError) {
         // Extract basic info from token if profile request fails
@@ -171,6 +169,17 @@ const useAuthStore = create<AuthStore>((set) => ({
         name: userData.name || '',
         email: userData.email,
         createdAt: userData.createdAt || '',
+        weight: userData.weight,
+        height: userData.height,
+        age: userData.age,
+        gender: userData.gender,
+        origin_region: userData.origin_region,
+        area_region: userData.area_region,
+        daily_calorie_target: userData.daily_calorie_target,
+        health_goals: userData.health_goals,
+        dietary_preferences: userData.dietary_preferences,
+        health_conditions: userData.health_conditions,
+        profile_completed: userData.profile_completed,
       };
       
       set({

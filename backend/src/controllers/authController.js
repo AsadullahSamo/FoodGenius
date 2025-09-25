@@ -20,6 +20,16 @@ export async function login(req, res, next) {
   }
 }
 
+export async function getProfile(req, res, next) {
+  try {
+    const userId = req.user && req.user.sub;
+    const profile = await authService.getProfile(userId);
+    return res.json({ success: true, message: 'Profile retrieved', data: profile });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateProfile(req, res, next) {
   try {
     const userId = req.user && req.user.sub;

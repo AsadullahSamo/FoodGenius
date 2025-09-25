@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Star, Zap } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi } from '../../services/dashboardApiService';
@@ -73,9 +73,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [culturalFilter, setCulturalFilter] = useState<CulturalRecipeFilter | null>(null);
   const [activeTab, setActiveTab] = useState<'existing' | 'ai'>('ai');
   const [expandedInstructions, setExpandedInstructions] = useState<Set<string>>(new Set());
+  const aiRequestRef = useRef<boolean>(false);
+  const aiSuccessRef = useRef<boolean>(false); // Track if AI requests succeeded
+  const lastBudgetRef = useRef<number>(50); // Track last budget used for AI requests
+  const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null); // For debouncing budget changes
   const RECIPES_PER_PAGE = 10;
 
-  // Load culturally filtered meal suggestions
   const loadSuggestions = useCallback(async () => {
     setLoadingSuggestions(true);
     try {
@@ -117,18 +120,23 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [user, culturalFilter, budget]);
 
-  // Load AI-generated meal suggestions
-  const loadAISuggestions = useCallback(async () => {
-    if (!user || !aiService.isAvailable()) return;
+  const loadAISuggestions = useCallback(async (forceReload = false) => {
+    if (!user || !aiService.isAvailable() || loadingAI || aiRequestRef.current) return;
+    if (aiSuccessRef.current && !forceReload) return; // Don't reload unless forced
     
+    aiRequestRef.current = true;
     setLoadingAI(true);
+    
+    const currentBudget = budget;
+    lastBudgetRef.current = currentBudget;
+    
     try {
       const allSuggestions: AISuggestion[] = [];
       
       for (const mealType of MEAL_TYPES) {
         const suggestions = await aiService.generateCulturalMealPlan({
           userProfile: user,
-          budget: budget / 3, // Budget per meal
+          budget: currentBudget / 3,
           mealType
         });
         
@@ -142,11 +150,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       }
       
       setAISuggestions(allSuggestions);
+      aiSuccessRef.current = true; 
+      console.log(`✅ AI suggestions loaded successfully for budget $${currentBudget.toFixed(2)}`);
     } catch (error) {
       console.error('Failed to load AI suggestions:', error);
       setAISuggestions([]);
     } finally {
       setLoadingAI(false);
+      aiRequestRef.current = false;
     }
   }, [user, budget]);
 
@@ -251,11 +262,41 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   }, [isOpen, user, budget]);
 
   useEffect(() => {
-    if (isOpen) {
-      loadSuggestions();
+    if (isOpen && !aiSuccessRef.current) {
       loadAISuggestions();
     }
-  }, [isOpen, loadSuggestions, loadAISuggestions]);
+  }, [isOpen, loadAISuggestions]);
+  
+  useEffect(() => {
+    if (isOpen && activeTab === 'existing' && suggestions.length === 0 && !loadingSuggestions) {
+      loadSuggestions();
+    }
+  }, [isOpen, activeTab, suggestions.length, loadingSuggestions, loadSuggestions]);
+  
+  useEffect(() => {
+    if (!isOpen || !aiSuccessRef.current) return;
+    
+    const budgetDifference = Math.abs(budget - lastBudgetRef.current);
+    const significantChange = budgetDifference >= 10; // Only reload if budget changes by $10+
+    
+    if (significantChange) {
+      if (budgetTimeoutRef.current) {
+        clearTimeout(budgetTimeoutRef.current);
+      }
+      
+      budgetTimeoutRef.current = setTimeout(() => {
+        console.log(`💰 Budget changed significantly ($${lastBudgetRef.current} → $${budget}), refreshing AI suggestions...`);
+        aiSuccessRef.current = false;
+        loadAISuggestions(true);
+      }, 1000);
+    }
+    
+    return () => {
+      if (budgetTimeoutRef.current) {
+        clearTimeout(budgetTimeoutRef.current);
+      }
+    };
+  }, [budget, isOpen, loadAISuggestions]);
 
   const handleMealSelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', recipeId: string) => {
     setSelectedMeals(prev => ({
@@ -319,6 +360,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     setActiveTab('ai');
     setExpandedInstructions(new Set());
+    aiRequestRef.current = false;
+    aiSuccessRef.current = false;
+    
+    if (budgetTimeoutRef.current) {
+      clearTimeout(budgetTimeoutRef.current);
+      budgetTimeoutRef.current = null;
+    }
+    
     onClose();
   }, [onClose]);
 
@@ -402,7 +451,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   {loadingAI && <Loader2 className="h-3 w-3 animate-spin" />}
                 </button>
                 <button
-                  onClick={() => setActiveTab('existing')}
+                  onClick={() => {
+                    setActiveTab('existing');
+                    if (suggestions.length === 0 && !loadingSuggestions) {
+                      loadSuggestions();
+                    }
+                  }}
                   className={`flex-1 flex items-center justify-center space-x-2 px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                     activeTab === 'existing'
                       ? 'bg-white text-green-700 shadow-sm'

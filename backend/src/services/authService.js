@@ -72,6 +72,35 @@ export async function login({ email, password }) {
   return { user: formatUser(user), token };
 }
 
+export async function getProfile(userId) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  if (!user) {
+    const err = new Error('User not found');
+    err.status = 404;
+    throw err;
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: user.created_at || user.createdAt,
+    weight: user.weight ? parseFloat(user.weight) : undefined,
+    height: user.height ? parseFloat(user.height) : undefined,
+    age: user.age,
+    gender: user.gender,
+    origin_region: user.originRegion,
+    area_region: user.areaRegion,
+    daily_calorie_target: user.dailyCalorieTarget,
+    health_goals: user.healthGoals,
+    dietary_preferences: user.dietaryPreferences,
+    health_conditions: user.healthConditions,
+    profile_completed: user.profileCompleted,
+    cultural_preferences: user.culturalPreferences,
+    sustainability_goals: user.sustainabilityGoals,
+  };
+}
+
 export async function updateProfile(userId, { dietaryPreferences, culturalPreferences, healthConditions, sustainabilityGoals }) {
   // allow partial updates — use Drizzle schema property names (camelCase)
   const updates = {};

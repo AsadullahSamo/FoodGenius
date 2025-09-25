@@ -45,15 +45,15 @@ class AIService {
     return aiError;
   }
 
-  private async makeRequest<T>(prompt: string, fallbackData: T): Promise<T> {
+  private async makeRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
     if (!this.isInitialized || !this.apiKey) {
       console.warn('AI service not initialized, returning fallback data');
       return fallbackData;
     }
 
     try {
-      console.log('--- AI Request Start ---');
-      console.log('Prompt:', prompt);
+      console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
+      console.log('Full prompt:', prompt);
       console.log('Expected fallback data shape:', fallbackData);
 
       const response = await fetch(this.baseURL, {
@@ -109,21 +109,32 @@ class AIService {
     }
   }
 
+  private safeJoin(value: any, fallback: string = 'none specified'): string {
+    if (!value) return fallback;
+    if (Array.isArray(value)) return value.join(', ') || fallback;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object' && value !== null) {
+      const values = Object.values(value).filter(v => v && typeof v === 'string');
+      return values.length > 0 ? values.join(', ') : fallback;
+    }
+    return String(value) || fallback;
+  }
+
   async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
     const { userProfile, budget, mealType } = params;
     
     const prompt = `
       Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
-      - Cultural Background: ${userProfile.origin_region || 'General'} from ${userProfile.area_region || 'General'}
+      - Cultural Background: ${userProfile.origin_region ?? 'General'} from ${userProfile.area_region ?? 'General'}
       - Budget: $${budget}
-      - Weight: ${userProfile.weight || 'not specified'}kg
-      - Height: ${userProfile.height || 'not specified'}cm
-      - Age: ${userProfile.age || 'not specified'}
-      - Gender: ${userProfile.gender || "not specified"}
-      - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
-      - Health Goals: ${userProfile.health_goals?.join(', ') || 'none specified'}
-      - Dietary Preferences: ${userProfile.dietary_preferences?.join(', ') || 'none specified'}
-      - Health Conditions: ${userProfile.health_conditions?.join(', ') || 'none specified'}
+      - Weight: ${userProfile.weight ?? 'not specified'}kg
+      - Height: ${userProfile.height ?? 'not specified'}cm
+      - Age: ${userProfile.age ?? 'not specified'}
+      - Gender: ${userProfile.gender ?? "not specified"}
+      - Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
+      - Health Goals: ${this.safeJoin(userProfile.health_goals)}
+      - Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
+      - Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
 
       Please provide culturally authentic recipes that fit within the budget and consider the user's health profile.
       Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
@@ -176,12 +187,10 @@ class AIService {
       }
     ];
 
-    const rawMeals = await this.makeRequest(prompt, fallbackData);
+    const rawMeals = await this.makeRequest(prompt, fallbackData, `${mealType} for ${userProfile.origin_region || 'Unknown'} user`);
 
-    // Always use Pixabay for images - never trust AI-provided image URLs
     const mealsWithImages: AIMealSuggestion[] = await Promise.all(
       rawMeals.map(async (meal) => {
-        // Always fetch from Pixabay via our backend proxy for relevant, high-quality images
         const imageUrl = await this.fetchImageFromPixabay(meal.name);
         return {
           ...meal,
@@ -201,7 +210,6 @@ class AIService {
         return this.getFallbackImage(query);
       }
 
-      // Use Pixabay API directly - it supports CORS
       const pixabayUrl = `https://pixabay.com/api/?key=${API_KEY}&q=${encodeURIComponent(query)}&image_type=photo&category=food&per_page=3&safesearch=true`;
 
       const response = await fetch(pixabayUrl, {
@@ -225,7 +233,6 @@ class AIService {
   }
 
   private getFallbackImage(query: string): string {
-    // Use a combination of food-related stock images
     const foodImages = [
       'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=300&fit=crop&crop=center', // food prep
       'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop&crop=center', // food bowl
@@ -234,7 +241,6 @@ class AIService {
       'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop&crop=center'  // burger
     ];
     
-    // Use hash of query to consistently pick same image for same recipe
     const hash = query.split('').reduce((a, b) => {
       a = ((a << 5) - a) + b.charCodeAt(0);
       return a & a;
@@ -265,8 +271,8 @@ class AIService {
       - Fiber: ${targetNutrition.fiber}g
       
       Budget: ${culturalPreferences.budget_max || 'not specified'}
-      Dietary Restrictions: ${culturalPreferences.dietary_restrictions?.join(', ') || 'none'}
-      Health Conditions: ${culturalPreferences.health_conditions?.join(', ') || 'none'}
+      Dietary Restrictions: ${this.safeJoin(culturalPreferences.dietary_restrictions, 'none')}
+      Health Conditions: ${this.safeJoin(culturalPreferences.health_conditions, 'none')}
       
       Provide culturally appropriate food recommendations to bridge nutrition gaps.
       
@@ -307,7 +313,7 @@ class AIService {
       - Weight: ${userProfile.weight || 'not specified'}kg
       - Height: ${userProfile.height || 'not specified'}cm
       - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
-      - Health Goals: ${userProfile.health_goals?.join(', ') || 'none'}
+      - Health Goals: ${this.safeJoin(userProfile.health_goals, 'none')}
       
       Current Meals: ${currentMeals.map(meal => meal.title || 'Unnamed meal').join(', ')}
       

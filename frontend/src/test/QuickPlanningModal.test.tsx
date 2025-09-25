@@ -1,18 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import QuickPlanningModal from '../QuickPlanningModal';
-import useDashboardStore from '../../../stores/dashboardStore';
-import useAuthStore from '../../../stores/authStore';
-import { culturalRecipeFilterService } from '../../../services/culturalRecipeFilterService';
-import { recipeApi } from '../../../services/dashboardApiService';
+import QuickPlanningModal from '../components/Dashboard/QuickPlanningModal';
+import useDashboardStore from '../stores/dashboardStore';
+import useAuthStore from '../stores/authStore';
+import { culturalRecipeFilterService } from '../services/culturalRecipeFilterService';
+import { recipeApi } from '../services/dashboardApiService';
 
 // Mock the stores
-vi.mock('../../../stores/dashboardStore');
-vi.mock('../../../stores/authStore');
-vi.mock('../../../services/culturalRecipeFilterService');
-vi.mock('../../../services/dashboardApiService');
-vi.mock('../../../services/aiService');
+vi.mock('../stores/dashboardStore');
+vi.mock('../stores/authStore');
+vi.mock('../services/culturalRecipeFilterService');
+vi.mock('../services/dashboardApiService');
+vi.mock('../services/aiService');
 
 const mockDashboardStore = {
   createQuickMealPlan: vi.fn(),
@@ -269,7 +269,7 @@ describe('QuickPlanningModal', () => {
     );
     
     // Mock AI service to have a delayed response
-    const { aiService } = await import('../../../services/aiService');
+    const { aiService } = await import('../services/aiService');
     (aiService.generateCulturalMealPlan as any) = vi.fn().mockImplementation(
       () => new Promise(resolve => setTimeout(() => resolve([]), 100))
     );

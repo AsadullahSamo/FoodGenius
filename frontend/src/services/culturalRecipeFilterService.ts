@@ -1,7 +1,6 @@
 import type { Recipe, CulturalRecipeFilter, BudgetConstraints } from '../types/dashboard';
 import type { User } from '../types/auth';
 import { recipeApi } from './dashboardApiService';
-import { aiService } from './aiService';
 
 export interface FilteredRecipeResult {
   recipes: Recipe[];
@@ -36,8 +35,8 @@ export class CulturalRecipeFilterService {
 
       recipes = culturalRecipes;
       if (filter.budget_max) recipes = this.applyBudgetFilter(recipes, filter.budget_max);
-      if (filter.dietary_restrictions?.length) recipes = this.applyDietaryFilter(recipes, filter.dietary_restrictions);
-      if (filter.health_conditions?.length) recipes = this.applyHealthFilter(recipes, filter.health_conditions);
+      if (this.hasValidRestrictions(filter.dietary_restrictions)) recipes = this.applyDietaryFilter(recipes, this.normalizeToArray(filter.dietary_restrictions));
+      if (this.hasValidRestrictions(filter.health_conditions)) recipes = this.applyHealthFilter(recipes, this.normalizeToArray(filter.health_conditions));
 
       const sorted = this.sortRecipes(recipes, options.sortBy, options.sortOrder);
       const paginated = this.applyPagination(sorted, options.limit, options.offset);
@@ -71,6 +70,26 @@ export class CulturalRecipeFilterService {
   async getCulturalRecipes(originRegion: string, areaRegion: string, limit?: number): Promise<Recipe[]> {
     const result = await this.filterRecipes({ origin_region: originRegion, area_region: areaRegion }, { limit });
     return result.recipes;
+  }
+
+  private hasValidRestrictions(value: any): boolean {
+    if (!value) return false;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'string') return value.trim().length > 0;
+    if (typeof value === 'object' && value !== null) {
+      return Object.values(value).some(v => v && typeof v === 'string' && v.trim().length > 0);
+    }
+    return false;
+  }
+
+  private normalizeToArray(value: any): string[] {
+    if (!value) return [];
+    if (Array.isArray(value)) return value.filter(v => v && typeof v === 'string');
+    if (typeof value === 'string') return [value];
+    if (typeof value === 'object' && value !== null) {
+      return Object.values(value).filter(v => v && typeof v === 'string') as string[];
+    }
+    return [];
   }
 
   async getBudgetFriendlyRecipes(maxBudget: number, culturalFilter?: Partial<CulturalRecipeFilter>, limit?: number): Promise<Recipe[]> {
@@ -170,16 +189,7 @@ export class CulturalRecipeFilterService {
   }
 
   private async handleNoRecipesFallback(filter: CulturalRecipeFilter, _options: RecipeFilterOptions): Promise<FilteredRecipeResult> {
-    try {
-      const aiSuggestions = await this.getAIFallbackSuggestions(filter);
-      if (aiSuggestions.length > 0) {
-        return this.createFallbackResult(aiSuggestions, filter);
-      }
-    } catch (error) {
-      console.error('AI fallback failed:', error);
-    }
-
-    console.error('Fallback mechanism failed: Using mock data as last resort');
+    console.log('No recipes found for filter, using mock data fallback');
     return this.createFallbackResult(this.getMockFallbackRecipes(filter), filter);
   }
 
@@ -192,44 +202,6 @@ export class CulturalRecipeFilterService {
       fallbackUsed: true,
       filterApplied: filter
     };
-  }
-  private async getAIFallbackSuggestions(filter: CulturalRecipeFilter): Promise<Recipe[]> {
-    const mockUser: User = {
-      id: 'fallback-user',
-      name: 'Fallback User',
-      email: 'fallback@example.com',
-      createdAt: new Date().toISOString(),
-      origin_region: filter.origin_region,
-      area_region: filter.area_region,
-      dietary_preferences: filter.dietary_restrictions,
-      health_conditions: filter.health_conditions
-    };
-
-    const aiSuggestions = await aiService.generateCulturalMealPlan({
-      userProfile: mockUser,
-      budget: filter.budget_max || 50,
-      mealType: 'lunch'
-    });
-
-    return aiSuggestions.map((suggestion, index) => ({
-      id: `ai-suggestion-${index}`,
-      title: suggestion.name,
-      ingredients: suggestion.ingredients.map(ing => ({ name: ing, quantity: 1, unit: 'serving' })),
-      instructions: suggestion.instructions.join('\n'),
-      nutritionInfo: {
-        calories: suggestion.calories,
-        protein: suggestion.nutrition_info?.protein || 0,
-        carbohydrates: suggestion.nutrition_info?.carbs || 0,
-        fat: suggestion.nutrition_info?.fat || 0,
-        fiber: suggestion.nutrition_info?.fiber || 0
-      },
-      sustainabilityScore: 7,
-      carbonFootprint: 2.5,
-      estimated_cost: suggestion.estimated_cost,
-      origin_region: filter.origin_region,
-      area_region: filter.area_region,
-      createdAt: new Date().toISOString()
-    }));
   }
 
   private getMockFallbackRecipes(filter: CulturalRecipeFilter): Recipe[] {
