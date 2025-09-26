@@ -37,7 +37,7 @@ interface DashboardStore {
   shouldRefresh: () => boolean;
   invalidateCache: () => void;
   calculateNutritionTargets: (user: User) => void;
-  analyzeNutritionBalance: (recipes: Recipe[], user: User) => void;
+  analyzeNutritionBalance: (recipes: Recipe[], user: User) => Promise<void>;
   predictCalorieImpact: (recipe: Recipe, user: User) => { predicted_calories: number; impact_on_daily_goal: number; recommendation: string };
 }
 
@@ -143,7 +143,6 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
       const updatedMealPlan = await withRetry(async () => {
         return await dashboardApi.createQuickMealPlan(meals, options);
       });
-
       set({
         todaysMealPlan: updatedMealPlan,
         loadingQuickPlan: false,
@@ -167,11 +166,12 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
         todaysRecipes: updatedRecipes
       }));
       
-      const { loadRecentActivity } = get();
-      await loadRecentActivity();
+      const { loadRecentActivity, loadSustainabilityTrend } = get();
+      await Promise.all([
+        loadRecentActivity(),
+        loadSustainabilityTrend()
+      ]);
       
-
-
     } catch (error) {
       const dashboardError = error as DashboardApiError;
       set({
@@ -231,12 +231,12 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
     }
   },
 
-  analyzeNutritionBalance: (recipes: Recipe[], user: User): void => {
+  analyzeNutritionBalance: async (recipes: Recipe[], user: User): Promise<void> => {
     set({ loadingNutritionAnalysis: true });
     
     try {
       const targets = nutritionCalculatorService.calculatePersonalizedTargets(user);
-      const analysis = nutritionCalculatorService.analyzeNutritionBalance(recipes, targets);
+      const analysis = await nutritionCalculatorService.analyzeNutritionBalance(recipes, targets, user);
       
       set({ 
         nutritionTargets: targets,

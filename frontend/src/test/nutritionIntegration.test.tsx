@@ -64,9 +64,9 @@ describe('Nutrition Integration', () => {
       expect(screen.getByText('Select meals to see nutrition insights')).toBeInTheDocument();
     });
 
-    it('should render nutrition analysis with data', () => {
+    it('should render nutrition analysis with data', async () => {
       const targets = nutritionCalculatorService.calculatePersonalizedTargets(mockUser);
-      const analysis = nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
+      const analysis = await nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
 
       render(
         <NutritionAnalysisCard
@@ -87,9 +87,9 @@ describe('Nutrition Integration', () => {
       expect(screen.getByText('Fiber')).toBeInTheDocument();
     });
 
-    it('should show recommendations when available', () => {
+    it('should show recommendations when available', async () => {
       const targets = nutritionCalculatorService.calculatePersonalizedTargets(mockUser);
-      const analysis = nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
+      const analysis = await nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
 
       render(
         <NutritionAnalysisCard
@@ -187,9 +187,9 @@ describe('Nutrition Integration', () => {
       expect(targets.fiber).toBe(38);
     });
 
-    it('should analyze nutrition balance correctly', () => {
+    it('should analyze nutrition balance correctly', async () => {
       const targets = nutritionCalculatorService.calculatePersonalizedTargets(mockUser);
-      const analysis = nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
+      const analysis = await nutritionCalculatorService.analyzeNutritionBalance([mockRecipe], targets);
       
       expect(analysis.current.calories).toBe(500);
       expect(analysis.current.protein).toBe(25);

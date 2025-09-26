@@ -104,7 +104,7 @@ describe('QuickPlanningModal', () => {
     render(<QuickPlanningModal isOpen={true} onClose={vi.fn()} />);
     
     await waitFor(() => {
-      expect(screen.getByText('Showing recipes for Sindh cuisine')).toBeInTheDocument();
+      expect(screen.getByText('Showing recipes for Sindh culture')).toBeInTheDocument();
     });
   });
 

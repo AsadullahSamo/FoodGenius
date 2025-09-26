@@ -111,9 +111,9 @@ describe('NutritionCalculatorService', () => {
   });
 
   describe('analyzeNutritionBalance', () => {
-    it('should analyze nutrition balance correctly', () => {
+    it('should analyze nutrition balance correctly', async () => {
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance(mockRecipes, targets);
+      const analysis = await service.analyzeNutritionBalance(mockRecipes, targets);
       
       expect(analysis.current.calories).toBe(800);
       expect(analysis.current.protein).toBe(45);
@@ -128,18 +128,18 @@ describe('NutritionCalculatorService', () => {
       expect(analysis.overall_score).toBeLessThanOrEqual(1);
     });
 
-    it('should calculate nutrition gaps correctly', () => {
+    it('should calculate nutrition gaps correctly', async () => {
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance(mockRecipes, targets);
+      const analysis = await service.analyzeNutritionBalance(mockRecipes, targets);
       
       expect(analysis.gaps.calories).toBe(targets.calories - 800);
       expect(analysis.gaps.protein).toBe(targets.protein - 45);
       expect(analysis.gaps.fiber).toBe(targets.fiber - 13);
     });
 
-    it('should generate appropriate recommendations', () => {
+    it('should generate appropriate recommendations', async () => {
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance(mockRecipes, targets);
+      const analysis = await service.analyzeNutritionBalance(mockRecipes, targets);
       
       expect(analysis.recommendations.length).toBeGreaterThan(0);
       expect(analysis.recommendations.length).toBeLessThanOrEqual(5);
@@ -150,9 +150,9 @@ describe('NutritionCalculatorService', () => {
       expect(hasCalorieRecommendation).toBe(true);
     });
 
-    it('should handle empty meal list', () => {
+    it('should handle empty meal list', async () => {
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance([], targets);
+      const analysis = await service.analyzeNutritionBalance([], targets);
       
       expect(analysis.current.calories).toBe(0);
       expect(analysis.gaps.calories).toBe(targets.calories);
@@ -213,7 +213,7 @@ describe('NutritionCalculatorService', () => {
   });
 
   describe('nutrition score calculation', () => {
-    it('should give high scores for balanced nutrition', () => {
+    it('should give high scores for balanced nutrition', async () => {
       const balancedMeals: Recipe[] = [
         {
           id: '1',
@@ -233,12 +233,12 @@ describe('NutritionCalculatorService', () => {
       ];
       
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance(balancedMeals, targets);
+      const analysis = await service.analyzeNutritionBalance(balancedMeals, targets);
       
       expect(analysis.overall_score).toBeGreaterThan(0.8);
     });
 
-    it('should give low scores for imbalanced nutrition', () => {
+    it('should give low scores for imbalanced nutrition', async () => {
       const imbalancedMeals: Recipe[] = [
         {
           id: '1',
@@ -258,7 +258,7 @@ describe('NutritionCalculatorService', () => {
       ];
       
       const targets = service.calculatePersonalizedTargets(mockUser);
-      const analysis = service.analyzeNutritionBalance(imbalancedMeals, targets);
+      const analysis = await service.analyzeNutritionBalance(imbalancedMeals, targets);
       
       expect(analysis.overall_score).toBeLessThan(0.6);
     });

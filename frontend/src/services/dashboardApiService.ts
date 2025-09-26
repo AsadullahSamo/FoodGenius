@@ -145,6 +145,75 @@ export const recipeApi = {
   }
 };
 
+// Global variable to store AI suggestions for recipe creation
+let globalAISuggestions: any[] = [];
+
+// Function to set AI suggestions from QuickPlanningModal
+export const setGlobalAISuggestions = (suggestions: any[]) => {
+  globalAISuggestions = suggestions;
+};
+
+// Helper function to convert AI selections to actual recipe records
+const convertAISelectionsToRecipes = async (selections: QuickMealSelection): Promise<QuickMealSelection> => {
+  const processedSelections: QuickMealSelection = {};
+  
+  for (const [mealType, recipeId] of Object.entries(selections)) {
+    if (!recipeId) {
+      processedSelections[mealType as keyof QuickMealSelection] = recipeId;
+      continue;
+    }
+    
+    // Check if this is an AI-generated recipe ID
+    if (recipeId.startsWith('ai-')) {
+      // Find the AI suggestion
+      const aiSuggestion = globalAISuggestions.find(s => s.id === recipeId);
+      if (!aiSuggestion) {
+        console.error(`AI suggestion not found for ID: ${recipeId}`);
+        processedSelections[mealType as keyof QuickMealSelection] = undefined;
+        continue;
+      }
+      
+      // Create a real recipe from the AI suggestion
+      try {
+        const recipePayload = {
+          title: aiSuggestion.suggestion.name,
+          ingredients: aiSuggestion.suggestion.ingredients.map((ing: string) => ({
+            name: ing,
+            quantity: 1,
+            unit: 'item'
+          })),
+          instructions: aiSuggestion.suggestion.instructions.join('\n'),
+          prepTime: 30, // Default prep time
+          nutritionInfo: {
+            calories: aiSuggestion.suggestion.calories,
+            protein: aiSuggestion.suggestion.nutrition_info.protein,
+            carbohydrates: aiSuggestion.suggestion.nutrition_info.carbs,
+            fat: aiSuggestion.suggestion.nutrition_info.fat,
+            fiber: aiSuggestion.suggestion.nutrition_info.fiber
+          },
+          sustainabilityScore: Math.round((aiSuggestion.suggestion.cultural_relevance_score || 0) * 100),
+          carbonFootprint: 0,
+          estimatedCost: aiSuggestion.suggestion.estimated_cost || 0,
+          imageUrl: aiSuggestion.suggestion.image_url && !aiSuggestion.suggestion.image_url.includes('placeholder')
+            ? aiSuggestion.suggestion.image_url
+            : undefined
+        };
+        
+        const createdRecipe = await handleApiCall(() => api.post('/recipes', recipePayload)) as Recipe;
+        processedSelections[mealType as keyof QuickMealSelection] = createdRecipe.id;
+      } catch (error) {
+        console.error(`Failed to create recipe for AI suggestion ${recipeId}:`, error);
+        processedSelections[mealType as keyof QuickMealSelection] = undefined;
+      }
+    } else {
+      // Regular recipe ID, use as-is
+      processedSelections[mealType as keyof QuickMealSelection] = recipeId;
+    }
+  }
+  
+  return processedSelections;
+};
+
 export const dashboardApi = {
   getDashboardData: async () => {
     const todaysMealPlan = await mealPlanApi.getTodaysMealPlan();
@@ -180,14 +249,17 @@ export const dashboardApi = {
 
     try {
       const existingMealPlan = await mealPlanApi.getTodaysMealPlan();
+      
+      // Convert AI recipe IDs to actual recipe IDs by creating recipe records
+      const processedSelections = await convertAISelectionsToRecipes(selections);
 
       if (existingMealPlan) {
         const updatePayload: UpdateMealPlanPayload = {
           id: existingMealPlan.id,
           planDate: existingMealPlan.planDate,
-          breakfastRecipeId: selections.breakfast || null,
-          lunchRecipeId: selections.lunch || null,
-          dinnerRecipeId: selections.dinner || null,
+          breakfastRecipeId: processedSelections.breakfast || null,
+          lunchRecipeId: processedSelections.lunch || null,
+          dinnerRecipeId: processedSelections.dinner || null,
           snacks: existingMealPlan.snacks || [],
           totalNutrition: existingMealPlan.totalNutrition || {},
           dailySustainabilityScore: null,
@@ -201,9 +273,9 @@ export const dashboardApi = {
       } else {
         const payload: CreateMealPlanPayload = {
           planDate: localDate,
-          breakfastRecipeId: selections.breakfast || null,
-          lunchRecipeId: selections.lunch || null,
-          dinnerRecipeId: selections.dinner || null,
+          breakfastRecipeId: processedSelections.breakfast || null,
+          lunchRecipeId: processedSelections.lunch || null,
+          dinnerRecipeId: processedSelections.dinner || null,
           snacks: [],
           totalNutrition: {},
           dailySustainabilityScore: null,

@@ -3,6 +3,7 @@ import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle, RefreshCw } from 
 import useDashboardStore from '../../stores/dashboardStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
+import RecipeCard from './RecipeCard';
 import type { Recipe } from '../../types/dashboard';
 
 const getSustainabilityColor = (score: number) =>
@@ -108,7 +109,6 @@ const MealCard: React.FC<{
             <div className="flex items-center space-x-2">
               <p className="text-gray-500 text-sm">Not planned yet</p>
               <div className="w-1 h-1 bg-gray-300 rounded-full" aria-hidden="true"></div>
-              <span className="text-xs text-gray-400">Click to add</span>
             </div>
           )}
         </div>
@@ -121,7 +121,6 @@ const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
-  // Removed notification hook - handled by parent component
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
@@ -131,7 +130,9 @@ const DashboardSections: React.FC = () => {
   const error = useDashboardStore(state => state.error);
   const refreshDashboard = useDashboardStore(state => state.refreshDashboard);
 
-  // Load sustainability trend data on component mount
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+
   useEffect(() => {
     if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
       loadSustainabilityTrend();
@@ -174,8 +175,14 @@ const DashboardSections: React.FC = () => {
   const actualSustainabilityScore = calculateActualSustainabilityScore();
 
   const handleRecipeClick = useCallback(
-    (recipeId: string) => console.log(`Recipe details for ${recipeId} - Recipe detail pages will be implemented by another team member`),
-    []
+    (recipeId: string) => {
+      const recipe = todaysRecipes.find(r => r.id === recipeId);
+      if (recipe) {
+        setSelectedRecipe(recipe);
+        setIsDetailsOpen(true);
+      }
+    },
+    [todaysRecipes]
   );
 
 
@@ -183,6 +190,11 @@ const DashboardSections: React.FC = () => {
 
   const handleModalClose = useCallback(() => {
     setIsQuickPlanModalOpen(false);
+  }, []);
+
+  const closeDetails = useCallback(() => {
+    setIsDetailsOpen(false);
+    setSelectedRecipe(null);
   }, []);
 
   const makeRecipeClickHandler = useCallback(
@@ -201,7 +213,6 @@ const DashboardSections: React.FC = () => {
     }
   }, [refreshDashboard, retryCount]);
 
-  // Error handling with retry mechanism
   if (error && !loadingTodaysMealPlan) {
     return (
       <div className="max-w-7xl mx-auto">
@@ -291,7 +302,37 @@ const DashboardSections: React.FC = () => {
           </nav>
         ) : null}
         {todaysMealPlan && (todaysMealPlan.breakfastRecipeId || todaysMealPlan.lunchRecipeId || todaysMealPlan.dinnerRecipeId) && (
-          <div className="mt-4 pt-4 border-t border-gray-100">
+          <div className="mt-4 pt-4 border-t border-gray-100 space-y-3">
+            {((todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) || 
+              (todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null)) && (
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center space-x-4">
+                  {(todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) && (
+                    <div className="flex items-center space-x-1 text-blue-600">
+                      <span className="font-medium">Budget:</span>
+                      <span className="text-blue-700">${Number(todaysMealPlan.budgetAllocated).toFixed(2)}</span>
+                    </div>
+                  )}
+                  {(todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
+                    <div className="flex items-center space-x-1 text-green-600">
+                      <span className="font-medium">Spent:</span>
+                      <span className="text-green-700">${Number(todaysMealPlan.estimatedCost).toFixed(2)}</span>
+                    </div>
+                  )}
+                </div>
+                {(todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) && 
+                 (todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
+                  <div className={`text-xs font-medium ${
+                    Number(todaysMealPlan.estimatedCost) > Number(todaysMealPlan.budgetAllocated)
+                      ? 'text-red-600'
+                      : 'text-green-600'
+                  }`}>
+                    {Number(todaysMealPlan.estimatedCost) > Number(todaysMealPlan.budgetAllocated) ? '⚠️ Over budget' : '✅ Within budget'}
+                  </div>
+                )}
+              </div>
+            )}
+            
             <button
               onClick={handleQuickPlan}
               className="w-full bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
@@ -420,6 +461,26 @@ const DashboardSections: React.FC = () => {
         isOpen={isQuickPlanModalOpen}
         onClose={handleModalClose}
       />
+
+      {isDetailsOpen && selectedRecipe && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
+          <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-50" onClick={closeDetails} />
+          <div className="relative max-w-2xl w-full">
+            <div className="absolute top-2 right-2 z-10">
+              <button 
+                onClick={closeDetails} 
+                className="w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-600 hover:text-gray-800"
+              >
+                ✕
+              </button>
+            </div>
+            <RecipeCard 
+              recipe={selectedRecipe}
+              className="shadow-2xl"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

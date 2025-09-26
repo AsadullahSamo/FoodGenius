@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Zap, Globe2 } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
-import { recipeApi } from '../../services/dashboardApiService';
+import { recipeApi, setGlobalAISuggestions } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
 import { aiService } from '../../services/aiService';
 import useAuthStore from '../../stores/authStore';
@@ -74,9 +74,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [activeTab, setActiveTab] = useState<'existing' | 'ai'>('ai');
   const [expandedInstructions, setExpandedInstructions] = useState<Set<string>>(new Set());
   const aiRequestRef = useRef<boolean>(false);
-  const aiSuccessRef = useRef<boolean>(false); // Track if AI requests succeeded
-  const lastBudgetRef = useRef<number>(50); // Track last budget used for AI requests
-  const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null); // For debouncing budget changes
+  const aiSuccessRef = useRef<boolean>(false);
+  const lastBudgetRef = useRef<number>(50);
+  const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const RECIPES_PER_PAGE = 10;
 
   const loadSuggestions = useCallback(async () => {
@@ -150,8 +150,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       }
       
       setAISuggestions(allSuggestions);
-      aiSuccessRef.current = true; 
-      console.log(`✅ AI suggestions loaded successfully for budget $${currentBudget.toFixed(2)}`);
+      setGlobalAISuggestions(allSuggestions);
+      aiSuccessRef.current = true;
     } catch (error) {
       console.error('Failed to load AI suggestions:', error);
       setAISuggestions([]);
@@ -177,7 +177,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     const selectedRecipes: Recipe[] = [];
 
     selectedIds.forEach(id => {
-      // Check if it's a regular recipe
       const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
       if (recipe) {
         totalCost += recipe.estimated_cost || 0;
@@ -187,15 +186,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         return;
       }
 
-      // Check if it's an AI suggestion - convert to Recipe format for nutrition analysis
       const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
       if (aiSuggestion) {
         totalCost += aiSuggestion.estimated_cost || 0;
-        // Convert cultural relevance score to sustainability score (0-1 to 0-100)
         totalScore += Math.round((aiSuggestion.cultural_relevance_score || 0) * 100);
         itemCount++;
         
-        // Convert AI suggestion to Recipe format for nutrition analysis
         const aiRecipe: Recipe = {
           id: id,
           title: aiSuggestion.name,
@@ -221,7 +217,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       setTotalEstimatedCost(totalCost);
       setBudgetWarning(totalCost > budget);
       
-      // Analyze nutrition if user is available and recipes are selected
       if (user && selectedRecipes.length > 0) {
         analyzeNutritionBalance(selectedRecipes, user);
       }
@@ -240,7 +235,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           lunch: todaysMealPlan.lunchRecipeId || undefined,
           dinner: todaysMealPlan.dinnerRecipeId || undefined
         });
-        setBudget(todaysMealPlan.budget_allocated || 50);
+        setBudget(todaysMealPlan.budgetAllocated || 50);
       } else {
         setSelectedMeals({});
         setBudget(50);
@@ -277,7 +272,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     if (!isOpen || !aiSuccessRef.current) return;
     
     const budgetDifference = Math.abs(budget - lastBudgetRef.current);
-    const significantChange = budgetDifference >= 10; // Only reload if budget changes by $10+
+    const significantChange = budgetDifference >= 10;
     
     if (significantChange) {
       if (budgetTimeoutRef.current) {
@@ -285,7 +280,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       }
       
       budgetTimeoutRef.current = setTimeout(() => {
-        console.log(`💰 Budget changed significantly ($${lastBudgetRef.current} → $${budget}), refreshing AI suggestions...`);
         aiSuccessRef.current = false;
         loadAISuggestions(true);
       }, 1000);
@@ -430,7 +424,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               {user?.origin_region && (
                 <div className="mt-3 flex items-center space-x-2 text-sm text-gray-600">
                   <Sparkles className="h-4 w-4" />
-                  <span>Showing recipes for {user.area_region || user.origin_region} cuisine</span>
+                  <span>Showing recipes for {user.area_region || user.origin_region} culture</span>
                 </div>
               )}
             </div>
@@ -737,7 +731,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                             {suggestion.instructions[0]?.length > 80 && '...'}
                                             {suggestion.instructions.length > 1 && (
                                               <span className="text-green-600 ml-1">
-                                                (+{suggestion.instructions.length - 1} more steps)
+                                                (+{suggestion.instructions.length - 1} more)
                                               </span>
                                             )}
                                           </span>

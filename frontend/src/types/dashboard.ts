@@ -56,9 +56,9 @@ export interface MealPlan {
   totalNutrition: NutritionInfo;
   dailySustainabilityScore: number | null;
   createdAt: string;
-  budget_allocated?: number;
-  estimated_cost?: number;
-  cultural_region_applied?: string;
+  budgetAllocated?: number;
+  estimatedCost?: number;
+  culturalRegionApplied?: string;
   calorie_status?: 'under' | 'within' | 'over';
   nutrition_recommendations?: string[];
   mitigation_suggestions?: string[];

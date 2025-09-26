@@ -1,5 +1,5 @@
-import React from 'react';
-import { Activity, Target, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { Activity, Target, TrendingUp, AlertCircle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import type { NutritionAnalysis, Recipe } from '../../types/dashboard';
 import type { User } from '../../types/auth';
 
@@ -18,6 +18,11 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
   loading = false,
   className = ''
 }) => {
+  const [showAllRecommendations, setShowAllRecommendations] = useState(false);
+
+  const toggleRecommendations = useCallback(() => {
+    setShowAllRecommendations(prev => !prev);
+  }, []);
   if (loading) {
     return (
       <div className={`p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200 ${className}`}>
@@ -77,7 +82,6 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
 
   return (
     <div className={`p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200 ${className}`}>
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-3">
           <div className="p-2 bg-blue-100 rounded-lg">
@@ -95,11 +99,9 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
         </div>
       </div>
 
-      {/* Macronutrient Progress Bars */}
       <div className="mb-6">
         <h4 className="text-sm font-medium text-gray-700 mb-3">Daily Progress</h4>
         <div className="space-y-3">
-          {/* Calories */}
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-sm font-medium text-gray-700">Calories</span>
@@ -115,7 +117,6 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
             </div>
           </div>
 
-          {/* Protein */}
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-sm font-medium text-gray-700">Protein</span>
@@ -131,7 +132,6 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
             </div>
           </div>
 
-          {/* Carbohydrates */}
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-sm font-medium text-gray-700">Carbohydrates</span>
@@ -147,7 +147,6 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
             </div>
           </div>
 
-          {/* Fat */}
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-sm font-medium text-gray-700">Fat</span>
@@ -163,7 +162,6 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
             </div>
           </div>
 
-          {/* Fiber */}
           <div>
             <div className="flex justify-between items-center mb-1">
               <span className="text-sm font-medium text-gray-700">Fiber</span>
@@ -181,21 +179,40 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
         </div>
       </div>
 
-      {/* Recommendations */}
       {analysis.recommendations.length > 0 && (
         <div>
-          <div className="flex items-center space-x-2 mb-3">
-            <Target className="h-4 w-4 text-blue-600" />
-            <h4 className="text-sm font-medium text-gray-700">Recommendations</h4>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center space-x-2">
+              <Target className="h-4 w-4 text-blue-600" />
+              <h4 className="text-sm font-medium text-gray-700">AI-Powered Recommendations</h4>
+            </div>
+            {analysis.recommendations.length > 3 && (
+              <button
+                onClick={toggleRecommendations}
+                className="flex items-center space-x-1 text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
+              >
+                <span>
+                  {showAllRecommendations 
+                    ? 'Show less' 
+                    : `Show all ${analysis.recommendations.length} recommendations`
+                  }
+                </span>
+                {showAllRecommendations ? (
+                  <ChevronUp className="h-3 w-3" />
+                ) : (
+                  <ChevronDown className="h-3 w-3" />
+                )}
+              </button>
+            )}
           </div>
           <div className="space-y-2">
-            {analysis.recommendations.slice(0, 3).map((recommendation, index) => (
+            {(showAllRecommendations ? analysis.recommendations : analysis.recommendations.slice(0, 3)).map((recommendation, index) => (
               <div key={index} className="flex items-start space-x-2 text-sm">
                 <div className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-2 flex-shrink-0" />
                 <span className="text-gray-700">{recommendation}</span>
               </div>
             ))}
-            {analysis.recommendations.length > 3 && (
+            {!showAllRecommendations && analysis.recommendations.length > 3 && (
               <div className="text-xs text-gray-500 ml-4">
                 +{analysis.recommendations.length - 3} more recommendations
               </div>

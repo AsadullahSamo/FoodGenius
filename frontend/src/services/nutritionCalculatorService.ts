@@ -1,12 +1,20 @@
-import * as tf from '@tensorflow/tfjs';
 import { User } from '../types/auth';
 import { Recipe, NutritionInfo, NutritionTargets, NutritionAnalysis } from '../types/dashboard';
+import { aiService } from './aiService';
+import type { NutritionAnalysisParams } from '../types/ai';
+
+interface NutritionPattern {
+  condition: (gaps: Record<string, number>, user: User) => boolean;
+  recommendations: string[];
+  priority: number;
+}
 
 export class NutritionCalculatorService {
   private static instance: NutritionCalculatorService;
+  private nutritionPatterns: NutritionPattern[];
 
   private constructor() {
-    this.initializeTensorFlow();
+    this.nutritionPatterns = this.initializeNutritionPatterns();
   }
 
   public static getInstance(): NutritionCalculatorService {
@@ -14,14 +22,6 @@ export class NutritionCalculatorService {
       NutritionCalculatorService.instance = new NutritionCalculatorService();
     }
     return NutritionCalculatorService.instance;
-  }
-
-  private async initializeTensorFlow(): Promise<void> {
-    try {
-      await tf.ready();
-    } catch (error) {
-      console.error('Failed to initialize TensorFlow.js:', error);
-    }
   }
 
   public calculatePersonalizedTargets(userProfile: User): NutritionTargets {
@@ -43,10 +43,10 @@ export class NutritionCalculatorService {
     };
   }
 
-  public analyzeNutritionBalance(meals: Recipe[], targets: NutritionTargets): NutritionAnalysis {
+  public async analyzeNutritionBalance(meals: Recipe[], targets: NutritionTargets, user?: User): Promise<NutritionAnalysis> {
     const current = this.aggregateNutrition(meals);
     const gaps = this.calculateNutritionGaps(current, targets);
-    const recommendations = this.generateRecommendations(gaps, targets);
+    const recommendations = await this.generateRecommendations(gaps, targets, user || {} as User, current);
     const overallScore = this.calculateOverallScore(current, targets);
 
     return {
@@ -151,39 +151,167 @@ export class NutritionCalculatorService {
     return gaps;
   }
 
-  private generateRecommendations(gaps: Record<string, number>, _targets: NutritionTargets): string[] {
+  private initializeNutritionPatterns(): NutritionPattern[] {
+    return [
+      {
+        condition: (gaps) => gaps.calories > 300,
+        recommendations: [
+          'Add protein-rich snacks like Greek yogurt with nuts',
+          'Include healthy fats: avocado, olive oil, or nuts',
+          'Consider a smoothie with banana, oats, and protein powder'
+        ],
+        priority: 1
+      },
+      {
+        condition: (gaps) => gaps.calories < -300,
+        recommendations: [
+          'Focus on nutrient-dense, lower-calorie foods',
+          'Replace high-calorie snacks with fruits or vegetables',
+          'Consider smaller portions while maintaining nutrition'
+        ],
+        priority: 1
+      },
+      {
+        condition: (gaps) => gaps.protein > 20,
+        recommendations: [
+          'Add lean proteins: chicken, fish, or tofu',
+          'Include protein snacks: eggs or cottage cheese',
+          'Try plant proteins: lentils, chickpeas, quinoa'
+        ],
+        priority: 2
+      },
+      {
+        condition: (gaps) => gaps.fiber > 10,
+        recommendations: [
+          'Increase whole grains: oats, brown rice, whole wheat',
+          'Add fruits and vegetables with edible skins',
+          'Include legumes: beans and lentils',
+          'Snack on fiber-rich foods: apples, pears, berries'
+        ],
+        priority: 2
+      },
+      {
+        condition: (gaps, user) => gaps.calories > 0 && Array.isArray(user.health_goals) && user.health_goals.includes('weight_loss'),
+        recommendations: [
+          'Focus on protein and fiber for satiety',
+          'Add low-calorie vegetables for volume',
+          'Consider smaller, frequent meals'
+        ],
+        priority: 3
+      },
+      {
+        condition: (_gaps, user) => Array.isArray(user.dietary_preferences) && user.dietary_preferences.includes('vegetarian'),
+        recommendations: [
+          'Ensure adequate B12, iron, and zinc through fortified foods or supplements',
+          'Combine grains and legumes for complete protein profiles',
+          'Include variety in plant proteins: quinoa, hemp seeds, and nutritional yeast'
+        ],
+        priority: 3
+      },
+      {
+        condition: (_gaps, user) => Boolean(user.age && user.age > 50),
+        recommendations: [
+          'Focus on calcium and vitamin D for bone health',
+          'Include omega-3 fatty acids from fish or flax seeds for heart health',
+          'Prioritize antioxidant-rich foods like berries and dark leafy greens'
+        ],
+        priority: 4
+      },
+      {
+        condition: (_gaps, user) => Array.isArray(user.health_conditions) && user.health_conditions.includes('diabetes'),
+        recommendations: [
+          'Focus on complex carbohydrates with low glycemic index',
+          'Include fiber-rich foods to help stabilize blood sugar',
+          'Balance meals with protein and healthy fats to slow glucose absorption'
+        ],
+        priority: 2
+      },
+      {
+        condition: (gaps) => Math.abs(gaps.calories) < 100 && gaps.protein < 5,
+        recommendations: [
+          'Great job! Your nutrition is well-balanced today',
+          'Consider maintaining this eating pattern for optimal health',
+          'Small tweaks: add colorful vegetables for extra antioxidants'
+        ],
+        priority: 5
+      }
+    ];
+  }
+
+  private async generateRecommendations(gaps: Record<string, number>, targets: NutritionTargets, user: User, currentNutrition: NutritionInfo): Promise<string[]> {
+    if (aiService.isAvailable()) {
+      try {
+        const aiParams: NutritionAnalysisParams = {
+          currentNutrition,
+          targetNutrition: targets,
+          culturalPreferences: {
+            origin_region: user.origin_region || 'General',
+            area_region: user.area_region || 'General',
+            budget_max: user.daily_calorie_target ? Math.round(user.daily_calorie_target * 0.1) : 50,
+            dietary_restrictions: user.dietary_preferences,
+            health_conditions: user.health_conditions
+          }
+        };
+        
+        const aiRecommendations = await aiService.analyzeNutritionGap(aiParams);
+        const recommendations = aiRecommendations.map(rec => {
+          const gapDescription = rec.gap > 0 ? `Need ${rec.gap.toFixed(1)}g more` : 'On track';
+          const foods = rec.cultural_alternatives.length > 0 ? rec.cultural_alternatives : rec.suggested_foods;
+          return `${rec.nutrient}: ${gapDescription}. Try: ${foods.slice(0, 2).join(', ')}`;
+        });
+        
+        return recommendations.slice(0, 8);
+      } catch (error) {
+        console.error('AI nutrition analysis failed, using fallback recommendations:', error);
+      }
+    }
+    
+    return this.getFallbackRecommendations(gaps, user);
+  }
+  
+  private getFallbackRecommendations(gaps: Record<string, number>, user: User): string[] {
     const recommendations: string[] = [];
     
-    if (gaps.calories > 200) {
-      recommendations.push(`Add ${Math.round(gaps.calories)} more calories to meet your daily energy needs`);
-    } else if (gaps.calories < -200) {
-      recommendations.push(`Reduce calories by ${Math.round(Math.abs(gaps.calories))} to stay within your target`);
-    }
-
-    if (gaps.protein > 10) {
-      recommendations.push(`Increase protein intake by ${Math.round(gaps.protein)}g with lean meats, legumes, or dairy`);
-    }
-
-    if (gaps.fiber > 5) {
-      recommendations.push(`Add ${Math.round(gaps.fiber)}g more fiber with whole grains, fruits, and vegetables`);
-    }
-
-    if (gaps.fat < -20) {
-      recommendations.push(`Consider reducing fat intake by ${Math.round(Math.abs(gaps.fat))}g for better balance`);
-    }
-
-    Object.entries(gaps).forEach(([nutrient, gap]) => {
-      if (nutrient.startsWith('vitamin_') && gap > 0) {
-        const vitaminName = nutrient.replace('vitamin_', '').replace('_', ' ');
-        recommendations.push(`Increase ${vitaminName} intake through fortified foods or supplements`);
-      }
-      if (nutrient.startsWith('mineral_') && gap > 0) {
-        const mineralName = nutrient.replace('mineral_', '');
-        recommendations.push(`Consider adding ${mineralName}-rich foods to your diet`);
-      }
+    const applicablePatterns = this.nutritionPatterns
+      .filter(pattern => pattern.condition(gaps, user))
+      .sort((a, b) => a.priority - b.priority);
+    
+    applicablePatterns.forEach(pattern => {
+      recommendations.push(...pattern.recommendations);
     });
-
-    return recommendations.slice(0, 5);
+    
+    if (gaps.carbohydrates > 50) {
+      recommendations.push('Add complex carbs: sweet potatoes, oats, quinoa');
+    }
+    
+    if (gaps.fat > 15) {
+      recommendations.push('Include healthy fats: nuts, seeds, olive oil');
+    }
+    
+    if (user.origin_region) {
+      const culturalRecs = this.getCulturalNutritionRecommendations(user.origin_region, gaps);
+      recommendations.push(...culturalRecs);
+    }
+    
+    return [...new Set(recommendations)].slice(0, 8);
+  }
+  
+  private getCulturalNutritionRecommendations(region: string, gaps: Record<string, number>): string[] {
+    const recommendations: string[] = [];
+    const regionLower = region.toLowerCase();
+    
+    if (regionLower.includes('mediterranean')) {
+      if (gaps.fat > 0) recommendations.push('Try Mediterranean staples: olive oil, nuts, fatty fish');
+      if (gaps.fiber > 0) recommendations.push('Include Mediterranean basics: whole grains, legumes, vegetables');
+    } else if (regionLower.includes('asian')) {
+      if (gaps.protein > 0) recommendations.push('Try traditional proteins: tofu, tempeh, fish');
+      if (gaps.fiber > 0) recommendations.push('Add Asian vegetables: bok choy, broccoli, seaweed');
+    } else if (regionLower.includes('latin')) {
+      if (gaps.protein > 0) recommendations.push('Include traditional proteins: beans, lentils, lean meats');
+      if (gaps.fiber > 0) recommendations.push('Add Latin staples: quinoa, black beans, peppers');
+    }
+    
+    return recommendations;
   }
 
   private calculateOverallScore(current: NutritionInfo, targets: NutritionTargets): number {
