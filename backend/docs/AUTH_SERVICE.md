@@ -13,7 +13,7 @@ Handles user registration, authentication (login), and profile preference update
 | email | text | Unique email |
 | passwordHash | text | Bcrypt hash |
 | dietaryPreferences | json | e.g. { diets: ["vegan"], allergies: ["peanut"] } |
-| culturalPreferences | json | Cuisine or cultural food preferences |
+| originRegion / areaRegion | json | Origin and area used for cultural meal preferences |
 | healthConditions | json | Conditions influencing nutrition |
 | sustainabilityGoals | json | User goals for eco impact |
 | createdAt | timestamp | Auto-set |
@@ -82,7 +82,7 @@ Updates user profile preference fields. Partial updates allowed.
 | Field | Type | Description |
 |-------|------|-------------|
 | dietaryPreferences | object | Structured preferences |
-| culturalPreferences | object | Cultural cuisines |
+| originRegion / areaRegion | object | Cultural region fields (origin_region, area_region) |
 | healthConditions | object | Health metadata |
 | sustainabilityGoals | object | Eco goals |
 
@@ -97,7 +97,7 @@ Updates user profile preference fields. Partial updates allowed.
     "email": "alice@example.com",
     "createdAt": "2025-09-18T12:00:00.000Z",
     "dietaryPreferences": {"diets":["vegan"]},
-    "culturalPreferences": {"cuisines":["indian"]},
+  /* culturalPreferences removed from schema; use origin_region and area_region */
     "healthConditions": {"conditions":["diabetes"]},
     "sustainabilityGoals": {"targetCarbonPerMeal":2}
   }

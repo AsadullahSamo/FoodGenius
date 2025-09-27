@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash varchar NOT NULL,
   dietary_preferences jsonb,
   health_conditions jsonb,
-  cultural_preferences jsonb,
   sustainability_goals jsonb,
   created_at timestamp default now()
 );

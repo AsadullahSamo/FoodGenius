@@ -96,16 +96,14 @@ export async function getProfile(userId) {
     dietary_preferences: user.dietaryPreferences,
     health_conditions: user.healthConditions,
     profile_completed: user.profileCompleted,
-    cultural_preferences: user.culturalPreferences,
     sustainability_goals: user.sustainabilityGoals,
   };
 }
 
-export async function updateProfile(userId, { dietaryPreferences, culturalPreferences, healthConditions, sustainabilityGoals }) {
+export async function updateProfile(userId, { dietaryPreferences, healthConditions, sustainabilityGoals }) {
   // allow partial updates — use Drizzle schema property names (camelCase)
   const updates = {};
   if (dietaryPreferences !== undefined) updates.dietaryPreferences = dietaryPreferences;
-  if (culturalPreferences !== undefined) updates.culturalPreferences = culturalPreferences;
   if (healthConditions !== undefined) updates.healthConditions = healthConditions;
   if (sustainabilityGoals !== undefined) updates.sustainabilityGoals = sustainabilityGoals;
 
@@ -130,7 +128,6 @@ export async function updateProfile(userId, { dietaryPreferences, culturalPrefer
     email: updated.email,
     createdAt: updated.created_at || updated.createdAt,
     dietaryPreferences: updated.dietaryPreferences || updated.dietary_preferences,
-    culturalPreferences: updated.culturalPreferences || updated.cultural_preferences,
     healthConditions: updated.healthConditions || updated.health_conditions,
     sustainabilityGoals: updated.sustainabilityGoals || updated.sustainability_goals,
   };

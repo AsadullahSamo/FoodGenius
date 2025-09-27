@@ -25,7 +25,7 @@ async function populateEnhancedMealPlans() {
         passwordHash: '$2b$10$XmNcT.XBBzWAujCt3ovvB.AxEeJJbEY3WZRuCCAPxsA58OXGC0qVi', // 'password123'
         dietaryPreferences: ['vegetarian', 'low-sodium'],
         healthConditions: [],
-        culturalPreferences: { origin_region: 'Mediterranean', area_region: 'Southern Europe' },
+  // culturalPreferences removed from schema: use originRegion/areaRegion instead
         sustainabilityGoals: { target_score: 75, reduce_waste: true },
         healthGoals: { target_calories: 2000, protein_goal: 150 },
         originRegion: 'Mediterranean',
