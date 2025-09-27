@@ -127,7 +127,15 @@ const Dashboard: React.FC = () => {
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
-            <div>
+            <div className="flex items-center space-x-3">
+              <img 
+                src="/src/assets/AffordableMeals.svg" 
+                alt="AffordableMeals" 
+                className="h-24 w-auto"
+              />
+            </div>
+            
+            <div className="text-center">
               <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
               {lastRefresh && (
                 <p className="text-sm text-gray-500">

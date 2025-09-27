@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 /**
- * Script to delete all database tables for FoodGenius
+ * Script to delete all database tables for AffordableMeals
  * 
  * WARNING: This script will permanently delete ALL data in your database!
  * Use with extreme caution, preferably only in development environments.

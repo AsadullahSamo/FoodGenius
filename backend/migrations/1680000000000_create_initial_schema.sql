@@ -1,4 +1,4 @@
--- Migration: create initial schema for FoodGenius
+-- Migration: create initial schema for AffordableMeals
 -- Timestamp: 1680000000000
 
 CREATE TABLE IF NOT EXISTS schema_migrations (

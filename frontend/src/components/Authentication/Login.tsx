@@ -99,8 +99,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 py-6 sm:py-12 px-2 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Responsive background pattern - positioned to avoid form overlap */}
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 relative overflow-hidden">
       <div className="absolute inset-0 opacity-5 hidden md:block" aria-hidden="true">
         <div className="absolute top-8 left-8 xl:top-16 xl:left-16 transform rotate-12">
           <Leaf className="h-12 w-12 lg:h-16 lg:w-16 text-green-600" aria-hidden="true" />
@@ -133,8 +132,16 @@ const Login: React.FC = () => {
         </div>
       </div>
       
-      {/* Enhanced form card with improved shadows and rounded corners */}
-      <div className="max-w-md w-full space-y-8 relative z-10">
+      <div className="flex flex-col items-center pt-8 pb-4">
+        <img 
+          src="/src/assets/AffordableMeals.svg" 
+          alt="AffordableMeals" 
+          className="h-24 w-auto mb-8"
+        />
+      </div>
+      
+      <div className="flex items-center justify-center px-2 sm:px-6 lg:px-8">
+        <div className="max-w-md w-full space-y-8 relative z-10">
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-100/50 p-8 border border-green-100/50">
           {/* Header with decorative elements */}
           <div className="text-center mb-8">
@@ -148,7 +155,7 @@ const Login: React.FC = () => {
               </div>
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed">
-              Welcome back to FoodGenius
+              Welcome back to AffordableMeals
             </p>
             {/* Visual hierarchy separator - decorative only */}
             <div className="mt-4 flex items-center justify-center" aria-hidden="true">
@@ -301,6 +308,7 @@ const Login: React.FC = () => {
           </div>
           </form>
         </div>
+      </div>
       </div>
     </div>
   );

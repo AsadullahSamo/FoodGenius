@@ -21,7 +21,7 @@ async function populateEnhancedMealPlans() {
       const newTestUser = {
         id: uuidv4(),
         name: 'Dashboard Test User',
-        email: 'dashtest@foodgenius.com',
+        email: 'dashtest@affordablemeals.com',
         passwordHash: '$2b$10$XmNcT.XBBzWAujCt3ovvB.AxEeJJbEY3WZRuCCAPxsA58OXGC0qVi', // 'password123'
         dietaryPreferences: ['vegetarian', 'low-sodium'],
         healthConditions: [],

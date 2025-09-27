@@ -17,7 +17,7 @@ describe('CulturalRecipeFilterService', () => {
     nutritionInfo: nutrition,
     sustainabilityScore: Math.floor(Math.random() * 5) + 5,
     carbonFootprint: Math.random() * 3 + 1,
-    estimated_cost: cost,
+    estimatedCost: cost,
     origin_region: origin,
     area_region: area
   });
@@ -77,7 +77,7 @@ describe('CulturalRecipeFilterService', () => {
 
       const result = await service.filterRecipes(filter);
 
-      expect(result.recipes.every(recipe => (recipe.estimated_cost || 0) <= 30)).toBe(true);
+      expect(result.recipes.every(recipe => (recipe.estimatedCost || 0) <= 30)).toBe(true);
       expect(result.budgetCompliant).toBe(true);
     });
 
@@ -139,8 +139,8 @@ describe('CulturalRecipeFilterService', () => {
 
       // Check if recipes are sorted by cost in ascending order
       for (let i = 1; i < result.recipes.length; i++) {
-        const prevCost = result.recipes[i - 1].estimated_cost || 0;
-        const currentCost = result.recipes[i].estimated_cost || 0;
+        const prevCost = result.recipes[i - 1].estimatedCost || 0;
+        const currentCost = result.recipes[i].estimatedCost || 0;
         expect(prevCost).toBeLessThanOrEqual(currentCost);
       }
     });
@@ -172,7 +172,7 @@ describe('CulturalRecipeFilterService', () => {
 
       expect(result.recipes.every(recipe => 
         recipe.origin_region === 'Asian' && 
-        (recipe.estimated_cost || 0) <= 25
+        (recipe.estimatedCost || 0) <= 25
       )).toBe(true);
       expect(result.filterApplied.origin_region).toBe('Asian');
       expect(result.filterApplied.area_region).toBe('Sindh');
@@ -206,7 +206,7 @@ describe('CulturalRecipeFilterService', () => {
     it('should get recipes within budget', async () => {
       const recipes = await service.getBudgetFriendlyRecipes(20);
 
-      expect(recipes.every(recipe => (recipe.estimated_cost || 0) <= 20)).toBe(true);
+      expect(recipes.every(recipe => (recipe.estimatedCost || 0) <= 20)).toBe(true);
     });
 
     it('should apply cultural filter with budget', async () => {
@@ -219,7 +219,7 @@ describe('CulturalRecipeFilterService', () => {
 
       expect(recipes.every(recipe => 
         recipe.origin_region === 'Asian' && 
-        (recipe.estimated_cost || 0) <= 30
+        (recipe.estimatedCost || 0) <= 30
       )).toBe(true);
     });
   });

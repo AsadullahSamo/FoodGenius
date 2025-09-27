@@ -1,6 +1,6 @@
 # Backend Documentation Index
 
-This folder contains low-level, implementation-oriented documentation for each backend service in the FoodGenius platform. Use it when developing, debugging, or extending the API.
+This folder contains low-level, implementation-oriented documentation for each backend service in the AffordableMeals platform. Use it when developing, debugging, or extending the API.
 
 ## Contents
 | Service | File | Summary |

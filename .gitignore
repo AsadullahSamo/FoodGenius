@@ -94,9 +94,11 @@ dist
 tmp/
 temp/
 
-# Kiro related files
+# directories to ignore
 .kiro/
 BACKEND_CONTRACT.md
+.github/
+.specify/
 
 # Project documentation (keep README.md but exclude others)
 Project SRS.docx
