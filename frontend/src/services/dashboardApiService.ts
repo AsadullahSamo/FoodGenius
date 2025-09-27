@@ -180,10 +180,9 @@ const convertAISelectionsToRecipes = async (selections: QuickMealSelection): Pro
           ingredients: aiSuggestion.suggestion.ingredients.map((ing: string) => ({
             name: ing,
             quantity: 1,
-            unit: 'item'
           })),
           instructions: aiSuggestion.suggestion.instructions.join('\n'),
-          prepTime: 30, // Default prep time
+          prepTime: 30,
           nutritionInfo: {
             calories: aiSuggestion.suggestion.calories,
             protein: aiSuggestion.suggestion.nutrition_info.protein,

@@ -113,7 +113,7 @@ export class CulturalRecipeFilterService {
 
   private applyBudgetFilter(recipes: Recipe[], maxBudget: number): Recipe[] {
     return recipes.filter(recipe => {
-      const cost = recipe.estimated_cost || 0;
+      const cost = recipe.estimatedCost || 0;
       return cost <= maxBudget;
     });
   }
@@ -172,7 +172,7 @@ export class CulturalRecipeFilterService {
   private sortRecipes(recipes: Recipe[], sortBy = 'cultural_relevance', sortOrder = 'desc'): Recipe[] {
     return [...recipes].sort((a, b) => {
       const comparisons: Record<string, number> = {
-        cost: (a.estimated_cost || 0) - (b.estimated_cost || 0),
+        cost: (a.estimatedCost || 0) - (b.estimatedCost || 0),
         sustainability: a.sustainabilityScore - b.sustainabilityScore,
         nutrition: (a.nutritionInfo.calories || 0) - (b.nutritionInfo.calories || 0),
         cultural_relevance: ((a.origin_region && a.area_region) ? 2 : (a.origin_region ? 1 : 0)) -
@@ -212,9 +212,9 @@ export class CulturalRecipeFilterService {
         id: 'mock-recipe-1',
         title: `Traditional ${filter.area_region} Rice Bowl`,
         ingredients: [
-          { name: 'Rice', quantity: 1, unit: 'cup' },
-          { name: 'Vegetables', quantity: 2, unit: 'cups' },
-          { name: 'Local Spices', quantity: 1, unit: 'tsp' }
+          { name: 'Rice' },
+          { name: 'Vegetables' },
+          { name: 'Local Spices' }
         ],
         instructions: 'Cook rice, prepare vegetables with local spices, and serve together.',
         nutritionInfo: {
@@ -226,7 +226,7 @@ export class CulturalRecipeFilterService {
         },
         sustainabilityScore: 8,
         carbonFootprint: 1.8,
-        estimated_cost: baseCost,
+        estimatedCost: baseCost,
         origin_region: filter.origin_region,
         area_region: filter.area_region,
         createdAt: new Date().toISOString()
@@ -235,9 +235,9 @@ export class CulturalRecipeFilterService {
         id: 'mock-recipe-2',
         title: `${filter.origin_region} Style Lentil Curry`,
         ingredients: [
-          { name: 'Lentils', quantity: 1, unit: 'cup' },
-          { name: 'Onions', quantity: 1, unit: 'medium' },
-          { name: 'Regional Spices', quantity: 2, unit: 'tsp' }
+          { name: 'Lentils' },
+          { name: 'Onions' },
+          { name: 'Regional Spices' }
         ],
         instructions: 'Cook lentils with onions and regional spices until tender.',
         nutritionInfo: {
@@ -249,7 +249,7 @@ export class CulturalRecipeFilterService {
         },
         sustainabilityScore: 9,
         carbonFootprint: 1.2,
-        estimated_cost: baseCost * 0.8,
+        estimatedCost: baseCost * 0.8,
         origin_region: filter.origin_region,
         area_region: filter.area_region,
         createdAt: new Date().toISOString()
@@ -258,9 +258,9 @@ export class CulturalRecipeFilterService {
         id: 'mock-recipe-3',
         title: `Local ${filter.area_region} Vegetable Stir-fry`,
         ingredients: [
-          { name: 'Mixed Vegetables', quantity: 3, unit: 'cups' },
-          { name: 'Cooking Oil', quantity: 2, unit: 'tbsp' },
-          { name: 'Garlic', quantity: 3, unit: 'cloves' }
+          { name: 'Mixed Vegetables' },
+          { name: 'Cooking Oil' },
+          { name: 'Garlic' }
         ],
         instructions: 'Stir-fry vegetables with garlic in traditional style.',
         nutritionInfo: {
@@ -272,7 +272,7 @@ export class CulturalRecipeFilterService {
         },
         sustainabilityScore: 9,
         carbonFootprint: 0.8,
-        estimated_cost: baseCost * 0.6,
+        estimatedCost: baseCost * 0.6,
         origin_region: filter.origin_region,
         area_region: filter.area_region,
         createdAt: new Date().toISOString()

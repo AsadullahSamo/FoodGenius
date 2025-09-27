@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { getRowUserId } from '../utils/dbUtils.js';
 import { scoreRecipe } from './sustainabilityService.js';
 
-export async function createRecipe({ userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl }) {
+export async function createRecipe({ userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl, estimatedCost }) {
   if (!title || title.trim().length === 0) {
     const err = new Error('Title is required');
     err.status = 400;
@@ -14,7 +14,7 @@ export async function createRecipe({ userId, title, ingredients, instructions, p
   const id = uuidv4();
   const parsedIngredients = Array.isArray(ingredients) ? ingredients : (ingredients ? JSON.parse(ingredients) : []);
   const { sustainabilityScore, carbonFootprint } = scoreRecipe(parsedIngredients);
-  const [row] = await db.insert(recipes).values({ id, userId, title, ingredients: parsedIngredients, instructions, prepTime, nutritionInfo: nutritionInfo || {}, imageUrl, sustainabilityScore, carbonFootprint }).returning();
+  const [row] = await db.insert(recipes).values({ id, userId, title, ingredients: parsedIngredients, instructions, prepTime, nutritionInfo: nutritionInfo || {}, imageUrl, sustainabilityScore, carbonFootprint, estimatedCost }).returning();
   return row;
 }
 
@@ -28,7 +28,7 @@ export async function getRecipe(id) {
   return row || null;
 }
 
-export async function updateRecipe(id, { userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl }) {
+export async function updateRecipe(id, { userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl, estimatedCost }) {
   const [existing] = await db.select().from(recipes).where(eq(recipes.id, id));
   if (!existing) {
     const err = new Error('Recipe not found');
@@ -40,7 +40,7 @@ export async function updateRecipe(id, { userId, title, ingredients, instruction
     err.status = 403;
     throw err;
   }
-  const updated = await db.update(recipes).set({ title, ingredients: JSON.stringify(ingredients || []), instructions, prepTime, nutritionInfo: JSON.stringify(nutritionInfo || {}), imageUrl }).where(eq(recipes.id, id)).returning();
+  const updated = await db.update(recipes).set({ title, ingredients: JSON.stringify(ingredients || []), instructions, prepTime, nutritionInfo: JSON.stringify(nutritionInfo || {}), imageUrl, estimatedCost }).where(eq(recipes.id, id)).returning();
   return updated[0];
 }
 

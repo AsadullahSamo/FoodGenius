@@ -1,7 +1,5 @@
 export interface Ingredient {
   name: string;
-  quantity: number;
-  unit: string;
   co2PerUnit?: number;
 }
 
@@ -16,7 +14,7 @@ export interface NutritionInfo {
   [key: string]: number | undefined;
 }
 
-export interface SnackItem extends Pick<Ingredient, 'name' | 'quantity' | 'unit'> {
+export interface SnackItem extends Pick<Ingredient, 'name'> {
   calories?: number;
 }
 
@@ -32,7 +30,7 @@ export interface Recipe {
   carbonFootprint: number;
   imageUrl?: string;
   createdAt: string;
-  estimated_cost?: number;
+  estimatedCost?: number;
   origin_region?: string;
   area_region?: string;
 }

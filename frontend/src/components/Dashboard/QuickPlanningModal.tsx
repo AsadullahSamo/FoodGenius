@@ -179,7 +179,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     selectedIds.forEach(id => {
       const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
       if (recipe) {
-        totalCost += recipe.estimated_cost || 0;
+        totalCost += recipe.estimatedCost || 0;
         totalScore += Number(recipe.sustainabilityScore || 0);
         itemCount++;
         selectedRecipes.push(recipe);
@@ -195,7 +195,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         const aiRecipe: Recipe = {
           id: id,
           title: aiSuggestion.name,
-          ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing, quantity: 1, unit: 'item' })),
+          ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
           nutritionInfo: {
             calories: aiSuggestion.calories,
             protein: aiSuggestion.nutrition_info.protein,
@@ -206,7 +206,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
           carbonFootprint: 0,
           createdAt: new Date().toISOString(),
-          estimated_cost: aiSuggestion.estimated_cost
+          estimatedCost: aiSuggestion.estimated_cost
         };
         selectedRecipes.push(aiRecipe);
       }
@@ -325,7 +325,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   const handleSave = useCallback(async () => {
     try {
-      await createQuickMealPlan(selectedMeals, { budget, estimatedCost: totalEstimatedCost, culturalRegion: culturalFilter?.area_region });
+      const safeBudget = Math.max(budget || 50, 10);
+      await createQuickMealPlan(selectedMeals, { 
+        budget: safeBudget, 
+        estimatedCost: totalEstimatedCost, 
+        culturalRegion: culturalFilter?.area_region 
+      });
       onClose();
     } catch (error) {
       console.error('Failed to save meal plan:', error);
@@ -496,7 +501,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   return {
                     id: id,
                     title: aiSuggestion.name,
-                    ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing, quantity: 1, unit: 'item' })),
+                    ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
                     nutritionInfo: {
                       calories: aiSuggestion.calories,
                       protein: aiSuggestion.nutrition_info.protein,
@@ -862,10 +867,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     {suggestion.recipe.nutritionInfo.calories && (
                                       <span>{Math.round(suggestion.recipe.nutritionInfo.calories)} cal</span>
                                     )}
-                                    {suggestion.recipe.estimated_cost && (
+                                    {suggestion.recipe.estimatedCost && (
                                       <div className="flex items-center space-x-1">
                                         <DollarSign className="h-3 w-3" />
-                                        <span>${suggestion.recipe.estimated_cost.toFixed(2)}</span>
+                                        <span>${suggestion.recipe.estimatedCost.toFixed(2)}</span>
                                       </div>
                                     )}
                                   </div>

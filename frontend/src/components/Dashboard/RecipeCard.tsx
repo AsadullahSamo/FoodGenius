@@ -92,22 +92,22 @@ const RecipeCard: React.FC<RecipeCardProps> = ({
       <div className="flex items-center justify-between mb-4 text-sm">
         <div className="flex items-center space-x-4">
           {(() => {
-            const est = (recipe as any).estimated_cost ?? (recipe as any).estimatedCost;
+            const cost = Number(recipe.estimatedCost);
             const budget = todaysMealPlan?.budgetAllocated;
             
             return (
               <div className="flex items-center space-x-2">
-                {typeof est === 'number' && (
-                  <div className="flex items-center space-x-1 bg-green-50 px-2 py-1 rounded-md border border-green-200">
+                {Number.isFinite(cost) && (
+                  <div className="flex items-center space-x-1 py-1">
                     <Wallet className="h-4 w-4 text-green-600" />
-                    <span className="font-medium text-green-700">Cost: ${Number(est).toFixed(2)}</span>
+                    <span className="font-medium text-green-700">${cost.toFixed(2)}</span>
                   </div>
                 )}
                 
-                {(budget !== undefined && budget !== null) && (
+                {budget !== null && budget !== undefined && (
                   <div className="flex items-center space-x-1 bg-blue-50 px-2 py-1 rounded-md border border-blue-200">
                     <DollarSign className="h-4 w-4 text-blue-600" />
-                    <span className="font-medium text-blue-700">Budget: ${Number(budget).toFixed(2)}</span>
+                    <span className="font-medium text-blue-700">Daily Budget: ${Number(budget).toFixed(2)}</span>
                   </div>
                 )}
               </div>
@@ -181,7 +181,7 @@ const RecipeCard: React.FC<RecipeCardProps> = ({
               key={idx}
               className="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs"
             >
-              {ingredient.quantity ? `${ingredient.quantity} ` : ''}{ingredient.unit ? `${ingredient.unit} ` : ''}{ingredient.name}
+              {ingredient.name}
             </span>
           ))}
           {!expanded.has(`ingredients-${recipe.id}`) && recipe.ingredients && recipe.ingredients.length > 4 && (

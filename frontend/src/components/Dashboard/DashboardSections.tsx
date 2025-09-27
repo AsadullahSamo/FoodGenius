@@ -180,9 +180,11 @@ const DashboardSections: React.FC = () => {
       if (recipe) {
         setSelectedRecipe(recipe);
         setIsDetailsOpen(true);
+      } else {
+        console.warn('⚠️ Recipe not found for id:', recipeId);
       }
     },
-    [todaysRecipes]
+    [todaysRecipes, todaysMealPlan]
   );
 
 
