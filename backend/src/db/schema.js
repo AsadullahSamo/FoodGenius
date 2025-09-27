@@ -7,7 +7,6 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   dietaryPreferences: json('dietary_preferences'),
   healthConditions: json('health_conditions'),
-  culturalPreferences: json('cultural_preferences'),
   sustainabilityGoals: json('sustainability_goals'),
   healthGoals: json('health_goals'),
   originRegion: text('origin_region'),
