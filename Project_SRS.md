@@ -73,37 +73,39 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 4.1 Frontend
 
-- Web Application: React.js with Vite  
-- State Management: **zustand**  
-- Styling: Tailwind CSS  
-- HTTP Client: Axios
+- **Framework**: React 19 with TypeScript  
+- **State Management**: Zustand 5  
+- **Styling**: Tailwind CSS 3  
+- **HTTP Client**: Axios 1.12  
+- **Charts & Visualization**: Recharts 3  
+- **Testing**: Vitest 3 + React Testing Library + Jest DOM
 
 ### 4.2 Backend
 
-- API Server: Node.js with Express.js  
-- Authentication: JWT (JSON Web Tokens)  
-- Password Hashing: bcrypt  
-- File Upload: Direct S3 upload with AWS SDK
+- **Runtime**: Node.js with Express 5  
+- **Authentication**: JWT (jsonwebtoken 9)  
+- **Password Hashing**: bcryptjs 2.4  
+- **Security**: Helmet 7, CORS 2.8, Express Rate Limit 6.8  
+- **Testing**: Jest 29 + Supertest 6  
 
 ### 4.3 Database & Storage
 
-- Primary Database: Neon PostgreSQL (serverless)  
-- Image Storage: Amazon S3  
-- Environment: AWS EC2 (for Node.js server hosting)
+- **Primary Database**: Neon PostgreSQL (serverless, auto-scaling)  
+- **ORM**: Drizzle ORM with PostgreSQL driver (pg 8.16)
 
 ### 4.4 External APIs
 
-- User-Generated Content: Users input their own recipes and nutrition data  
-- Social Media: Web Share API + URL sharing (fallback mechanism)
+- **AI Provider**: Openrouter API (frontend integration)  
+- **Recipe Images**: Pixabay API for food/recipe imagery  
+- **Social Media Sharing**: Web Share API + URL sharing fallbacks  
 
-### 4.5 AI/ML Services
+### 4.5 Deployment
 
-- Openrouter API for all AI services
 
-### 4.6 Deployment
-
-- Frontend Hosting: Vercel (Recommended and preferred) or Netlify  
-- Backend Hosting: AWS EC2 with PM2 process manager
+- **Backend Hosting**: AWS EC2 with PM2 process manager or Render 
+- **Frontend Hosting**: Vercel (preferred) or Netlify  
+- **Database**: Neon PostgreSQL (external service, not AWS RDS)  
+- **Future AWS Services**: S3 (if user image uploads added), CloudWatch (monitoring)
 
 ---
 
@@ -189,19 +191,22 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 8.1 Smart Meal Planning AI
 
-- TensorFlow.js Collaborative Filtering: Client-side recommendation engine using user preferences and ratings  
-- Custom Scoring Algorithms: Sustainability scoring based on predefined ingredient impact values  
-- Pattern Recognition: User preference learning from meal selection history using TensorFlow.js
+- **AI Service**: Openrouter API with X-AI Grok-4-Fast model  
+- **Cultural Intelligence**: AI considers user's origin_region and area_region for authentic meal suggestions  
+- **Personalized Recommendations**: AI factors user's weight, height, age, gender, dietary preferences, health conditions, and budget  
+- **Comprehensive Recipe Generation**: AI generates detailed ingredients lists and step-by-step cooking instructions  
+- **Nutritional Analysis**: Real-time calculation of calories, macros (protein, carbs, fat, fiber) per recipe  
+- **Cost Estimation**: Budget-conscious meal planning with accurate cost estimates  
+- **Error Handling**: Robust fallback system with culturally appropriate default suggestions
 
 ### 8.2 Nutrition AI Insights
 
-- **Hybrid AI Approach**: TensorFlow.js (primary) for privacy-focused calculations + Gemini API (secondary) for cultural intelligence  
-- **Weekly/Monthly Pattern Analysis**: Comprehensive weekly/monthly nutrition trend identification and progress reports  
-- **Cultural Intelligence**: AI considers user's origin (Asian) and area (Sindh, KPK) for culturally appropriate meal suggestions  
-- **Simplified Input Processing**: AI converts simple meal descriptions to detailed nutritional breakdowns  
-- **Calorie Management**: Intelligent suggestions for portion adjustments when daily targets are exceeded  
-- **Personalized Recommendations**: Based on user's weight, height, activity level, and regional food preferences  
-- **Budget-Conscious Suggestions**: AI factors budget constraints into nutrition and meal planning recommendations
+- **Frontend AI**: Openrouter integration for meal analysis and recommendations  
+- **Simplified Input Processing**: Users describe meals in natural language; AI handles complex nutritional calculations  
+- **Cultural Intelligence**: AI considers user's cultural background (origin_region + area_region) for appropriate suggestions  
+- **Pattern Analysis**: Weekly/monthly nutrition trend identification and progress tracking  
+- **Calorie Management**: Intelligent portion control suggestions when daily targets are exceeded  
+- **Sustainability Scoring**: Custom algorithms using ingredient impact database for carbon footprint calculations
 
 ---
 
