@@ -30,24 +30,6 @@ interface AISuggestion {
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
 
-const getSustainabilityClasses = (score: number) => {
-  if (score >= 80) return 'text-green-700 bg-green-100 border-green-300 shadow-green-100';
-  if (score >= 50) return 'text-yellow-700 bg-yellow-100 border-yellow-300 shadow-yellow-100';
-  return 'text-red-700 bg-red-100 border-red-300 shadow-red-100';
-};
-
-const getSustainabilityIcon = (score: number) => {
-  if (score >= 80) return '🌱';
-  if (score >= 50) return '🌿';
-  return '🔶';
-};
-
-const getSustainabilityLabel = (score: number) => {
-  if (score >= 80) return 'Excellent environmental impact';
-  if (score >= 50) return 'Good environmental impact';
-  return 'Needs improvement';
-};
-
 const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose }) => {
   const { 
     createQuickMealPlan, 
@@ -65,7 +47,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [aiSuggestions, setAISuggestions] = useState<AISuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
-  const [combinedScore, setCombinedScore] = useState(0);
   const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
   const [budget, setBudget] = useState<number>(50);
   const [totalEstimatedCost, setTotalEstimatedCost] = useState<number>(0);
@@ -165,23 +146,18 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     const selectedIds = Object.values(selectedMeals).filter(Boolean);
     
     if (selectedIds.length === 0) {
-      setCombinedScore(0);
       setTotalEstimatedCost(0);
       setBudgetWarning(false);
       return;
     }
 
     let totalCost = 0;
-    let totalScore = 0;
-    let itemCount = 0;
     const selectedRecipes: Recipe[] = [];
 
     selectedIds.forEach(id => {
       const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
       if (recipe) {
         totalCost += recipe.estimatedCost || 0;
-        totalScore += Number(recipe.sustainabilityScore || 0);
-        itemCount++;
         selectedRecipes.push(recipe);
         return;
       }
@@ -189,8 +165,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
       if (aiSuggestion) {
         totalCost += aiSuggestion.estimated_cost || 0;
-        totalScore += Math.round((aiSuggestion.cultural_relevance_score || 0) * 100);
-        itemCount++;
         
         const aiRecipe: Recipe = {
           id: id,
@@ -203,7 +177,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             fat: aiSuggestion.nutrition_info.fat,
             fiber: aiSuggestion.nutrition_info.fiber
           },
-          sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
+          sustainabilityScore: 0,
           carbonFootprint: 0,
           createdAt: new Date().toISOString(),
           estimatedCost: aiSuggestion.estimated_cost
@@ -212,18 +186,11 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       }
     });
 
-    if (itemCount > 0) {
-      setCombinedScore(Math.round(totalScore / itemCount));
-      setTotalEstimatedCost(totalCost);
-      setBudgetWarning(totalCost > budget);
-      
-      if (user && selectedRecipes.length > 0) {
-        analyzeNutritionBalance(selectedRecipes, user);
-      }
-    } else {
-      setCombinedScore(0);
-      setTotalEstimatedCost(0);
-      setBudgetWarning(false);
+    setTotalEstimatedCost(totalCost);
+    setBudgetWarning(totalCost > budget);
+    
+    if (user && selectedRecipes.length > 0) {
+      analyzeNutritionBalance(selectedRecipes, user);
     }
   }, [selectedMeals, suggestions, aiSuggestions, budget, user, analyzeNutritionBalance]);
 
@@ -335,14 +302,13 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       await createQuickMealPlan(selectedMeals, { 
         budget: safeBudget, 
         estimatedCost: totalEstimatedCost, 
-        culturalRegion: culturalFilter?.area_region,
-        dailySustainabilityScore: combinedScore
+        culturalRegion: culturalFilter?.area_region
       });
       onClose();
     } catch (error) {
       console.error('Failed to save meal plan:', error);
     }
-  }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter, combinedScore]);
+  }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter]);
 
   const toggleExpansion = useCallback((itemId: string) => {
     setExpandedInstructions(prev => {
@@ -363,7 +329,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setSelectedMeals({});
     setSuggestions([]);
     setAISuggestions([]);
-    setCombinedScore(0);
     setLoadingSuggestions(false);
     setLoadingAI(false);
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
@@ -477,25 +442,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
               </div>
             </div>
 
-            {MEAL_TYPES.some(type => selectedMeals[type]) && (
-              <div className="mb-6 p-5 bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl border border-green-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <Leaf className="h-5 w-5 text-green-600" />
-                    </div>
-                    <div>
-                      <span className="font-semibold text-gray-900">Sustainability Preview</span>
-                      <p className="text-sm text-gray-600">{getSustainabilityLabel(combinedScore)}</p>
-                    </div>
-                  </div>
-                  <div className={`px-4 py-2 rounded-full text-sm font-bold border-2 shadow-sm ${getSustainabilityClasses(combinedScore)}`}>
-                    <span className="mr-1">{getSustainabilityIcon(combinedScore)}</span>
-                    {combinedScore}/100
-                  </div>
-                </div>
-              </div>
-            )}
 
             {/* Nutrition Analysis Card */}
             <NutritionAnalysisCard

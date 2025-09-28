@@ -31,7 +31,7 @@ interface DashboardStore {
   loadTodaysMealPlan: () => Promise<void>;
   loadRecentActivity: () => Promise<void>;
   loadSustainabilityTrend: () => Promise<void>;
-  createQuickMealPlan: (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string; dailySustainabilityScore?: number }) => Promise<void>;
+  createQuickMealPlan: (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }) => Promise<void>;
   refreshDashboard: () => Promise<void>;
   clearError: () => void;
   shouldRefresh: () => boolean;
@@ -136,7 +136,7 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
     }
   },
 
-  createQuickMealPlan: async (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string; dailySustainabilityScore?: number }): Promise<void> => {
+  createQuickMealPlan: async (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }): Promise<void> => {
     set({ loadingQuickPlan: true, error: null });
 
     try {

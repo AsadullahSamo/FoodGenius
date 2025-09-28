@@ -242,7 +242,7 @@ export const dashboardApi = {
     };
   },
 
-  createQuickMealPlan: async (selections: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string; dailySustainabilityScore?: number }): Promise<MealPlan> => {
+  createQuickMealPlan: async (selections: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }): Promise<MealPlan> => {
     const today = new Date();
     const localDate = new Date(today.getTime() + (5 * 60 * 60 * 1000)).toISOString().split('T')[0];
 
@@ -251,6 +251,23 @@ export const dashboardApi = {
       
       // Convert AI recipe IDs to actual recipe IDs by creating recipe records
       const processedSelections = await convertAISelectionsToRecipes(selections);
+
+      // Compute consistent sustainability score from actual recipes now that AI selections were converted
+      let computedDailyScore: number | null = null;
+      {
+        const recipeIds = [
+          processedSelections.breakfast,
+          processedSelections.lunch,
+          processedSelections.dinner
+        ].filter(Boolean) as string[];
+        if (recipeIds.length > 0) {
+          const recs = await recipeApi.getRecipesByIds(recipeIds);
+          if (recs.length > 0) {
+            const total = recs.reduce((sum, r) => sum + Number(r.sustainabilityScore || 0), 0);
+            computedDailyScore = Math.round(total / recs.length);
+          }
+        }
+      }
 
       if (existingMealPlan) {
         const updatePayload: UpdateMealPlanPayload = {
@@ -261,7 +278,7 @@ export const dashboardApi = {
           dinnerRecipeId: processedSelections.dinner || null,
           snacks: existingMealPlan.snacks || [],
           totalNutrition: existingMealPlan.totalNutrition || {},
-          dailySustainabilityScore: options?.dailySustainabilityScore || null,
+          dailySustainabilityScore: computedDailyScore,
           budgetAllocated: options?.budget,
           estimatedCost: options?.estimatedCost,
           culturalRegionApplied: options?.culturalRegion
@@ -277,7 +294,7 @@ export const dashboardApi = {
           dinnerRecipeId: processedSelections.dinner || null,
           snacks: [],
           totalNutrition: {},
-          dailySustainabilityScore: options?.dailySustainabilityScore || null,
+          dailySustainabilityScore: computedDailyScore,
           budgetAllocated: options?.budget,
           estimatedCost: options?.estimatedCost,
           culturalRegionApplied: options?.culturalRegion
