@@ -134,7 +134,7 @@ const Login: React.FC = () => {
       
       <div className="flex flex-col items-center pt-8 pb-4">
         <img 
-          src="/src/assets/AffordableMeals.png" 
+          src="/src/assets/AffordableMeals.svg" 
           alt="AffordableMeals" 
           className="h-24 w-auto mb-8"
         />
