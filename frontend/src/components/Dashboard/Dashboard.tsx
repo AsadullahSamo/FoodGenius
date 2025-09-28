@@ -137,26 +137,12 @@ const Dashboard: React.FC = () => {
             
             <div className="text-center">
               <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-              {lastRefresh && (
-                <p className="text-sm text-gray-500">
-                  Last updated: {lastRefresh.toLocaleTimeString()}
-                </p>
-              )}
             </div>
             
             <div className="flex items-center space-x-2">
               {isOnline && (
                 <Wifi className="h-4 w-4 text-green-500" aria-label="Online" />
               )}
-              <button
-                onClick={handleRefresh}
-                disabled={isRefreshing || !isOnline}
-                className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                aria-label="Refresh dashboard"
-              >
-                <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh'}
-              </button>
             </div>
           </div>
         </div>

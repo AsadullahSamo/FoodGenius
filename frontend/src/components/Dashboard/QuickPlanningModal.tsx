@@ -335,13 +335,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       await createQuickMealPlan(selectedMeals, { 
         budget: safeBudget, 
         estimatedCost: totalEstimatedCost, 
-        culturalRegion: culturalFilter?.area_region 
+        culturalRegion: culturalFilter?.area_region,
+        dailySustainabilityScore: combinedScore
       });
       onClose();
     } catch (error) {
       console.error('Failed to save meal plan:', error);
     }
-  }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter]);
+  }, [selectedMeals, createQuickMealPlan, onClose, budget, totalEstimatedCost, culturalFilter, combinedScore]);
 
   const toggleExpansion = useCallback((itemId: string) => {
     setExpandedInstructions(prev => {
