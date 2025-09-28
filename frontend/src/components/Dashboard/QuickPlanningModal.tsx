@@ -120,14 +120,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [user, culturalFilter, budget]);
 
-  const loadAISuggestions = useCallback(async (forceReload = false) => {
+  const loadAISuggestions = useCallback(async (forceReload = false, budgetOverride?: number) => {
     if (!user || !aiService.isAvailable() || loadingAI || aiRequestRef.current) return;
     if (aiSuccessRef.current && !forceReload) return;
     
     aiRequestRef.current = true;
     setLoadingAI(true);
     
-    const currentBudget = budget;
+    const currentBudget = budgetOverride ?? budget;
     lastBudgetRef.current = currentBudget;
     
     try {
@@ -136,7 +136,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       for (const mealType of MEAL_TYPES) {
         const suggestions = await aiService.generateCulturalMealPlan({
           userProfile: user,
-          budget: currentBudget / 3,
+          budget: currentBudget,
           mealType
         });
         
@@ -258,9 +258,11 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   useEffect(() => {
     if (isOpen && !aiSuccessRef.current) {
-      loadAISuggestions();
+      const initialBudget = (todaysMealPlan?.budgetAllocated ?? 50);
+      lastBudgetRef.current = initialBudget;
+      loadAISuggestions(false, initialBudget);
     }
-  }, [isOpen, loadAISuggestions]);
+  }, [isOpen, todaysMealPlan, loadAISuggestions]);
   
   useEffect(() => {
     if (isOpen && activeTab === 'existing' && suggestions.length === 0 && !loadingSuggestions) {
@@ -278,6 +280,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       if (budgetTimeoutRef.current) {
         clearTimeout(budgetTimeoutRef.current);
       }
+      
+      console.log(`Budget changed from $${lastBudgetRef.current} to $${budget} - refreshing AI suggestions`);
+      setLoadingAI(true);
+      setAISuggestions([]);
       
       budgetTimeoutRef.current = setTimeout(() => {
         aiSuccessRef.current = false;
@@ -350,6 +356,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   }, []);
 
   const handleClose = useCallback(() => {
+    aiRequestRef.current = false;
+    aiSuccessRef.current = false;
+    
     setSelectedMeals({});
     setSuggestions([]);
     setAISuggestions([]);
@@ -359,8 +368,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     setActiveTab('ai');
     setExpandedInstructions(new Set());
-    aiRequestRef.current = false;
-    aiSuccessRef.current = false;
     
     if (budgetTimeoutRef.current) {
       clearTimeout(budgetTimeoutRef.current);
