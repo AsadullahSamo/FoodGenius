@@ -305,6 +305,15 @@ const Login: React.FC = () => {
                 Signup
               </Link>
             </p>
+            <p className="text-xs text-neutral-500 mt-2">
+              New here?{' '}
+              <Link
+                to="/onboarding"
+                className="text-green-600 hover:text-green-500 underline-offset-2 hover:underline"
+              >
+                Take a quick tour
+              </Link>
+            </p>
           </div>
           </form>
         </div>

@@ -57,6 +57,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const aiRequestRef = useRef<boolean>(false);
   const aiSuccessRef = useRef<boolean>(false);
   const lastBudgetRef = useRef<number>(50);
+
   const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [budgetConfirmed, setBudgetConfirmed] = useState<boolean>(false);
   const RECIPES_PER_PAGE = 10;
