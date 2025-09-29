@@ -99,7 +99,7 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-orange-50 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-green-100 via-emerald-50 to-orange-100 relative overflow-hidden">
       <div className="absolute inset-0 opacity-5 hidden md:block" aria-hidden="true">
         <div className="absolute top-8 left-8 xl:top-16 xl:left-16 transform rotate-12">
           <Leaf className="h-12 w-12 lg:h-16 lg:w-16 text-green-600" aria-hidden="true" />
@@ -136,22 +136,22 @@ const Login: React.FC = () => {
         <img 
           src="/src/assets/AffordableMeals.svg" 
           alt="AffordableMeals" 
-          className="h-24 w-auto mb-8"
+          className="h-40 w-40 mb-4 mt-0"
         />
       </div>
       
-      <div className="flex items-center justify-center px-2 sm:px-6 lg:px-8">
+  <div className="flex items-center justify-center px-2 sm:px-6 lg:px-8 -mt-4 md:-mt-8 lg:-mt-16">
         <div className="max-w-md w-full space-y-8 relative z-10">
-        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-100/50 p-8 border border-green-100/50">
+        <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-8 border border-green-100/50">
           {/* Header with decorative elements */}
           <div className="text-center mb-8">
             <div className="flex items-center justify-center mb-4">
               <div className="flex items-center space-x-2">
-                <Leaf className="h-8 w-8 text-green-600" aria-hidden="true" />
-                <h1 className="text-3xl font-extrabold text-green-900">
+                <Utensils className="h-6 w-6 text-green-600 mr-3" aria-hidden="true" />
+                <h1 className="text-2xl font-bold text-green-900">
                   Sign in to your account
                 </h1>
-                <Utensils className="h-8 w-8 text-green-600" aria-hidden="true" />
+                <Leaf className="h-6 w-6 text-green-600 ml-3" aria-hidden="true" />
               </div>
             </div>
             <p className="text-sm text-neutral-600 leading-relaxed">
