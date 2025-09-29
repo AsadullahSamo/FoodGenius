@@ -100,12 +100,56 @@ export async function getProfile(userId) {
   };
 }
 
-export async function updateProfile(userId, { dietaryPreferences, healthConditions, sustainabilityGoals }) {
-  // allow partial updates — use Drizzle schema property names (camelCase)
+export async function updateProfile(userId, payload) {
+  // allow partial updates — accept many profile fields and map to Drizzle schema names
+  const {
+    dietaryPreferences,
+    healthConditions,
+    sustainabilityGoals,
+    healthGoals,
+    weight,
+    height,
+    age,
+    gender,
+    originRegion,
+    areaRegion,
+    dailyCalorieTarget,
+    profileCompleted,
+  } = payload;
+
   const updates = {};
   if (dietaryPreferences !== undefined) updates.dietaryPreferences = dietaryPreferences;
   if (healthConditions !== undefined) updates.healthConditions = healthConditions;
   if (sustainabilityGoals !== undefined) updates.sustainabilityGoals = sustainabilityGoals;
+  if (healthGoals !== undefined) updates.healthGoals = healthGoals;
+  if (weight !== undefined) updates.weight = weight;
+  if (height !== undefined) updates.height = height;
+  if (age !== undefined) updates.age = age;
+  if (gender !== undefined) updates.gender = gender;
+  if (originRegion !== undefined) updates.originRegion = originRegion;
+  if (areaRegion !== undefined) updates.areaRegion = areaRegion;
+  if (dailyCalorieTarget !== undefined) updates.dailyCalorieTarget = dailyCalorieTarget;
+  if (profileCompleted !== undefined) updates.profileCompleted = profileCompleted;
+
+  // If caller provided at least one profile field but didn't explicitly set profileCompleted,
+  // mark profile as completed.
+  const profileFieldsProvided = [
+    weight,
+    height,
+    age,
+    gender,
+    originRegion,
+    areaRegion,
+    dailyCalorieTarget,
+    dietaryPreferences,
+    healthConditions,
+    sustainabilityGoals,
+    healthGoals,
+  ].some((v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0));
+
+  if (profileFieldsProvided && updates.profileCompleted === undefined) {
+    updates.profileCompleted = true;
+  }
 
   if (Object.keys(updates).length === 0) {
     const err = new Error('No valid fields to update');
@@ -130,5 +174,14 @@ export async function updateProfile(userId, { dietaryPreferences, healthConditio
     dietaryPreferences: updated.dietaryPreferences || updated.dietary_preferences,
     healthConditions: updated.healthConditions || updated.health_conditions,
     sustainabilityGoals: updated.sustainabilityGoals || updated.sustainability_goals,
+    healthGoals: updated.healthGoals || updated.health_goals,
+    weight: updated.weight !== undefined ? parseFloat(updated.weight) : undefined,
+    height: updated.height !== undefined ? parseFloat(updated.height) : undefined,
+    age: updated.age,
+    gender: updated.gender,
+    originRegion: updated.originRegion || updated.origin_region,
+    areaRegion: updated.areaRegion || updated.area_region,
+    dailyCalorieTarget: updated.dailyCalorieTarget || updated.daily_calorie_target,
+    profileCompleted: updated.profileCompleted || updated.profile_completed,
   };
 }
