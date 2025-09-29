@@ -87,7 +87,7 @@ const Onboarding: React.FC = () => {
   const prev = () => setStep((s) => Math.max(s - 1, 0));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-100 via-emerald-50 to-orange-100 relative">
+    <div className="min-h-screen bg-gradient-to-br from-green-100 via-emerald-50 to-orange-100 relative pb-8">
       {/* Header */}
       <div className="flex justify-between items-center max-w-6xl mx-auto py-6 px-4 -mt-8">
         <img src="/src/assets/AffordableMeals.svg" alt="AffordableMeals" className="h-32 w-32" />
@@ -116,7 +116,7 @@ const Onboarding: React.FC = () => {
       <div className="mb-12">{StepContent}</div>
 
       {/* Controls */}
-      <div className="flex items-center justify-center gap-6 max-w-xl mx-auto px-4">
+      <div className="flex items-center justify-center gap-6 max-w-xl mx-auto px-4 relative z-10">
         <div className="flex space-x-2">
           {features.map((_, i) => (
             <button
@@ -131,7 +131,7 @@ const Onboarding: React.FC = () => {
           <button
             onClick={prev}
             disabled={step === 0}
-            className="px-4 py-2 text-gray-600 hover:text-gray-800 text-sm font-medium disabled:opacity-50 transition-colors"
+            className="px-4 py-2 bg-white border border-gray-300 text-gray-600 hover:text-gray-800 hover:bg-gray-50 text-sm font-medium disabled:opacity-50 disabled:bg-gray-100 rounded-lg shadow-sm transition-colors"
           >
             Back
           </button>
@@ -151,7 +151,7 @@ const Onboarding: React.FC = () => {
       {/* Decorative Elements */}
       <Leaf className="h-8 w-8 text-emerald-400/30 absolute top-20 left-10 animate-pulse pointer-events-none" />
       <svg
-        className="absolute bottom-0 left-0 w-full h-16 text-gray-100 pointer-events-none"
+        className="absolute bottom-0 left-0 w-full h-16 text-gray-100 pointer-events-none -z-10"
         viewBox="0 0 1440 120"
         preserveAspectRatio="none"
         aria-hidden
