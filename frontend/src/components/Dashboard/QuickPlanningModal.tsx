@@ -57,7 +57,9 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const aiRequestRef = useRef<boolean>(false);
   const aiSuccessRef = useRef<boolean>(false);
   const lastBudgetRef = useRef<number>(50);
-  const budgetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [budgetConfirmed, setBudgetConfirmed] = useState<boolean>(false);
   const RECIPES_PER_PAGE = 10;
 
   const loadSuggestions = useCallback(async () => {
@@ -103,8 +105,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   const loadAISuggestions = useCallback(async (forceReload = false, budgetOverride?: number) => {
     if (!user || !aiService.isAvailable() || loadingAI || aiRequestRef.current) return;
+    if (!budgetConfirmed && !forceReload) return;
     if (aiSuccessRef.current && !forceReload) return;
-    
     aiRequestRef.current = true;
     setLoadingAI(true);
     
@@ -224,12 +226,12 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   }, [isOpen, user, budget]);
 
   useEffect(() => {
-    if (isOpen && !aiSuccessRef.current) {
-      const initialBudget = (todaysMealPlan?.budgetAllocated ?? 50);
+    if (isOpen && !aiSuccessRef.current && budgetConfirmed) {
+      const initialBudget = budget;
       lastBudgetRef.current = initialBudget;
       loadAISuggestions(false, initialBudget);
     }
-  }, [isOpen, todaysMealPlan, loadAISuggestions]);
+  }, [isOpen, loadAISuggestions, budgetConfirmed, budget]);
   
   useEffect(() => {
     if (isOpen && activeTab === 'existing' && suggestions.length === 0 && !loadingSuggestions) {
@@ -334,6 +336,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     setActiveTab('ai');
     setExpandedInstructions(new Set());
+    setBudgetConfirmed(false);
     
     if (budgetTimeoutRef.current) {
       clearTimeout(budgetTimeoutRef.current);
@@ -388,7 +391,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   step="5"
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value))}
-                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                  disabled={loadingAI}
+                  className={`w-full h-2 bg-gray-200 rounded-lg appearance-none ${loadingAI ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                   style={{
                     background: `linear-gradient(to right, #10b981 0%, #10b981 ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb 100%)`
                   }}
@@ -399,7 +403,20 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 </div>
               </div>
               
-              {user?.origin_region && (
+              {!budgetConfirmed && (
+                <div className="mt-3 flex items-center justify-center">
+                  <button
+                    onClick={() => { setBudgetConfirmed(true); loadAISuggestions(true, budget); }}
+                    disabled={loadingAI}
+                    className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${loadingAI ? 'bg-green-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white'}`}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>Get AI Recommendations for ${budget}</span>
+                  </button>
+                </div>
+              )}
+              
+              {budgetConfirmed && user?.origin_region && (
                 <div className="mt-3 flex items-center space-x-2 text-sm text-gray-600">
                   <Sparkles className="h-4 w-4" />
                   <span>Showing recipes for {user.area_region || user.origin_region} culture</span>
@@ -479,14 +496,22 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             {/* AI Suggestions Tab */}
             {activeTab === 'ai' && (
               <>
-                {loadingAI && (
+                {!budgetConfirmed && (
+                  <div className="text-center py-12">
+                    <Sparkles className="h-12 w-12 text-green-300 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-2">Set your budget to get AI recommendations</p>
+                    <p className="text-sm text-gray-400">Use the slider above and click "Get AI Recommendations"</p>
+                  </div>
+                )}
+                
+                {budgetConfirmed && loadingAI && (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-8 w-8 animate-spin text-green-600" />
                     <span className="ml-3 text-gray-600">Generating AI suggestions...</span>
                   </div>
                 )}
 
-                {!loadingAI && aiSuggestions.length > 0 && (
+                {budgetConfirmed && !loadingAI && aiSuggestions.length > 0 && (
                   <div className="space-y-6">
                     {MEAL_TYPES.map(mealType => {
                       const mealSuggestions = aiSuggestions.filter(s => s.mealType === mealType);
@@ -708,7 +733,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   </div>
                 )}
 
-                {!loadingAI && aiSuggestions.length === 0 && (
+                {budgetConfirmed && !loadingAI && aiSuggestions.length === 0 && (
                   <div className="text-center py-12">
                     <Zap className="h-12 w-12 text-gray-300 mx-auto mb-4" />
                     <p className="text-gray-500 mb-2">No AI suggestions available</p>

@@ -140,7 +140,7 @@ const Login: React.FC = () => {
         />
       </div>
       
-  <div className="flex items-center justify-center px-2 sm:px-6 lg:px-8 -mt-4 md:-mt-8 lg:-mt-16">
+  <div className="flex items-center justify-center px-2 sm:px-6 lg:px-8 -mt-4 md:-mt-8 lg:-mt-16 mb-4">
         <div className="max-w-md w-full space-y-8 relative z-10">
         <div className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-8 border border-green-100/50">
           {/* Header with decorative elements */}
@@ -252,7 +252,7 @@ const Login: React.FC = () => {
           <div className="text-center">
             <Link
               to="/forgot-password"
-              className="text-sm text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
+              className="text-sm text-green-600 hover:text-green-500 hover:underline focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
             >
               Forgot your password?
             </Link>
@@ -300,7 +300,7 @@ const Login: React.FC = () => {
               Don't have an account?{' '}
               <Link
                 to="/signup"
-                className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
+                className="font-medium text-green-600 hover:text-green-500 hover:underline focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
               >
                 Signup
               </Link>

@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle, RefreshCw } from 'lucide-react';
+import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
@@ -119,7 +119,6 @@ const MealCard: React.FC<{
 
 const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
 
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
@@ -128,7 +127,6 @@ const DashboardSections: React.FC = () => {
   const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
   const error = useDashboardStore(state => state.error);
-  const refreshDashboard = useDashboardStore(state => state.refreshDashboard);
 
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
@@ -204,17 +202,6 @@ const DashboardSections: React.FC = () => {
     [handleRecipeClick]
   );
 
-  const handleRetry = useCallback(async () => {
-    if (retryCount >= 3) return;
-    setRetryCount(prev => prev + 1);
-    try {
-      await refreshDashboard();
-      setRetryCount(0);
-    } catch (err) {
-      console.error('Retry failed:', err);
-    }
-  }, [refreshDashboard, retryCount]);
-
   if (error && !loadingTodaysMealPlan) {
     return (
       <div className="max-w-7xl mx-auto">
@@ -222,15 +209,7 @@ const DashboardSections: React.FC = () => {
           <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
           <h2 className="text-lg font-semibold text-red-800 mb-2">Unable to load dashboard</h2>
           <p className="text-red-600 mb-4">{error}</p>
-          <button
-            onClick={handleRetry}
-            disabled={retryCount >= 3}
-            className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label="Retry loading dashboard"
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            {retryCount >= 3 ? 'Max retries reached' : `Retry (${retryCount}/3)`}
-          </button>
+          <p className="text-sm text-red-500">Please try refreshing the page.</p>
         </div>
       </div>
     );

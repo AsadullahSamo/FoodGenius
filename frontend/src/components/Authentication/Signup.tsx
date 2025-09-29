@@ -380,7 +380,7 @@ const Signup: React.FC = () => {
           <div className="text-center">
             <Link
               to="/forgot-password"
-              className="text-sm text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
+              className="text-sm text-green-600 hover:text-green-500 hover:underline focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
             >
               Forgot your password?
             </Link>
@@ -428,7 +428,7 @@ const Signup: React.FC = () => {
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="font-medium text-green-600 hover:text-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
+                className="font-medium text-green-600 hover:text-green-500 hover:underline focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 rounded-sm transition-all duration-200 ease-in-out hover:scale-105"
               >
                 Login
               </Link>
