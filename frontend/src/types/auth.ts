@@ -10,10 +10,10 @@ export interface User {
   origin_region?: string;
   area_region?: string;
   daily_calorie_target?: number;
-  health_goals?: string[];
   dietary_preferences?: string[];
   health_conditions?: string[];
   profile_completed?: boolean;
+  sustainability_goal?: number;
 }
 
 export interface LoginData {

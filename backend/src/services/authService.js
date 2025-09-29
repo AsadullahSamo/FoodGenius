@@ -92,11 +92,10 @@ export async function getProfile(userId) {
     origin_region: user.originRegion,
     area_region: user.areaRegion,
     daily_calorie_target: user.dailyCalorieTarget,
-    health_goals: user.healthGoals,
     dietary_preferences: user.dietaryPreferences,
     health_conditions: user.healthConditions,
     profile_completed: user.profileCompleted,
-    sustainability_goals: user.sustainabilityGoals,
+    sustainability_goal: user.sustainabilityGoal,
   };
 }
 
@@ -105,8 +104,7 @@ export async function updateProfile(userId, payload) {
   const {
     dietaryPreferences,
     healthConditions,
-    sustainabilityGoals,
-    healthGoals,
+    sustainabilityGoal,
     weight,
     height,
     age,
@@ -120,8 +118,7 @@ export async function updateProfile(userId, payload) {
   const updates = {};
   if (dietaryPreferences !== undefined) updates.dietaryPreferences = dietaryPreferences;
   if (healthConditions !== undefined) updates.healthConditions = healthConditions;
-  if (sustainabilityGoals !== undefined) updates.sustainabilityGoals = sustainabilityGoals;
-  if (healthGoals !== undefined) updates.healthGoals = healthGoals;
+  if (sustainabilityGoal !== undefined) updates.sustainabilityGoal = sustainabilityGoal;
   if (weight !== undefined) updates.weight = weight;
   if (height !== undefined) updates.height = height;
   if (age !== undefined) updates.age = age;
@@ -143,8 +140,7 @@ export async function updateProfile(userId, payload) {
     dailyCalorieTarget,
     dietaryPreferences,
     healthConditions,
-    sustainabilityGoals,
-    healthGoals,
+    sustainabilityGoal,
   ].some((v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0));
 
   if (profileFieldsProvided && updates.profileCompleted === undefined) {
@@ -173,8 +169,7 @@ export async function updateProfile(userId, payload) {
     createdAt: updated.created_at || updated.createdAt,
     dietaryPreferences: updated.dietaryPreferences || updated.dietary_preferences,
     healthConditions: updated.healthConditions || updated.health_conditions,
-    sustainabilityGoals: updated.sustainabilityGoals || updated.sustainability_goals,
-    healthGoals: updated.healthGoals || updated.health_goals,
+    sustainabilityGoal: updated.sustainabilityGoal || updated.sustainability_goal,
     weight: updated.weight !== undefined ? parseFloat(updated.weight) : undefined,
     height: updated.height !== undefined ? parseFloat(updated.height) : undefined,
     age: updated.age,

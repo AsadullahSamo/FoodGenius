@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
@@ -7,7 +7,8 @@ import Dashboard from './components/Dashboard/Dashboard';
 import Onboarding from './components/Onboarding/Onboarding';
 import useAuthStore from './stores/authStore';
 
-const App: React.FC = () => {
+const AppContent: React.FC = () => {
+  const location = useLocation();
   const { initializeAuth, isAuthenticated, loading, error, clearError } = useAuthStore();
 
   useEffect(() => {
@@ -53,9 +54,8 @@ const App: React.FC = () => {
   }
 
   return (
-    <Router>
-      <div className="App">
-        <Routes>
+    <div className="App">
+      <Routes location={location} key={location.pathname}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route 
@@ -69,7 +69,16 @@ const App: React.FC = () => {
             } 
           />
           <Route path="/onboarding" element={<Onboarding />} />
-          <Route path="/complete-profile" element={<CompleteProfile />} />
+          <Route 
+            path="/complete-profile" 
+            element={
+              isAuthenticated ? (
+                <CompleteProfile />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            } 
+          />
           <Route 
             path="/forgot-password" 
             element={
@@ -112,7 +121,14 @@ const App: React.FC = () => {
             } 
           />
         </Routes>
-      </div>
+    </div>
+  );
+};
+
+const App: React.FC = () => {
+  return (
+    <Router>
+      <AppContent />
     </Router>
   );
 };

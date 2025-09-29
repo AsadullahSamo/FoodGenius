@@ -23,12 +23,14 @@ const Signup: React.FC = () => {
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
 
-  // Redirect if already authenticated
+  // Only redirect if already authenticated and profile is complete
   useEffect(() => {
-    if (isAuthenticated) {
+    // Check if this is a page visit (not during signup flow)
+    const { user } = useAuthStore.getState();
+    if (isAuthenticated && user?.profile_completed) {
       navigate('/dashboard');
     }
-  }, [isAuthenticated, navigate]);
+  }, []);
 
   // Clear errors when component mounts
   useEffect(() => {
@@ -127,7 +129,7 @@ const Signup: React.FC = () => {
       const token = localStorage.getItem('authToken');
       if (token) {
         // optimistic redirect to complete-profile — backend will mark profileCompleted once they PATCH /auth/profile
-        navigate('/complete-profile');
+        navigate('/complete-profile', { replace: true });
       }
     } catch (err) {
       // Error is handled by the store

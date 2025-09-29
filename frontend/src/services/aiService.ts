@@ -132,9 +132,9 @@ class AIService {
       - Age: ${userProfile.age ?? 'not specified'}
       - Gender: ${userProfile.gender ?? "not specified"}
       - Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
-      - Health Goals: ${this.safeJoin(userProfile.health_goals)}
       - Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
       - Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
+      - Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
 
       Please provide culturally authentic recipes that fit within the budget and consider the user's health profile.
       Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
@@ -313,7 +313,7 @@ class AIService {
       - Weight: ${userProfile.weight || 'not specified'}kg
       - Height: ${userProfile.height || 'not specified'}cm
       - Daily Calorie Target: ${userProfile.daily_calorie_target || 'not specified'}
-      - Health Goals: ${this.safeJoin(userProfile.health_goals, 'none')}
+      - Health Conditions: ${this.safeJoin(userProfile.health_conditions, 'none')}
       
       Current Meals: ${currentMeals.map(meal => meal.title || 'Unnamed meal').join(', ')}
       

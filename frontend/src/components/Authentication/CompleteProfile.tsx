@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, X } from 'lucide-react';
 import api from '../../services/api';
@@ -6,9 +6,15 @@ import useAuthStore from '../../stores/authStore';
 
 const CompleteProfile: React.FC = () => {
   const navigate = useNavigate();
-  const { initializeAuth } = useAuthStore();
+  const { initializeAuth, user } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.profile_completed) {
+      navigate('/dashboard');
+    }
+  }, [user, navigate]);
 
   const [form, setForm] = useState({
     weight: '',
@@ -20,7 +26,7 @@ const CompleteProfile: React.FC = () => {
     dailyCalorieTarget: '',
     dietaryPreferences: '',
     healthConditions: '',
-    sustainabilityGoals: '',
+    sustainabilityGoal: '',
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -48,7 +54,7 @@ const CompleteProfile: React.FC = () => {
     if (form.dailyCalorieTarget) payload.dailyCalorieTarget = parseInt(form.dailyCalorieTarget, 10);
     if (form.dietaryPreferences) payload.dietaryPreferences = toJsonArray(form.dietaryPreferences);
     if (form.healthConditions) payload.healthConditions = toJsonArray(form.healthConditions);
-    if (form.sustainabilityGoals) payload.sustainabilityGoals = toJsonArray(form.sustainabilityGoals);
+    if (form.sustainabilityGoal) payload.sustainabilityGoal = parseInt(form.sustainabilityGoal, 10);
 
     try {
       await api.patch('/auth/profile', payload);
@@ -70,7 +76,7 @@ const CompleteProfile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-teal-50 flex items-center justify-center py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-green-100 via-emerald-50 to-orange-100 flex items-center justify-center py-8 px-4">
       <div className="max-w-2xl w-full rounded-xl shadow-lg p-6 md:p-8 bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-8 border border-green-100/50">
         <div className="flex justify-between items-center mb-6">
           <div>
@@ -79,7 +85,7 @@ const CompleteProfile: React.FC = () => {
           </div>
           <button
             onClick={() => navigate('/dashboard')}
-            className="text-gray-500 hover:text-gray-700 text-sm font-medium transition-colors"
+            className="text-gray-500 hover:text-gray-700 hover:underline text-sm font-medium transition-colors"
           >
             Skip
           </button>
@@ -161,7 +167,7 @@ const CompleteProfile: React.FC = () => {
                 name="originRegion"
                 value={form.originRegion}
                 onChange={handleChange}
-                placeholder="Mediterranean"
+                placeholder="United Kingdom"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
               />
             </div>
@@ -203,15 +209,18 @@ const CompleteProfile: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Sustainability Goals</label>
-              <textarea
-                name="sustainabilityGoals"
-                value={form.sustainabilityGoals}
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Sustainability Goal (1-100)</label>
+              <input
+                name="sustainabilityGoal"
+                type="number"
+                min="1"
+                max="100"
+                value={form.sustainabilityGoal}
                 onChange={handleChange}
-                placeholder="e.g., reduce meat, avoid food waste"
-                rows={3}
+                placeholder="80"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
               />
+              <p className="text-xs text-gray-400 mt-1">Your target sustainability score.</p>
             </div>
           </section>
 

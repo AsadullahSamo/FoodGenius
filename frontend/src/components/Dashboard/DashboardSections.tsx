@@ -1,6 +1,7 @@
 import React, { useCallback, useState, useEffect } from 'react';
 import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
+import useAuthStore from '../../stores/authStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
 import RecipeCard from './RecipeCard';
@@ -119,6 +120,7 @@ const MealCard: React.FC<{
 
 const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
+  const { user } = useAuthStore();
 
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
@@ -433,7 +435,7 @@ const DashboardSections: React.FC = () => {
         <SustainabilityTrend 
           data={sustainabilityTrend}
           loading={loadingSustainabilityTrend}
-          userSustainabilityGoal={80} // TODO: Get from user preferences
+          userSustainabilityGoal={user?.sustainability_goal || 80}
         />
       </div>
       

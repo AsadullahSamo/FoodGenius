@@ -94,7 +94,7 @@ describe('Auth profile update', () => {
       dietaryPreferences: { vegetarian: true, allergies: ['nuts'] },
       culturalPreferences: { cuisine: ['Indian'] },
       healthConditions: { diabetes: false },
-      sustainabilityGoals: { reduce_meat: true }
+      sustainabilityGoal: 75
     };
 
     const res = await request(app)

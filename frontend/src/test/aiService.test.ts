@@ -33,7 +33,6 @@ describe('AIService', () => {
       age: 30,
       gender: 'male',
       daily_calorie_target: 2000,
-      health_goals: ['weight_loss'],
       createdAt: '2024-01-01T00:00:00Z'
     };
 

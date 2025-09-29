@@ -114,7 +114,7 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 ### 5.1 Users Table
 
 - **PK**: `id` (SERIAL)  
-- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `cultural_preferences`, `sustainability_goals`, `weight`, `height`, `age`, `gender`, `origin_region` (Asian), `area_region` (Sindh, KPK, etc.), `health_goals`, `daily_calorie_target`, `profile_completed`, `created_at`
+- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `cultural_preferences`, `sustainability_goal`, `weight`, `height`, `age`, `gender`, `origin_region` (Asian), `area_region` (Sindh, KPK, etc.), `daily_calorie_target`, `profile_completed`, `created_at`
 
 **Note**: `origin_region` and `area_region` automatically determine cultural meal preferences for AI meal planning
 

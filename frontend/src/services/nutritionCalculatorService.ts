@@ -191,7 +191,7 @@ export class NutritionCalculatorService {
         priority: 2
       },
       {
-        condition: (gaps, user) => gaps.calories > 0 && Array.isArray(user.health_goals) && user.health_goals.includes('weight_loss'),
+        condition: (gaps, user) => gaps.calories > 0 && Array.isArray(user.health_conditions) && user.health_conditions.includes('weight_loss'),
         recommendations: [
           'Focus on protein and fiber for satiety',
           'Add low-calorie vegetables for volume',

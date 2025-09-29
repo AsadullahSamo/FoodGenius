@@ -11,7 +11,7 @@ interface LoginFormData {
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const { login, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated } = useAuthStore();
+  const { login, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated, user } = useAuthStore();
   
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
@@ -21,12 +21,16 @@ const Login: React.FC = () => {
   const [formErrors, setFormErrors] = useState<{[field: string]: string}>({});
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  // Redirect if already authenticated
+  // Redirect authenticated users based on profile completion status
   useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
+    if (isAuthenticated && user) {
+      if (user.profile_completed) {
+        navigate('/dashboard');
+      } else {
+        navigate('/complete-profile');
+      }
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   // Clear errors when component mounts
   useEffect(() => {
@@ -87,7 +91,7 @@ const Login: React.FC = () => {
 
     try {
       await login(formData);
-      // Navigation will be handled by the useEffect hook
+      // Navigation will be handled by the useEffect hook based on profile completion
     } catch (err) {
       // Error is handled by the store
       console.error('Login failed:', err);
