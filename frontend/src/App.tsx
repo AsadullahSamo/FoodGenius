@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
+import CompleteProfile from './components/Authentication/CompleteProfile';
 import Dashboard from './components/Dashboard/Dashboard';
 import Onboarding from './components/Onboarding/Onboarding';
 import useAuthStore from './stores/authStore';
@@ -30,6 +31,7 @@ const App: React.FC = () => {
             } 
           />
           <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/complete-profile" element={<CompleteProfile />} />
           <Route 
             path="/forgot-password" 
             element={
