@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
 import Dashboard from './components/Dashboard/Dashboard';
+import Onboarding from './components/Onboarding/Onboarding';
 import useAuthStore from './stores/authStore';
 
 const App: React.FC = () => {
@@ -28,21 +29,7 @@ const App: React.FC = () => {
               )
             } 
           />
-          <Route 
-            path="/onboarding" 
-            element={
-              isAuthenticated ? (
-                <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                  <div className="text-center">
-                    <h1 className="text-3xl font-bold text-gray-900 mb-4">Welcome to AffordableMeals!</h1>
-                    <p className="text-gray-600">Onboarding coming soon...</p>
-                  </div>
-                </div>
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            } 
-          />
+          <Route path="/onboarding" element={<Onboarding />} />
           <Route 
             path="/forgot-password" 
             element={
@@ -70,7 +57,20 @@ const App: React.FC = () => {
               )
             } 
           />
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route 
+            path="/" 
+            element={
+              (() => {
+                const seen = typeof window !== 'undefined' && localStorage.getItem('seenOnboarding') === '1';
+                if (!seen) return <Navigate to="/onboarding" replace />;
+                return isAuthenticated ? (
+                  <Navigate to="/dashboard" replace />
+                ) : (
+                  <Navigate to="/login" replace />
+                );
+              })()
+            } 
+          />
         </Routes>
       </div>
     </Router>
