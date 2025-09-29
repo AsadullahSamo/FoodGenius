@@ -19,7 +19,6 @@ interface DashboardStore {
   sustainabilityTrend: SustainabilityDataPoint[];
   loading: boolean;
   error: string | null;
-  lastRefresh: Date | null;
   loadingTodaysMealPlan: boolean;
   loadingRecentActivity: boolean;
   loadingSustainabilityTrend: boolean;
@@ -32,16 +31,12 @@ interface DashboardStore {
   loadRecentActivity: () => Promise<void>;
   loadSustainabilityTrend: () => Promise<void>;
   createQuickMealPlan: (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }) => Promise<void>;
-  refreshDashboard: () => Promise<void>;
   clearError: () => void;
-  shouldRefresh: () => boolean;
-  invalidateCache: () => void;
   calculateNutritionTargets: (user: User) => void;
   analyzeNutritionBalance: (recipes: Recipe[], user: User) => Promise<void>;
   predictCalorieImpact: (recipe: Recipe, user: User) => { predicted_calories: number; impact_on_daily_goal: number; recommendation: string };
 }
 
-const CACHE_DURATION = 5 * 60 * 1000;
 
 const useDashboardStore = create<DashboardStore>((set, get) => ({
   todaysMealPlan: null,
@@ -50,7 +45,6 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
   sustainabilityTrend: [],
   loading: false,
   error: null,
-  lastRefresh: null,
   loadingTodaysMealPlan: false,
   loadingRecentActivity: false,
   loadingSustainabilityTrend: false,
@@ -146,8 +140,7 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
       set({
         todaysMealPlan: updatedMealPlan,
         loadingQuickPlan: false,
-        error: null,
-        lastRefresh: null
+        error: null
       });
       
       const recipeIds = [
@@ -182,43 +175,8 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
     }
   },
 
-  refreshDashboard: async (): Promise<void> => {
-    set({ loading: true, error: null });
-
-    try {
-      const dashboardData = await withRetry(async () => {
-        return await dashboardApi.getDashboardData();
-      });
-
-      set({
-        todaysMealPlan: dashboardData.todaysMealPlan,
-        todaysRecipes: dashboardData.todaysRecipes,
-        recentMealPlans: dashboardData.recentMealPlans,
-        sustainabilityTrend: dashboardData.sustainabilityTrend,
-        loading: false,
-        error: null,
-        lastRefresh: new Date()
-      });
-    } catch (error) {
-      const dashboardError = error as DashboardApiError;
-      set({
-        loading: false,
-        error: dashboardError.message || 'Failed to refresh dashboard'
-      });
-    }
-  },
-
   clearError: (): void => {
     set({ error: null });
-  },
-
-  shouldRefresh: (): boolean => {
-    const { lastRefresh } = get();
-    return !lastRefresh || Date.now() - lastRefresh.getTime() > CACHE_DURATION;
-  },
-
-  invalidateCache: (): void => {
-    set({ lastRefresh: null });
   },
 
   calculateNutritionTargets: (user: User): void => {

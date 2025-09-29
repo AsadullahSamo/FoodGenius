@@ -148,21 +148,9 @@ const useAuthStore = create<AuthStore>((set) => ({
       // Validate token with backend
       await api.get('/meal-plans');
       
-      // Get user profile data
-      let userData;
-      try {
-        const profileResponse = await api.get('/auth/profile');
-        userData = profileResponse.data.data;
-      } catch (profileError) {
-        // Extract basic info from token if profile request fails
-        const tokenPayload = JSON.parse(atob(token.split('.')[1]));
-        userData = {
-          id: tokenPayload.sub,
-          name: '',
-          email: tokenPayload.email,
-          createdAt: '',
-        };
-      }
+      // Get user profile data - if this fails, show proper error
+      const profileResponse = await api.get('/auth/profile');
+      const userData = profileResponse.data.data;
       
       const user = {
         id: userData.id,
@@ -191,11 +179,14 @@ const useAuthStore = create<AuthStore>((set) => ({
       });
     } catch (error) {
       localStorage.removeItem('authToken');
+      const axiosError = error as AxiosError<ApiErrorResponse>;
+      const errorMessage = axiosError.response?.data?.message || 'Failed to load user profile. Please try logging in again.';
+      
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: null,
+        error: errorMessage,
         fieldErrors: {},
       });
     }
