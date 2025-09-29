@@ -122,7 +122,13 @@ const Signup: React.FC = () => {
         email: formData.email,
         password: formData.password,
       });
-      // Navigation will be handled by the useEffect hook
+      // After successful register, if profile isn't completed, send user to complete-profile flow.
+      // The auth store's initializeAuth will run (App does this), but we can redirect here as well.
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        // optimistic redirect to complete-profile — backend will mark profileCompleted once they PATCH /auth/profile
+        navigate('/complete-profile');
+      }
     } catch (err) {
       // Error is handled by the store
       console.error('Registration failed:', err);
