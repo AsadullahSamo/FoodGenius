@@ -125,7 +125,7 @@ class AIService {
     
     const prompt = `
       Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
-      - Cultural Background: ${userProfile.origin_region ?? 'General'} from ${userProfile.area_region ?? 'General'}
+      - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
       - Budget: $${budget}
       - Weight: ${userProfile.weight ?? 'not specified'}kg
       - Height: ${userProfile.height ?? 'not specified'}cm
