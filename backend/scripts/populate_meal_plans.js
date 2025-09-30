@@ -23,11 +23,11 @@ async function populateEnhancedMealPlans() {
         name: 'Dashboard Test User',
         email: 'dashtest@affordablemeals.com',
         passwordHash: '$2b$10$XmNcT.XBBzWAujCt3ovvB.AxEeJJbEY3WZRuCCAPxsA58OXGC0qVi', // 'password123'
-        dietaryPreferences: ['vegetarian', 'low-sodium'],
-        healthConditions: [],
-  // culturalPreferences removed from schema: use originRegion/areaRegion instead
-        sustainabilityGoals: { target_score: 75, reduce_waste: true },
-        healthGoals: { target_calories: 2000, protein_goal: 150 },
+    dietaryPreferences: ['vegetarian', 'low-sodium'],
+    healthConditions: [],
+    // culturalPreferences removed from schema: use originRegion/areaRegion instead
+    // sustainabilityGoals changed from JSON to a single numeric field `sustainability_goal`
+    sustainabilityGoal: 75,
         originRegion: 'Mediterranean',
         areaRegion: 'Southern Europe',
         dailyCalorieTarget: 2000,
@@ -40,6 +40,7 @@ async function populateEnhancedMealPlans() {
       };
       
       try {
+        // Insert user while mapping fields to the current schema shape (sustainabilityGoal numeric)
         await db.insert(users).values(newTestUser);
         testUser = newTestUser;
         console.log(`👤 Created test user: Dashboard Test User (${testUser.id})`);

@@ -15,7 +15,7 @@ Handles user registration, authentication (login), and profile preference update
 | dietaryPreferences | json | e.g. { diets: ["vegan"], allergies: ["peanut"] } |
 | originRegion / areaRegion | json | Origin and area used for cultural meal preferences |
 | healthConditions | json | Conditions influencing nutrition |
-| sustainabilityGoals | json | User goals for eco impact |
+| sustainabilityGoal | numeric | User target sustainability score (single numeric value) |
 | createdAt | timestamp | Auto-set |
 
 ## Endpoints
@@ -84,7 +84,7 @@ Updates user profile preference fields. Partial updates allowed.
 | dietaryPreferences | object | Structured preferences |
 | originRegion / areaRegion | object | Cultural region fields (origin_region, area_region) |
 | healthConditions | object | Health metadata |
-| sustainabilityGoals | object | Eco goals |
+| sustainabilityGoal | number | Eco target (single numeric value, e.g. 75) |
 
 #### Response 200
 ```
@@ -99,7 +99,7 @@ Updates user profile preference fields. Partial updates allowed.
     "dietaryPreferences": {"diets":["vegan"]},
   /* culturalPreferences removed from schema; use origin_region and area_region */
     "healthConditions": {"conditions":["diabetes"]},
-    "sustainabilityGoals": {"targetCarbonPerMeal":2}
+    "sustainabilityGoal": 2
   }
 }
 ```
