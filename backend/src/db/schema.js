@@ -1,7 +1,7 @@
-import { pgTable, text, timestamp, json, integer, numeric, date, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, json, integer, numeric, date, boolean, uuid } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
-  id: text('id').primaryKey(),
+  id: uuid('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull(),
   passwordHash: text('password_hash').notNull(),
@@ -21,8 +21,8 @@ export const users = pgTable('users', {
 });
 
 export const recipes = pgTable('recipes', {
-  id: text('id').primaryKey(),
-  userId: text('user_id'),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id'),
   title: text('title').notNull(),
   ingredients: json('ingredients'),
   instructions: text('instructions'),
@@ -36,12 +36,12 @@ export const recipes = pgTable('recipes', {
 });
 
 export const mealPlans = pgTable('meal_plans', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull(),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
   planDate: date('plan_date').notNull(),
-  breakfastRecipeId: text('breakfast_recipe_id'),
-  lunchRecipeId: text('lunch_recipe_id'),
-  dinnerRecipeId: text('dinner_recipe_id'),
+  breakfastRecipeId: uuid('breakfast_recipe_id'),
+  lunchRecipeId: uuid('lunch_recipe_id'),
+  dinnerRecipeId: uuid('dinner_recipe_id'),
   snacks: json('snacks'),
   totalNutrition: json('total_nutrition'),
   dailySustainabilityScore: numeric('daily_sustainability_score'),
@@ -52,20 +52,23 @@ export const mealPlans = pgTable('meal_plans', {
 });
 
 export const socialShares = pgTable('social_shares', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull(),
-  recipeId: text('recipe_id'),
-  mealPlanId: text('meal_plan_id'),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  recipeId: uuid('recipe_id'),
+  mealPlanId: uuid('meal_plan_id'),
   contentType: text('content_type'),
   caption: text('caption'),
   platformsShared: json('platforms_shared'),
   engagementStats: json('engagement_stats'),
+  communityVisibility: boolean('community_visibility').default(true),
+  engagementCount: integer('engagement_count').default(0),
+  achievementId: uuid('achievement_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 export const nutritionTracking = pgTable('nutrition_tracking', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull(),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
   trackingDate: date('tracking_date').notNull(),
   caloriesConsumed: numeric('calories_consumed'),
   mealsLogged: json('meals_logged'),
@@ -77,17 +80,20 @@ export const nutritionTracking = pgTable('nutrition_tracking', {
 });
 
 export const userAchievements = pgTable('user_achievements', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull(),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
   achievementType: text('achievement_type'),
   milestoneReached: text('milestone_reached'),
   socialSharesCount: integer('social_shares_count'),
   challengeCompleted: boolean('challenge_completed'),
   achievedAt: timestamp('achieved_at'),
+  displayInProfile: boolean('display_in_profile').default(true),
+  sharedCount: integer('shared_count').default(0),
+  category: text('category'),
 });
 
 export const ingredientImpacts = pgTable('ingredient_impacts', {
-  id: text('id').primaryKey(),
+  id: uuid('id').primaryKey(),
   ingredientName: text('ingredient_name').notNull(),
   co2PerUnit: numeric('co2_per_unit'),
   unit: text('unit'),
@@ -95,7 +101,7 @@ export const ingredientImpacts = pgTable('ingredient_impacts', {
 });
 
 export const ingredientSubstitutions = pgTable('ingredient_substitutions', {
-  id: text('id').primaryKey(),
+  id: uuid('id').primaryKey(),
   matchPattern: text('match_pattern').notNull(), // regex or substring to match ingredient names
   replaceWith: text('replace_with').notNull(),
   region: text('region'), // region key this substitution applies to
@@ -105,10 +111,39 @@ export const ingredientSubstitutions = pgTable('ingredient_substitutions', {
 });
 
 export const recipeReviews = pgTable('recipe_reviews', {
-  id: text('id').primaryKey(),
-  recipeId: text('recipe_id').notNull(),
-  userId: text('user_id').notNull(),
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  recipeId: uuid('recipe_id').notNull(),
   rating: integer('rating').notNull(),
-  review: text('review'),
+  comment: text('comment'),
+  helpfulnessVotes: integer('helpfulness_votes').default(0).notNull(),
+  isModerated: boolean('is_moderated').default(false).notNull(),
+  moderationReason: text('moderation_reason'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const reviewHelpfulness = pgTable('review_helpfulness', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  reviewId: uuid('review_id').notNull(),
+  isHelpful: boolean('is_helpful').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const communityActivity = pgTable('community_activity', {
+  id: uuid('id').primaryKey(),
+  userId: uuid('user_id').notNull(),
+  activityType: text('activity_type').notNull(),
+  resourceId: uuid('resource_id'),
+  resourceType: text('resource_type'),
+  metadata: json('metadata'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const userFollowing = pgTable('user_following', {
+  id: uuid('id').primaryKey(),
+  followerId: uuid('follower_id').notNull(),
+  followingId: uuid('following_id').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
