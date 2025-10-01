@@ -29,6 +29,7 @@ export interface AuthState {
   isAuthenticated: boolean;
   user: User | null;
   loading: boolean;
+  initializingAuth: boolean;
   error: string | null;
   fieldErrors: { [field: string]: string };
 }

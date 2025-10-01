@@ -8,6 +8,7 @@ const useAuthStore = create<AuthStore>((set) => ({
   isAuthenticated: false,
   user: null,
   loading: false,
+  initializingAuth: false,
   error: null,
   fieldErrors: {},
 
@@ -31,24 +32,36 @@ const useAuthStore = create<AuthStore>((set) => ({
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
       let fieldErrors: { [field: string]: string } = {};
-      let generalError: string | null = null;
       
       if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
         fieldErrors = axiosError.response.data.errors;
       } else if (axiosError.response?.status === 401) {
-        generalError = axiosError.response.data?.message || 'Invalid email or password';
+        const message = axiosError.response.data?.message || 'Invalid email or password';
+        if (message.toLowerCase().includes('email') || message.toLowerCase().includes('account')) {
+          fieldErrors = { email: message };
+        } else if (message.toLowerCase().includes('password')) {
+          fieldErrors = { password: message };
+        } else {
+          fieldErrors = { 
+            email: message,
+            password: message 
+          };
+        }
       } else {
-        generalError = axiosError.response?.data?.message || 'Login failed. Please try again.';
+        const message = axiosError.response?.data?.message || 'Login failed. Please try again.';
+        fieldErrors = { 
+          email: message,
+          password: message 
+        };
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: generalError,
+        error: null,
         fieldErrors,
       });
-      throw error;
     }
   },
 
@@ -75,7 +88,6 @@ const useAuthStore = create<AuthStore>((set) => ({
     } catch (error) {
       const axiosError = error as AxiosError<ApiErrorResponse>;
       let fieldErrors: { [field: string]: string } = {};
-      let generalError: string | null = null;
       
       if (axiosError.response?.status === 400 && axiosError.response.data?.errors) {
         fieldErrors = axiosError.response.data.errors;
@@ -87,21 +99,28 @@ const useAuthStore = create<AuthStore>((set) => ({
           if (backendMessage.toLowerCase().includes('email')) {
             fieldErrors = { email: 'This email is already registered' };
           } else {
-            generalError = backendMessage || 'Registration failed. Please try again.';
+            const message = backendMessage || 'Registration failed. Please try again.';
+            fieldErrors = { 
+              email: message,
+              password: message 
+            };
           }
         }
       } else {
-        generalError = axiosError.response?.data?.message || 'Registration failed. Please try again.';
+        const message = axiosError.response?.data?.message || 'Registration failed. Please try again.';
+        fieldErrors = { 
+          email: message,
+          password: message 
+        };
       }
       
       set({
         isAuthenticated: false,
         user: null,
         loading: false,
-        error: generalError,
+        error: null,
         fieldErrors,
       });
-      throw error;
     }
   },
 
@@ -117,7 +136,7 @@ const useAuthStore = create<AuthStore>((set) => ({
   },
 
   clearError: (): void => {
-    set({ fieldErrors: {} });
+    set({ error: null, fieldErrors: {} });
   },
 
   clearFieldError: (field: string): void => {
@@ -136,13 +155,14 @@ const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: false,
         user: null,
         loading: false,
+        initializingAuth: false,
         error: null,
         fieldErrors: {},
       });
       return;
     }
 
-    set({ loading: true });
+    set({ initializingAuth: true });
 
     try {
       // Validate token with backend
@@ -174,6 +194,7 @@ const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: true,
         user,
         loading: false,
+        initializingAuth: false,
         error: null,
         fieldErrors: {},
       });
@@ -186,6 +207,7 @@ const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: false,
         user: null,
         loading: false,
+        initializingAuth: false,
         error: errorMessage,
         fieldErrors: {},
       });

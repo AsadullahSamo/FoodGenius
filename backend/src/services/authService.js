@@ -55,14 +55,14 @@ export async function login({ email, password }) {
 
   const [user] = await db.select().from(users).where(eq(users.email, email));
   if (!user) {
-    const err = new Error('Invalid email or password');
+    const err = new Error('No account found with that email address');
     err.status = 401;
     throw err;
   }
 
   const matched = await bcrypt.compare(password, user.passwordHash);
   if (!matched) {
-    const err = new Error('Invalid email or password');
+    const err = new Error('Incorrect password');
     err.status = 401;
     throw err;
   }

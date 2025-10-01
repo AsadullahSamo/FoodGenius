@@ -99,6 +99,7 @@ temp/
 BACKEND_CONTRACT.md
 .github/
 .specify/
+specs
 
 # Project documentation (keep README.md but exclude others)
 Project SRS.docx

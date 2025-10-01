@@ -11,7 +11,7 @@ interface LoginFormData {
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const { login, loading, error, fieldErrors, clearError, clearFieldError, isAuthenticated, user } = useAuthStore();
+  const { login, loading, fieldErrors, clearError, clearFieldError, isAuthenticated, user } = useAuthStore();
   
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
@@ -92,7 +92,7 @@ const Login: React.FC = () => {
     try {
       await login(formData);
       // Navigation will be handled by the useEffect hook based on profile completion
-    } catch (err) {
+    } catch (err: any) {
       // Error is handled by the store
       console.error('Login failed:', err);
     }
@@ -262,19 +262,6 @@ const Login: React.FC = () => {
             </Link>
           </div>
 
-          {/* Global Error Message */}
-          {error && (
-            <div id="global-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" role="alert">
-              <p className="text-sm text-red-600">
-                <span className="inline-flex items-center">
-                  <svg className="w-4 h-4 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                  {error}
-                </span>
-              </p>
-            </div>
-          )}
 
           {/* Submit Button */}
           <div>
@@ -282,7 +269,6 @@ const Login: React.FC = () => {
               type="submit"
               disabled={loading}
               className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-500/20 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 ease-in-out transform hover:scale-[1.02] hover:shadow-lg active:scale-[0.98]"
-              aria-describedby={error ? 'global-error' : undefined}
             >
               {loading ? (
                 <div className="flex items-center">
