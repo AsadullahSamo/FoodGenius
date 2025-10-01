@@ -125,6 +125,7 @@ const DashboardSections: React.FC = () => {
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
+  const loadTodaysMealPlan = useDashboardStore(state => state.loadTodaysMealPlan);
   const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
   const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
@@ -133,6 +134,14 @@ const DashboardSections: React.FC = () => {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
 
+  // Load today's meal plan on mount
+  useEffect(() => {
+    if (!todaysMealPlan && !loadingTodaysMealPlan) {
+      loadTodaysMealPlan();
+    }
+  }, [todaysMealPlan, loadingTodaysMealPlan, loadTodaysMealPlan]);
+
+  // Load sustainability trend on mount
   useEffect(() => {
     if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
       loadSustainabilityTrend();
