@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import useAuthStore from '../../stores/authStore';
@@ -136,17 +136,49 @@ const DashboardSections: React.FC = () => {
 
   // Load today's meal plan on mount
   useEffect(() => {
-    if (!todaysMealPlan && !loadingTodaysMealPlan) {
-      loadTodaysMealPlan();
-    }
-  }, [todaysMealPlan, loadingTodaysMealPlan, loadTodaysMealPlan]);
+    let hasAttemptedLoad = false;
+    
+    const loadData = async () => {
+      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
+        hasAttemptedLoad = true;
+        try {
+          await loadTodaysMealPlan();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+    };
+    
+    loadData();
+  }, []);
 
   // Load sustainability trend on mount
   useEffect(() => {
-    if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
-      loadSustainabilityTrend();
-    }
-  }, [sustainabilityTrend.length, loadingSustainabilityTrend, loadSustainabilityTrend]);
+    let hasAttemptedLoad = false;
+
+    const loadData = async () => {
+      if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
+        hasAttemptedLoad = true;
+        try {
+          await loadSustainabilityTrend();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
+        hasAttemptedLoad = true;
+        try {
+          await loadTodaysMealPlan();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+    };
+
+    loadData();
+
+    
+  }, []);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
