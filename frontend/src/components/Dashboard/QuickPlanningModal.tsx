@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Zap, Globe2 } from 'lucide-react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, Wallet, TrendingUp, Zap, Globe2 } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi, setGlobalAISuggestions } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
@@ -388,7 +388,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center space-x-2">
-                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <Wallet className="h-5 w-5 text-green-600" />
                   <span className="font-medium text-gray-900">Daily Budget</span>
                 </div>
                 <div className="text-right">
@@ -401,23 +401,19 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 </div>
               </div>
               
-              <div className="space-y-2">
-                <input
-                  type="range"
-                  min="10"
-                  max="200"
-                  step="5"
-                  value={budget}
-                  onChange={(e) => setBudget(Number(e.target.value))}
-                  disabled={loadingAI}
-                  className={`w-full h-2 bg-gray-200 rounded-lg appearance-none ${loadingAI ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-                  style={{
-                    background: `linear-gradient(to right, #10b981 0%, #10b981 ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb 100%)`
-                  }}
-                />
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>$10</span>
-                  <span>$200</span>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={Number.isFinite(budget) ? budget : 0}
+                    onChange={(e) => setBudget(Math.max(Number(e.target.value || 0), 0))}
+                    disabled={loadingAI}
+                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors ${loadingAI ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    placeholder="Enter your daily budget"
+                    aria-label="Daily budget"
+                  />
                 </div>
               </div>
               
@@ -644,7 +640,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                   <div className="flex items-center justify-between mb-4 text-sm">
                                     <div className="flex items-center space-x-4">
                                       <div className="flex items-center space-x-1 text-green-600">
-                                        <DollarSign className="h-4 w-4" />
+                                        <Wallet className="h-4 w-4" />
                                         <span className="font-medium">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(suggestion.estimated_cost)}</span>
                                       </div>
                                       <CalorieImpactIndicator
@@ -918,7 +914,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     )}
                                     {suggestion.recipe.estimatedCost && (
                                       <div className="flex items-center space-x-1">
-                                        <DollarSign className="h-3 w-3" />
+                                        <Wallet className="h-3 w-3" />
                                         <span>${suggestion.recipe.estimatedCost.toFixed(2)}</span>
                                       </div>
                                     )}

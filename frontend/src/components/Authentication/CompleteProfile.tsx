@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, X } from 'lucide-react';
 import api from '../../services/api';
@@ -36,6 +36,13 @@ const CompleteProfile: React.FC = () => {
   const [currencySearch, setCurrencySearch] = useState('');
   const [locales, setLocales] = useState<string[]>([]);
   const [localeSearch, setLocaleSearch] = useState('');
+  const [localeLoading, setLocaleLoading] = useState(false);
+  const [showCountryMenu, setShowCountryMenu] = useState(false);
+  const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
+  const [showLocaleMenu, setShowLocaleMenu] = useState(false);
+  const countryRef = useRef<HTMLDivElement | null>(null);
+  const currencyRef = useRef<HTMLDivElement | null>(null);
+  const localeRef = useRef<HTMLDivElement | null>(null);
 
   const filteredCountries = useMemo(() => {
     const q = countrySearch.trim().toLowerCase();
@@ -93,15 +100,17 @@ const CompleteProfile: React.FC = () => {
     const country = form.originRegion?.trim();
     setLocales([]);
     setLocaleSearch('');
+    setLocaleLoading(false);
+    setShowLocaleMenu(false);
     if (!country) { return; }
 
-    // Only fetch if the country matches one from our countries list (avoid accidental mismatches)
     const exactMatch = countries.find(c => c.name.toLowerCase() === country.toLowerCase());
     if (!exactMatch) { return; }
 
     const controller = new AbortController();
     const loadLocales = async () => {
       try {
+        setLocaleLoading(true);
         const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -115,6 +124,8 @@ const CompleteProfile: React.FC = () => {
       } catch (err) {
         console.error('Failed to load locales for country', country, err);
         setLocales([]);
+      } finally {
+        setLocaleLoading(false);
       }
     };
     loadLocales();
@@ -246,48 +257,89 @@ const CompleteProfile: React.FC = () => {
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Country</label>
-              <div className="relative">
+              <div className="relative" ref={countryRef}>
                 <input
                   name="originRegion"
-                  list="countries-list"
                   value={form.originRegion}
                   onChange={(e) => {
                     const val = e.target.value;
                     setForm((f) => ({ ...f, originRegion: val }));
-                    const match = countries.find(c => c.name.toLowerCase() === val.toLowerCase());
-                    if (match && match.currencies.length > 0) {
-                      setForm((f) => ({ ...f, currency: match.currencies[0].code }));
-                    }
+                    setCountrySearch(val);
+                    setShowCountryMenu(true);
                   }}
-                  onInput={(e) => setCountrySearch((e.target as HTMLInputElement).value)}
+                  onFocus={() => setShowCountryMenu(true)}
+                  onBlur={() => setTimeout(() => setShowCountryMenu(false), 150)}
                   placeholder="Select your country"
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
                 />
-                <datalist id="countries-list">
-                  {filteredCountries.map((c) => (
-                    <option key={c.code} value={c.name} />
-                  ))}
-                </datalist>
+                {showCountryMenu && (
+                  <div className="absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                    {filteredCountries.length === 0 && (
+                      <div className="px-3 py-2 text-sm text-gray-500">No matches</div>
+                    )}
+                    {filteredCountries.map((c) => (
+                      <button
+                        type="button"
+                        key={c.code}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50"
+                        onMouseDown={() => {
+                          setForm((f) => ({ ...f, originRegion: c.name }));
+                          setCountrySearch(c.name);
+                          setShowCountryMenu(false);
+                          if (c.currencies.length > 0) {
+                            setForm((f) => ({ ...f, currency: c.currencies[0].code }));
+                            setCurrencySearch(c.currencies[0].code);
+                          }
+                        }}
+                      >
+                        {c.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="text-xs text-gray-400 mt-1">Start typing to search.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Area / Locale</label>
-              <div className="relative">
+              <div className="relative" ref={localeRef}>
                 <input
                   name="areaRegion"
-                  list="locales-list"
                   value={form.areaRegion}
-                  onChange={(e) => setForm((f) => ({ ...f, areaRegion: e.target.value }))}
-                  onInput={(e) => setLocaleSearch((e.target as HTMLInputElement).value)}
+                  onChange={(e) => {
+                    setForm((f) => ({ ...f, areaRegion: e.target.value }));
+                    setLocaleSearch(e.target.value);
+                    setShowLocaleMenu(true);
+                  }}
+                  onFocus={() => { if (!localeLoading) setShowLocaleMenu(true); }}
+                  onBlur={() => setTimeout(() => setShowLocaleMenu(false), 150)}
                   placeholder="Type to search city/locale"
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
                 />
-                <datalist id="locales-list">
-                  {filteredLocales.map((loc) => (
-                    <option key={loc} value={loc} />
-                  ))}
-                </datalist>
+                {showLocaleMenu && (
+                  <div className={`absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}`}>
+                    {localeLoading && (
+                      <div className="px-3 py-2 text-sm text-gray-500">Loading locales…</div>
+                    )}
+                    {!localeLoading && filteredLocales.length === 0 && (
+                      <div className="px-3 py-2 text-sm text-gray-500">No matches</div>
+                    )}
+                    {!localeLoading && filteredLocales.map((loc) => (
+                      <button
+                        type="button"
+                        key={loc}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50"
+                        onMouseDown={() => {
+                          setForm((f) => ({ ...f, areaRegion: loc }));
+                          setLocaleSearch(loc);
+                          setShowLocaleMenu(false);
+                        }}
+                      >
+                        {loc}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="text-xs text-gray-400 mt-1">Based on selected country.</p>
             </div>
@@ -296,21 +348,42 @@ const CompleteProfile: React.FC = () => {
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Preferred Currency</label>
-              <div className="relative">
+              <div className="relative" ref={currencyRef}>
                 <input
                   name="currency"
-                  list="currencies-list"
                   value={form.currency}
-                  onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))}
-                  onInput={(e) => setCurrencySearch((e.target as HTMLInputElement).value)}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase();
+                    setForm((f) => ({ ...f, currency: val }));
+                    setCurrencySearch(val);
+                    setShowCurrencyMenu(true);
+                  }}
+                  onFocus={() => setShowCurrencyMenu(true)}
+                  onBlur={() => setTimeout(() => setShowCurrencyMenu(false), 150)}
                   placeholder="Type to search e.g., USD"
                   className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
                 />
-                <datalist id="currencies-list">
-                  {filteredCurrencies.map((cur) => (
-                    <option key={cur.code} value={cur.code}>{cur.name}</option>
-                  ))}
-                </datalist>
+                {showCurrencyMenu && (
+                  <div className="absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg">
+                    {filteredCurrencies.length === 0 && (
+                      <div className="px-3 py-2 text-sm text-gray-500">No matches</div>
+                    )}
+                    {filteredCurrencies.map((cur) => (
+                      <button
+                        type="button"
+                        key={cur.code}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-emerald-50"
+                        onMouseDown={() => {
+                          setForm((f) => ({ ...f, currency: cur.code }));
+                          setCurrencySearch(cur.code);
+                          setShowCurrencyMenu(false);
+                        }}
+                      >
+                        {cur.code} — {cur.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="text-xs text-gray-400 mt-1">Auto-selected from country. You can override.</p>
             </div>
