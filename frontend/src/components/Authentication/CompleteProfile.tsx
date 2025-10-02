@@ -108,6 +108,14 @@ const CompleteProfile: React.FC = () => {
     if (!exactMatch) { return; }
 
     const controller = new AbortController();
+    const schedule = (cb: () => void) => {
+      if (typeof (window as any).requestIdleCallback === 'function') {
+        (window as any).requestIdleCallback(cb);
+      } else {
+        setTimeout(cb, 0);
+      }
+    };
+
     const loadLocales = async () => {
       try {
         setLocaleLoading(true);
@@ -118,13 +126,26 @@ const CompleteProfile: React.FC = () => {
           signal: controller.signal
         });
         const data = await res.json();
-        const cities: string[] = Array.isArray(data?.data) ? data.data : [];
-        cities.sort((a, b) => a.localeCompare(b));
-        setLocales(cities);
+        const citiesRaw: string[] = Array.isArray(data?.data) ? data.data : [];
+        const initial = citiesRaw.slice(0, 100);
+        setLocales(initial);
+        let idx = 100;
+        const appendChunk = () => {
+          if (idx >= citiesRaw.length) {
+            setLocaleLoading(false);
+            return;
+          }
+          const next = citiesRaw.slice(idx, idx + 500);
+          idx += 500;
+          setLocales(prev => prev.concat(next));
+          if (idx < citiesRaw.length) schedule(appendChunk);
+          else setLocaleLoading(false);
+        };
+        if (citiesRaw.length > 100) schedule(appendChunk);
+        else setLocaleLoading(false);
       } catch (err) {
         console.error('Failed to load locales for country', country, err);
         setLocales([]);
-      } finally {
         setLocaleLoading(false);
       }
     };
@@ -185,7 +206,7 @@ const CompleteProfile: React.FC = () => {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-8" autoComplete="off">
           {/* Body Metrics */}
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -261,6 +282,10 @@ const CompleteProfile: React.FC = () => {
                 <input
                   name="originRegion"
                   value={form.originRegion}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
                   onChange={(e) => {
                     const val = e.target.value;
                     setForm((f) => ({ ...f, originRegion: val }));
@@ -306,6 +331,10 @@ const CompleteProfile: React.FC = () => {
                 <input
                   name="areaRegion"
                   value={form.areaRegion}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
                   onChange={(e) => {
                     setForm((f) => ({ ...f, areaRegion: e.target.value }));
                     setLocaleSearch(e.target.value);
@@ -314,8 +343,11 @@ const CompleteProfile: React.FC = () => {
                   onFocus={() => { if (!localeLoading) setShowLocaleMenu(true); }}
                   onBlur={() => setTimeout(() => setShowLocaleMenu(false), 150)}
                   placeholder="Type to search city/locale"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors pr-10"
                 />
+                {localeLoading && (
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">Loading…</div>
+                )}
                 {showLocaleMenu && (
                   <div className={`absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}`}>
                     {localeLoading && (
@@ -352,6 +384,10 @@ const CompleteProfile: React.FC = () => {
                 <input
                   name="currency"
                   value={form.currency}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
                   onChange={(e) => {
                     const val = e.target.value.toUpperCase();
                     setForm((f) => ({ ...f, currency: val }));
@@ -385,7 +421,6 @@ const CompleteProfile: React.FC = () => {
                   </div>
                 )}
               </div>
-              <p className="text-xs text-gray-400 mt-1">Auto-selected from country. You can override.</p>
             </div>
           </section>
 
