@@ -10,7 +10,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION;
 
 function formatUser(user) {
-  return { id: user.id, name: user.name, email: user.email, createdAt: user.created_at || user.createdAt };
+  return { id: user.id, name: user.name, email: user.email, createdAt: user.created_at || user.createdAt, currency: user.currency };
 }
 
 export async function register({ name, email, password }) {
@@ -96,6 +96,7 @@ export async function getProfile(userId) {
     health_conditions: user.healthConditions,
     profile_completed: user.profileCompleted,
     sustainability_goal: user.sustainabilityGoal,
+    currency: user.currency || 'USD',
   };
 }
 
@@ -127,6 +128,7 @@ export async function updateProfile(userId, payload) {
   if (areaRegion !== undefined) updates.areaRegion = areaRegion;
   if (dailyCalorieTarget !== undefined) updates.dailyCalorieTarget = dailyCalorieTarget;
   if (profileCompleted !== undefined) updates.profileCompleted = profileCompleted;
+  if (payload.currency !== undefined) updates.currency = payload.currency;
 
   // If caller provided at least one profile field but didn't explicitly set profileCompleted,
   // mark profile as completed.

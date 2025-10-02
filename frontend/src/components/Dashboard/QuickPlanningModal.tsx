@@ -392,7 +392,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   <span className="font-medium text-gray-900">Daily Budget</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold text-gray-900">${budget.toFixed(2)}</div>
+                  <div className="text-lg font-bold text-gray-900">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}</div>
                   {totalEstimatedCost > 0 && (
                     <div className={`text-sm ${budgetWarning ? 'text-red-600' : 'text-green-600'}`}>
                       Est. ${totalEstimatedCost.toFixed(2)} {budgetWarning && '(Over budget!)'}
@@ -429,7 +429,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                     className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${loadingAI ? 'bg-green-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white'}`}
                   >
                     <Sparkles className="h-4 w-4" />
-                    <span>Get AI Recommendations for ${budget}</span>
+                    <span>Get AI Recommendations for {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}</span>
                   </button>
                 </div>
               )}
@@ -645,7 +645,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     <div className="flex items-center space-x-4">
                                       <div className="flex items-center space-x-1 text-green-600">
                                         <DollarSign className="h-4 w-4" />
-                                        <span className="font-medium">${suggestion.estimated_cost.toFixed(2)}</span>
+                                        <span className="font-medium">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(suggestion.estimated_cost)}</span>
                                       </div>
                                       <CalorieImpactIndicator
                                         recipe={{

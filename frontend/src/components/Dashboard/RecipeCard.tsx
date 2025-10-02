@@ -100,14 +100,14 @@ const RecipeCard: React.FC<RecipeCardProps> = ({
                 {Number.isFinite(cost) && (
                   <div className="flex items-center space-x-1 py-1">
                     <Wallet className="h-4 w-4 text-green-600" />
-                    <span className="font-medium text-green-700">${cost.toFixed(2)}</span>
+                    <span className="font-medium text-green-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(cost)}</span>
                   </div>
                 )}
                 
                 {budget !== null && budget !== undefined && (
                   <div className="flex items-center space-x-1 bg-blue-50 px-2 py-1 rounded-md border border-blue-200">
                     <DollarSign className="h-4 w-4 text-blue-600" />
-                    <span className="font-medium text-blue-700">Daily Budget: ${Number(budget).toFixed(2)}</span>
+                    <span className="font-medium text-blue-700">Daily Budget: {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(budget))}</span>
                   </div>
                 )}
               </div>

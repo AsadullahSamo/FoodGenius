@@ -334,13 +334,13 @@ const DashboardSections: React.FC = () => {
                   {(todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) && (
                     <div className="flex items-center space-x-1 text-blue-600">
                       <span className="font-medium">Budget:</span>
-                      <span className="text-blue-700">${Number(todaysMealPlan.budgetAllocated).toFixed(2)}</span>
+                      <span className="text-blue-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.budgetAllocated))}</span>
                     </div>
                   )}
                   {(todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
                     <div className="flex items-center space-x-1 text-green-600">
                       <span className="font-medium">Spent:</span>
-                      <span className="text-green-700">${Number(todaysMealPlan.estimatedCost).toFixed(2)}</span>
+                      <span className="text-green-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.estimatedCost))}</span>
                     </div>
                   )}
                 </div>

@@ -188,6 +188,7 @@ const useAuthStore = create<AuthStore>((set) => ({
         health_conditions: userData.health_conditions,
         sustainability_goal: userData.sustainability_goal,
         profile_completed: userData.profile_completed,
+        currency: userData.currency || 'USD',
       };
       
       set({

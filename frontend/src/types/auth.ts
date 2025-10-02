@@ -14,6 +14,7 @@ export interface User {
   health_conditions?: string[];
   profile_completed?: boolean;
   sustainability_goal?: number;
+  currency?: string;
 }
 
 export interface LoginData {

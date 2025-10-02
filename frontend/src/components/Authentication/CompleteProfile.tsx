@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, X } from 'lucide-react';
 import api from '../../services/api';
@@ -27,7 +27,33 @@ const CompleteProfile: React.FC = () => {
     dietaryPreferences: '',
     healthConditions: '',
     sustainabilityGoal: '',
+    currency: 'USD',
   });
+
+  const [countries, setCountries] = useState<{ name: string; code: string; currencies: { code: string; name: string }[] }[]>([]);
+  const [currencies, setCurrencies] = useState<{ code: string; name: string }[]>([]);
+  const [countrySearch, setCountrySearch] = useState('');
+  const [currencySearch, setCurrencySearch] = useState('');
+  const [locales, setLocales] = useState<string[]>([]);
+  const [localeSearch, setLocaleSearch] = useState('');
+
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return countries;
+    return countries.filter(c => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q));
+  }, [countries, countrySearch]);
+
+  const filteredCurrencies = useMemo(() => {
+    const q = currencySearch.trim().toLowerCase();
+    if (!q) return currencies;
+    return currencies.filter(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q));
+  }, [currencies, currencySearch]);
+
+  const filteredLocales = useMemo(() => {
+    const q = localeSearch.trim().toLowerCase();
+    if (!q) return locales;
+    return locales.filter(name => name.toLowerCase().includes(q));
+  }, [locales, localeSearch]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -38,6 +64,62 @@ const CompleteProfile: React.FC = () => {
   const toJsonArray = (s: string) => {
     return s.split(',').map((x) => x.trim()).filter(Boolean);
   };
+
+  useEffect(() => {
+    const loadCountries = async () => {
+      try {
+        const res = await fetch('https://restcountries.com/v3.1/all?fields=name,currencies,cca2');
+        const data = await res.json();
+        const mapped = data.map((c: any) => ({
+          name: c?.name?.common as string,
+          code: c?.cca2 as string,
+          currencies: Object.entries(c?.currencies || {}).map(([code, cur]: any) => ({ code, name: cur?.name }))
+        })) as { name: string; code: string; currencies: { code: string; name: string }[] }[];
+        mapped.sort((a, b) => a.name.localeCompare(b.name));
+        setCountries(mapped);
+        const uniqueCurrencies = new Map<string, string>();
+        mapped.forEach(c => c.currencies.forEach(cur => { if (!uniqueCurrencies.has(cur.code)) uniqueCurrencies.set(cur.code, cur.name); }));
+        const allCurrencies = Array.from(uniqueCurrencies.entries()).map(([code, name]) => ({ code, name })).sort((a, b) => a.code.localeCompare(b.code));
+        setCurrencies(allCurrencies);
+      } catch (err) {
+        console.error('Failed to load countries/currencies', err);
+      }
+    };
+    loadCountries();
+  }, []);
+
+  // Load locales (cities) when country changes
+  useEffect(() => {
+    const country = form.originRegion?.trim();
+    setLocales([]);
+    setLocaleSearch('');
+    if (!country) { return; }
+
+    // Only fetch if the country matches one from our countries list (avoid accidental mismatches)
+    const exactMatch = countries.find(c => c.name.toLowerCase() === country.toLowerCase());
+    if (!exactMatch) { return; }
+
+    const controller = new AbortController();
+    const loadLocales = async () => {
+      try {
+        const res = await fetch('https://countriesnow.space/api/v0.1/countries/cities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ country: exactMatch.name }),
+          signal: controller.signal
+        });
+        const data = await res.json();
+        const cities: string[] = Array.isArray(data?.data) ? data.data : [];
+        cities.sort((a, b) => a.localeCompare(b));
+        setLocales(cities);
+      } catch (err) {
+        console.error('Failed to load locales for country', country, err);
+        setLocales([]);
+      }
+    };
+    loadLocales();
+    return () => controller.abort();
+  }, [form.originRegion, countries]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,6 +137,7 @@ const CompleteProfile: React.FC = () => {
     if (form.dietaryPreferences) payload.dietaryPreferences = toJsonArray(form.dietaryPreferences);
     if (form.healthConditions) payload.healthConditions = toJsonArray(form.healthConditions);
     if (form.sustainabilityGoal) payload.sustainabilityGoal = parseInt(form.sustainabilityGoal, 10);
+    if (form.currency) payload.currency = form.currency;
 
     try {
       await api.patch('/auth/profile', payload);
@@ -159,27 +242,77 @@ const CompleteProfile: React.FC = () => {
             </div>
           </section>
 
-          {/* Region */}
+          {/* Region & Currency */}
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Origin Region</label>
-              <input
-                name="originRegion"
-                value={form.originRegion}
-                onChange={handleChange}
-                placeholder="United Kingdom"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Country</label>
+              <div className="relative">
+                <input
+                  name="originRegion"
+                  list="countries-list"
+                  value={form.originRegion}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setForm((f) => ({ ...f, originRegion: val }));
+                    const match = countries.find(c => c.name.toLowerCase() === val.toLowerCase());
+                    if (match && match.currencies.length > 0) {
+                      setForm((f) => ({ ...f, currency: match.currencies[0].code }));
+                    }
+                  }}
+                  onInput={(e) => setCountrySearch((e.target as HTMLInputElement).value)}
+                  placeholder="Select your country"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
+                />
+                <datalist id="countries-list">
+                  {filteredCountries.map((c) => (
+                    <option key={c.code} value={c.name} />
+                  ))}
+                </datalist>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Start typing to search.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">Area / Locale</label>
-              <input
-                name="areaRegion"
-                value={form.areaRegion}
-                onChange={handleChange}
-                placeholder="e.g., London"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
-              />
+              <div className="relative">
+                <input
+                  name="areaRegion"
+                  list="locales-list"
+                  value={form.areaRegion}
+                  onChange={(e) => setForm((f) => ({ ...f, areaRegion: e.target.value }))}
+                  onInput={(e) => setLocaleSearch((e.target as HTMLInputElement).value)}
+                  placeholder="Type to search city/locale"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
+                />
+                <datalist id="locales-list">
+                  {filteredLocales.map((loc) => (
+                    <option key={loc} value={loc} />
+                  ))}
+                </datalist>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Based on selected country.</p>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">Preferred Currency</label>
+              <div className="relative">
+                <input
+                  name="currency"
+                  list="currencies-list"
+                  value={form.currency}
+                  onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))}
+                  onInput={(e) => setCurrencySearch((e.target as HTMLInputElement).value)}
+                  placeholder="Type to search e.g., USD"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
+                />
+                <datalist id="currencies-list">
+                  {filteredCurrencies.map((cur) => (
+                    <option key={cur.code} value={cur.code}>{cur.name}</option>
+                  ))}
+                </datalist>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">Auto-selected from country. You can override.</p>
             </div>
           </section>
 

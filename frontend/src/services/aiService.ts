@@ -126,7 +126,7 @@ class AIService {
     const prompt = `
       Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
       - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
-      - Budget: $${budget}
+      - Budget: ${new Intl.NumberFormat('en-US', { style: 'currency', currency: userProfile.currency || 'USD' }).format(Number(budget) || 0)} (${userProfile.currency || 'USD'})
       - Weight: ${userProfile.weight ?? 'not specified'}kg
       - Height: ${userProfile.height ?? 'not specified'}cm
       - Age: ${userProfile.age ?? 'not specified'}
@@ -139,7 +139,7 @@ class AIService {
       Please provide culturally authentic recipes that fit within the budget and consider the user's health profile.
       Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
 
-      Return ONLY a valid JSON array with the following structure for each meal:
+      Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${userProfile.currency || 'USD'}):
       [
         {
           "name": "Recipe Name",
