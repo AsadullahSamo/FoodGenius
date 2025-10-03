@@ -10,7 +10,14 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION;
 
 function formatUser(user) {
-  return { id: user.id, name: user.name, email: user.email, createdAt: user.created_at || user.createdAt };
+  // Include profile_completed so clients can route correctly after login/register
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: user.created_at || user.createdAt,
+    profile_completed: user.profileCompleted,
+  };
 }
 
 export async function register({ name, email, password }) {

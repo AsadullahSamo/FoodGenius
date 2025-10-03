@@ -48,7 +48,7 @@ export async function getMe(req, res, next) {
     return res.json({
       success: true,
       data: {
-        user: { id: profile.id, name: profile.name, email: profile.email }
+        user: { id: profile.id, name: profile.name, email: profile.email, profile_completed: profile.profile_completed }
       }
     });
   } catch (err) {

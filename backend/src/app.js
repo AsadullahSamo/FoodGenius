@@ -29,10 +29,18 @@ app.use(express.json({ limit: '10kb' }));
 const corsOrigin = process.env.CORS_ORIGIN || '*';
 app.use(cors({ origin: corsOrigin }));
 
+const parsedWindowMs = Number(process.env.RATE_LIMIT_WINDOW_MS);
+const parsedMax = Number(process.env.RATE_LIMIT_MAX);
+const MAX_SAFE_WINDOW_MS = 2 ** 31 - 1; // Node timers clamp to signed 32-bit integers
+const DEFAULT_WINDOW_MS = 15 * 60 * 1000;
+const DEFAULT_MAX = 100;
+
 const limiter = rateLimit({
   // make rate limit parameters configurable so tests can override via env
-  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS),
-  max: Number(process.env.RATE_LIMIT_MAX),
+  windowMs: Number.isFinite(parsedWindowMs) && parsedWindowMs > 0
+    ? Math.min(parsedWindowMs, MAX_SAFE_WINDOW_MS)
+    : DEFAULT_WINDOW_MS,
+  max: Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : DEFAULT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
 });
