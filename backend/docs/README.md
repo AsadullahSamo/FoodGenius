@@ -52,7 +52,7 @@ Centralized `errorHandler` middleware:
 - Validation errors attach `errors` object for field-level feedback.
 
 Rate limiting:
-- Global limiter configured in `app.js` using `express-rate-limit`. 429 responses indicate rate caps reached.
+- Global limiter configured in `app.js` using `express-rate-limit`. Defaults to a 15-minute window with a maximum of 100 requests per client (clamped to Node's 32-bit timer range). 429 responses indicate rate caps reached.
 - Per-route overrides can be added where needed (e.g., AI endpoints) by mounting route-specific limiters before handlers.
 
 ### Common Status Codes

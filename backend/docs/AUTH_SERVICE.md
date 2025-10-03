@@ -37,7 +37,13 @@ Registers a new user.
   "success": true,
   "message": "User registered successfully",
   "data": {
-    "user": { "id": "uuid", "name": "Alice", "email": "alice@example.com", "createdAt": "2025-09-18T12:00:00.000Z" },
+    "user": {
+      "id": "uuid",
+      "name": "Alice",
+      "email": "alice@example.com",
+      "createdAt": "2025-09-18T12:00:00.000Z",
+      "profile_completed": false
+    },
     "token": "<jwt>"
   }
 }
@@ -62,7 +68,13 @@ Authenticates an existing user and returns a JWT.
   "success": true,
   "message": "Login successful",
   "data": {
-    "user": { "id": "uuid", "name": "Alice", "email": "alice@example.com", "createdAt": "2025-09-18T12:00:00.000Z" },
+    "user": {
+      "id": "uuid",
+      "name": "Alice",
+      "email": "alice@example.com",
+      "createdAt": "2025-09-18T12:00:00.000Z",
+      "profile_completed": true
+    },
     "token": "<jwt>"
   }
 }
@@ -99,7 +111,8 @@ Updates user profile preference fields. Partial updates allowed.
     "dietaryPreferences": {"diets":["vegan"]},
   /* culturalPreferences removed from schema; use origin_region and area_region */
     "healthConditions": {"conditions":["diabetes"]},
-    "sustainabilityGoal": 2
+    "sustainabilityGoal": 2,
+    "profileCompleted": true
   }
 }
 ```
@@ -114,6 +127,11 @@ Updates user profile preference fields. Partial updates allowed.
 | register | Create user and return JWT | { name, email, password } |
 | login | Verify credentials and return JWT | { email, password } |
 | updateProfile | Update preference JSON fields | userId, partial profile object |
+| getProfile | Fetch current user profile | userId |
+
+### Notes
+- `profile_completed` is returned on auth responses to allow the frontend to decide whether onboarding/profile completion is required.
+- Updating any profile field implicitly sets `profileCompleted` to true unless explicitly overridden in the payload.
 
 ## Controller Mapping
 - Controller File: `src/controllers/authController.js`
