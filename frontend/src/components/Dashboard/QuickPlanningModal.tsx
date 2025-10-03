@@ -9,6 +9,8 @@ import NutritionAnalysisCard from './NutritionAnalysisCard';
 import CalorieImpactIndicator from './CalorieImpactIndicator';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
 import type { AIMealSuggestion } from '../../types/ai';
+import { getRecipeStats } from '../../services/communityApiService';
+import type { RecipeStats } from '../../types/community';
 
 interface QuickPlanningModalProps {
   isOpen: boolean;
@@ -55,6 +57,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [culturalFilter, setCulturalFilter] = useState<CulturalRecipeFilter | null>(null);
   const [activeTab, setActiveTab] = useState<'existing' | 'ai'>('ai');
   const [expandedInstructions, setExpandedInstructions] = useState<Set<string>>(new Set());
+  const [socialProof, setSocialProof] = useState<Record<string, RecipeStats>>({});
   const aiRequestRef = useRef<boolean>(false);
   const aiSuccessRef = useRef<boolean>(false);
   const lastBudgetRef = useRef<number>(50);
@@ -62,6 +65,37 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [budgetConfirmed, setBudgetConfirmed] = useState<boolean>(false);
   const RECIPES_PER_PAGE = 10;
+
+  const selectedSummaries = useMemo(() => {
+    return MEAL_TYPES.map((mealType) => {
+      const id = selectedMeals[mealType];
+      if (!id) return null;
+      const suggestion = suggestions.find(s => s.recipe.id === id);
+      if (suggestion) {
+        return {
+          mealType,
+          label: suggestion.recipe.title,
+          recipeId: suggestion.recipe.id,
+          isAi: false,
+        } as const;
+      }
+      const ai = aiSuggestions.find(s => s.id === id);
+      if (ai) {
+        return {
+          mealType,
+          label: ai.suggestion.name,
+          recipeId: null,
+          isAi: true,
+        } as const;
+      }
+      return {
+        mealType,
+        label: id,
+        recipeId: null,
+        isAi: false,
+      } as const;
+    }).filter(Boolean) as Array<{ mealType: typeof MEAL_TYPES[number]; label: string; recipeId: string | null; isAi: boolean }>;
+  }, [selectedMeals, suggestions, aiSuggestions]);
 
   const loadSuggestions = useCallback(async () => {
     setLoadingSuggestions(true);
@@ -212,6 +246,29 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       analyzeNutritionBalance(selectedRecipes, user);
     }
   }, [selectedMeals, suggestions, aiSuggestions, budget, user, analyzeNutritionBalance]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const ids = selectedSummaries
+      .map(entry => entry.recipeId)
+      .filter((id): id is string => Boolean(id));
+    const missing = ids.filter(id => !socialProof[id]);
+    if (!missing.length) return;
+    (async () => {
+      try {
+        const entries = await Promise.all(missing.map(async (id) => ({ id, stats: await getRecipeStats(id) })));
+        setSocialProof(prev => {
+          const next = { ...prev };
+          for (const { id, stats } of entries) {
+            next[id] = stats;
+          }
+          return next;
+        });
+      } catch (error) {
+        console.error('Failed to load community social proof', error);
+      }
+    })();
+  }, [isOpen, selectedSummaries, socialProof]);
 
   useEffect(() => {
     if (isOpen) {
@@ -368,7 +425,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   return (
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
-        <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={handleClose} />        
+        {/* <div className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75" onClick={handleClose} />         */}
         <div className="inline-block w-full max-w-6xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg max-h-[90vh] flex flex-col">
           <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
             <div className="flex items-center space-x-3">
@@ -945,6 +1002,66 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   </div>
                 )}
               </>
+            )}
+
+            {selectedSummaries.length > 0 && (
+              <section className="mt-8 rounded-3xl border border-emerald-100 bg-emerald-50/60 p-6 space-y-4" aria-label="Community insights">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-emerald-700 font-semibold">
+                    <TrendingUp className="h-5 w-5" />
+                    <span>Community insights</span>
+                  </div>
+                  <span className="text-xs text-emerald-700/80">Powered by recent reviews</span>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {selectedSummaries.map((summary) => {
+                    const stats = summary.recipeId ? socialProof[summary.recipeId] : undefined;
+                    return (
+                      <article key={summary.mealType} className="rounded-2xl bg-white/70 p-4 shadow-sm border border-white/60">
+                        <header className="flex items-center justify-between mb-3">
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-emerald-500">{summary.mealType}</p>
+                            <p className="text-sm font-semibold text-gray-900">{summary.label}</p>
+                          </div>
+                          {summary.recipeId ? (
+                            <Link to={`/recipes/${summary.recipeId}`} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                              Rate &amp; Review
+                            </Link>
+                          ) : (
+                            <span className="text-[11px] text-gray-500 text-right">Rate &amp; Review once this AI recipe is saved</span>
+                          )}
+                        </header>
+                        {summary.recipeId ? (
+                          stats ? (
+                            <dl className="space-y-2 text-sm text-gray-600">
+                              <div className="flex items-center justify-between">
+                                <dt className="font-medium text-gray-700">Avg rating</dt>
+                                <dd className="font-semibold text-emerald-600">{stats.averageRating.toFixed(1)}</dd>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <dt>Reviews</dt>
+                                <dd>{stats.reviewCount}</dd>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <dt>Helpful votes</dt>
+                                <dd>{stats.helpfulVotes}</dd>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <dt>Shares</dt>
+                                <dd>{stats.shareCount}</dd>
+                              </div>
+                            </dl>
+                          ) : (
+                            <p className="text-xs text-gray-500">Loading community stats…</p>
+                          )
+                        ) : (
+                          <p className="text-xs text-gray-500">Save this plan to unlock community stats for AI recipes.</p>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             )}
           </div>
 

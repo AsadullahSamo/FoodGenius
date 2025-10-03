@@ -109,7 +109,6 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 - **Backend Hosting**: AWS EC2 with PM2 process manager or Render 
 - **Frontend Hosting**: Vercel (preferred) or Netlify  
 - **Database**: Neon PostgreSQL (external service, not AWS RDS)  
-- **Future AWS Services**: S3 (if user image uploads added), CloudWatch (monitoring)
 
 ---
 
@@ -233,9 +232,15 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 10.1 Data Protection
 
-- JWT-based secure authentication  
-- S3 bucket encryption for social sharing images using pre-signed URLs  
+- JWT-based secure authentication 
 - Proper CORS configuration and API rate limiting
+
+### 10.3 Feature Flags & Environment
+
+- `ENFORCE_AI_RECIPES`: when `true`, restricts reviews/shares to AI-linked recipes (best-effort; provenance tightening planned)
+- `ENABLE_MOD_ROLES`: when `true`, moderation endpoints require admin role or id in `ADMIN_USER_IDS`
+- `ADMIN_USER_IDS`: comma-separated list of user ids allowed to moderate content
+*** End Patch
 
 ### 10.2 Social Media Privacy
 
