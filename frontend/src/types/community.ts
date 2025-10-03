@@ -8,5 +8,5 @@ export interface CommunityActivity {
   createdAt?: string;
 }
 
-export interface LeaderboardEntry { userId: string; score: number }
+export interface LeaderboardEntry { userId: string; score: number; displayName?: string; avatarUrl?: string }
 export interface RecipeStats { reviewCount: number; averageRating: number; helpfulVotes: number; shareCount: number }
