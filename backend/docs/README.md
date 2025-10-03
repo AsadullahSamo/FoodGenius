@@ -16,7 +16,8 @@ This folder contains low-level, implementation-oriented documentation for each b
 | Nutrition AI (experimental) | `NUTRITION_AI.md` | Mocked nutrition parsing endpoints |
 | Social Shares | `SOCIAL_SHARES_SERVICE.md` | Share records & integration hooks |
 | Reviews | `REVIEWS_SERVICE.md` | Recipe reviews: create, list, delete |
-| Storage | `STORAGE_SERVICE.md` | File upload presign & delete (S3) - currently placeholder |
+| Community | `COMMUNITY_SERVICE.md` | Feed, follow, trending, leaderboard, recipe stats |
+| Content Moderation | `CONTENT_MODERATION_SERVICE.md` | Review policy checks, single/bulk moderation |
 | Sustainability Utilities | `SUSTAINABILITY_SERVICE.md` | Internal scoring helpers |
 
 ## Architecture Overview
@@ -49,6 +50,10 @@ Centralized `errorHandler` middleware:
 - Development mode (`NODE_ENV=development`) logs stack traces.
 - Handles Postgres unique constraint collisions (e.g., duplicate email) returning 409 with a user-friendly message.
 - Validation errors attach `errors` object for field-level feedback.
+
+Rate limiting:
+- Global limiter configured in `app.js` using `express-rate-limit`. 429 responses indicate rate caps reached.
+- Per-route overrides can be added where needed (e.g., AI endpoints) by mounting route-specific limiters before handlers.
 
 ### Common Status Codes
 | Code | Meaning | Example Trigger |
@@ -114,6 +119,7 @@ Clients may supply `?limit=<n>&offset=<n>`. Services default to protective limit
 - Introduce role-based authorization for admin-only impact edits (currently any authenticated user can edit impacts).
 - Add rate limiting middleware for auth + high-traffic endpoints.
 - Implement soft-delete/audit trails for compliance.
+- Add moderation audit logs to track who performed content actions and why.
 - Provide GraphQL aggregation layer for complex meal/recipe queries.
 - Extend sustainability model with water usage & land impact dimensions.
 
@@ -128,4 +134,4 @@ Clients may supply `?limit=<n>&offset=<n>`. Services default to protective limit
 This documentation should be maintained alongside code changes. When updating service logic (validation, new fields, response shapes), update its corresponding markdown file and this index if necessary.
 
 ---
-_Last updated: 2025-09-18_
+_Last updated: 2025-10-03_
