@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import db from '../db/db.js';
-import { communityActivity, userFollowing } from '../db/schema.js';
+import { communityActivity, userFollowing, users } from '../db/schema.js';
 import { and, desc, eq, inArray, gt } from 'drizzle-orm';
 import { recipeReviews, socialShares } from '../db/schema.js';
 import { getTrendingCache, setTrendingCache, getLeaderboardCache, setLeaderboardCache } from './communityCache.js';
@@ -156,7 +156,19 @@ export async function getLeaderboard({ limit = 10 } = {}) {
   }
   const arr = Array.from(totals.entries()).map(([userId, score]) => ({ userId, score: Math.round(score * 100) / 100 }));
   arr.sort((a, b) => b.score - a.score);
-  const result = arr.slice(0, limit);
+  // Enrich with user display names
+  const top = arr.slice(0, limit);
+  const ids = top.map(e => e.userId);
+  let nameRows = [];
+  if (ids.length) {
+    try {
+      nameRows = await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids));
+    } catch {
+      nameRows = [];
+    }
+  }
+  const nameMap = new Map((nameRows || []).map(r => [r.id, r.name]));
+  const result = top.map(e => ({ ...e, displayName: nameMap.get(e.userId) || undefined }));
   setLeaderboardCache({ data: result, expiresAt: now + CACHE_TTL_MS });
   return result;
 }
