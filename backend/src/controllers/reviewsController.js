@@ -7,8 +7,8 @@ export async function create(req, res, next) {
     const { rating, review, comment } = req.body || {};
     // accept either `review` (legacy) or `comment`
     const text = typeof comment === 'string' ? comment : review;
-    const row = await svc.createReview(recipeId, { userId, rating: Number(rating), comment: text });
-    return res.status(201).json({ success: true, data: row });
+  const { row, awardedAchievement } = await svc.createReview(recipeId, { userId, rating: Number(rating), comment: text });
+  return res.status(201).json({ success: true, data: row, awardedAchievement });
   } catch (err) {
     next(err);
   }

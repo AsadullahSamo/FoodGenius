@@ -34,10 +34,11 @@ export async function createReview(recipeId, { userId, rating, comment }) {
     resourceType: 'recipe',
     metadata: { reviewId: id, rating }
   });
-  try { await checkAndAwardOnReview(userId); } catch {}
+  let awardedAchievement = null;
+  try { awardedAchievement = await checkAndAwardOnReview(userId); } catch {}
   // Invalidate caches as new activity impacts rankings
   try { invalidateCommunityCaches(); } catch {}
-  return row || { id, recipeId, userId, rating, comment };
+  return { row: (row || { id, recipeId, userId, rating, comment }), awardedAchievement };
 }
 
 export async function listReviews(recipeId, { limit = 50, offset = 0 } = {}) {
