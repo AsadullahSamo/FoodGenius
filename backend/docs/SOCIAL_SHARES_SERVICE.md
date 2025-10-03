@@ -16,6 +16,8 @@ Records user social sharing activity for recipes or meal plans. Enables tracking
 | caption | text | User caption |
 | platformsShared | json | Array of platform identifiers |
 | engagementStats | json | Future stats (likes, etc.) |
+| communityVisibility | boolean | Defaults true, whether to appear in community |
+| achievementId | text | Optional related achievement id |
 | createdAt | timestamp | Auto-set |
 
 ## Endpoints
@@ -58,7 +60,7 @@ List user share records.
 ## Service Functions
 | Function | Purpose | Input |
 |----------|---------|-------|
-| createShare | Insert share record | { userId, recipeId, mealPlanId, contentType, caption, platformsShared } |
+| createShare | Insert share record | { userId, recipeId, mealPlanId, contentType, caption, platformsShared, communityVisibility, achievementId } |
 | listShares | List shares for user | { userId, limit, offset } |
 
 ## Controller Mapping
@@ -69,3 +71,7 @@ List user share records.
 - Routes: `src/routes/socialShares.js`
 	- `POST /social-shares`
 	- `GET /social-shares`
+
+## Notes
+- Creates a `community_activity` row on successful share (for feed/trending).
+- Triggers achievement engine to check milestones (e.g., first share, 5/10/25 shares).
