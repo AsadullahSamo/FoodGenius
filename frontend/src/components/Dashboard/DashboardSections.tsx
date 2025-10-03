@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import useAuthStore from '../../stores/authStore';
@@ -126,6 +126,7 @@ const DashboardSections: React.FC = () => {
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
   const loadingTodaysMealPlan = useDashboardStore(state => state.loadingTodaysMealPlan);
+  const loadTodaysMealPlan = useDashboardStore(state => state.loadTodaysMealPlan);
   const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
   const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
@@ -134,11 +135,51 @@ const DashboardSections: React.FC = () => {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
 
+  // Load today's meal plan on mount
   useEffect(() => {
-    if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
-      loadSustainabilityTrend();
-    }
-  }, [sustainabilityTrend.length, loadingSustainabilityTrend, loadSustainabilityTrend]);
+    let hasAttemptedLoad = false;
+    
+    const loadData = async () => {
+      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
+        hasAttemptedLoad = true;
+        try {
+          await loadTodaysMealPlan();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+    };
+    
+    loadData();
+  }, []);
+
+  // Load sustainability trend on mount
+  useEffect(() => {
+    let hasAttemptedLoad = false;
+
+    const loadData = async () => {
+      if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
+        hasAttemptedLoad = true;
+        try {
+          await loadSustainabilityTrend();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
+        hasAttemptedLoad = true;
+        try {
+          await loadTodaysMealPlan();
+        } catch (error) {
+          console.error('Failed to load meal plan:', error);
+        }
+      }
+    };
+
+    loadData();
+
+    
+  }, []);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
@@ -294,13 +335,13 @@ const DashboardSections: React.FC = () => {
                   {(todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) && (
                     <div className="flex items-center space-x-1 text-blue-600">
                       <span className="font-medium">Budget:</span>
-                      <span className="text-blue-700">${Number(todaysMealPlan.budgetAllocated).toFixed(2)}</span>
+                      <span className="text-blue-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.budgetAllocated))}</span>
                     </div>
                   )}
                   {(todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
                     <div className="flex items-center space-x-1 text-green-600">
                       <span className="font-medium">Spent:</span>
-                      <span className="text-green-700">${Number(todaysMealPlan.estimatedCost).toFixed(2)}</span>
+                      <span className="text-green-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.estimatedCost))}</span>
                     </div>
                   )}
                 </div>

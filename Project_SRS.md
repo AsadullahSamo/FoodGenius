@@ -20,9 +20,10 @@ A comprehensive meal planning application that provides intelligent meal suggest
 
 - AI-powered meal suggestions based on dietary preferences, health conditions, budget, and **automatic cultural preferences from user's origin/area**.  
 - Weekly/monthly meal planning with automatic grocery list generation.  
-- Recipe optimization for locally available ingredients specific to user's region (Sindh, KPK, etc.).  
+- Recipe optimization for locally available ingredients specific to user's region.  
 - Nutritional analysis and balance recommendations personalized to user's weight, height, and health goals.  
-- **Cultural Integration**: All meal plans automatically incorporate regional cuisines based on user's area and origin.
+- **Cultural Integration**: Searchable Country (origin_region) and Locale/City (area_region) selectors ensure accurate cultural context.  
+- **Currency-Aware Budgeting**: Users choose their preferred currency; budgets and costs are displayed and processed in that currency.
 
 ### 2.2 Sustainability Scoring
 
@@ -98,6 +99,9 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 - **AI Provider**: Openrouter API (frontend integration)  
 - **Recipe Images**: Pixabay API for food/recipe imagery  
 - **Social Media Sharing**: Web Share API + URL sharing fallbacks  
+- **Currency and country API**: Restcountries API to get all countries and currencies
+- **CountriesNow API**: To get cities/areas/locales for each country
+
 
 ### 4.5 Deployment
 
@@ -113,9 +117,9 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 ### 5.1 Users Table
 
 - **PK**: `id` (SERIAL)  
-- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `cultural_preferences`, `sustainability_goal`, `weight`, `height`, `age`, `gender`, `origin_region` (Asian), `area_region` (Sindh, KPK, etc.), `daily_calorie_target`, `profile_completed`, `created_at`
+- Attributes: `email`, `name`, `password_hash`, `dietary_preferences`, `health_conditions`, `sustainability_goal`, `weight`, `height`, `age`, `gender`, `origin_region` (country), `area_region` (city/locale), `daily_calorie_target`, `currency`, `profile_completed`, `created_at`
 
-**Note**: `origin_region` and `area_region` automatically determine cultural meal preferences for AI meal planning
+**Note**: `origin_region` and `area_region` are selected via searchable selectors and automatically determine cultural meal preferences for AI meal planning. `currency` is used across the app and in AI prompts for budget/cost values.
 
 ### 5.2 Recipes Table
 
@@ -192,10 +196,10 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 - **AI Service**: Openrouter API with X-AI Grok-4-Fast model  
 - **Cultural Intelligence**: AI considers user's origin_region and area_region for authentic meal suggestions  
-- **Personalized Recommendations**: AI factors user's weight, height, age, gender, dietary preferences, health conditions, and budget  
+- **Personalized Recommendations**: AI factors user's weight, height, age, gender, dietary preferences, health conditions, user-selected currency, and budget  
 - **Comprehensive Recipe Generation**: AI generates detailed ingredients lists and step-by-step cooking instructions  
 - **Nutritional Analysis**: Real-time calculation of calories, macros (protein, carbs, fat, fiber) per recipe  
-- **Cost Estimation**: Budget-conscious meal planning with accurate cost estimates  
+- **Cost Estimation**: Budget-conscious meal planning with accurate cost estimates. All monetary values are generated and displayed in the user's currency  
 - **Error Handling**: Robust fallback system with culturally appropriate default suggestions
 
 ### 8.2 Nutrition AI Insights

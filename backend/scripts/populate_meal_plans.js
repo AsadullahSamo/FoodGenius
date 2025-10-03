@@ -6,7 +6,7 @@ import { mealPlans, recipes, users } from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 
 console.log('🚀 Enhanced Meal Plans Population Script Starting...');
-console.log('📋 This script will create 30 days of meal plans with complete data');
+console.log('📋 This script will create 7 days of meal plans with complete data');
 
 async function populateEnhancedMealPlans() {
   try {
@@ -92,9 +92,9 @@ async function populateEnhancedMealPlans() {
     const budgetOptions = [30, 40, 50, 60, 75, 100]; // Different budget levels
     const culturalRegions = ['Mediterranean', 'Asian', 'American', 'European', 'Latin American'];
     
-    console.log('📅 Generating 30 days of meal plans...');
+    console.log('📅 Generating 7 days of meal plans...');
     
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 7; i++) {
       const planDate = new Date(today);
       planDate.setDate(today.getDate() - i);
       
@@ -191,7 +191,7 @@ async function populateEnhancedMealPlans() {
       
       console.log('\n🎯 What you can now test:');
       console.log('✅ Dashboard meal plan display with budget info');
-      console.log('✅ Sustainability trend chart (30 days of data)');
+      console.log('✅ Sustainability trend chart (7 days of data)');
       console.log('✅ Recipe details modal for saved recipes');
       console.log('✅ Budget vs actual cost comparison');
       console.log('✅ Complete nutrition analysis');

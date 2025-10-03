@@ -10,14 +10,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION;
 
 function formatUser(user) {
-  // Include profile_completed so clients can route correctly after login/register
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    createdAt: user.created_at || user.createdAt,
-    profile_completed: user.profileCompleted,
-  };
+  return { id: user.id, name: user.name, email: user.email, createdAt: user.created_at || user.createdAt, currency: user.currency };
 }
 
 export async function register({ name, email, password }) {
@@ -62,14 +55,14 @@ export async function login({ email, password }) {
 
   const [user] = await db.select().from(users).where(eq(users.email, email));
   if (!user) {
-    const err = new Error('Invalid email or password');
+    const err = new Error('No account found with that email address');
     err.status = 401;
     throw err;
   }
 
   const matched = await bcrypt.compare(password, user.passwordHash);
   if (!matched) {
-    const err = new Error('Invalid email or password');
+    const err = new Error('Incorrect password');
     err.status = 401;
     throw err;
   }
@@ -103,6 +96,7 @@ export async function getProfile(userId) {
     health_conditions: user.healthConditions,
     profile_completed: user.profileCompleted,
     sustainability_goal: user.sustainabilityGoal,
+    currency: user.currency || 'USD',
   };
 }
 
@@ -134,6 +128,7 @@ export async function updateProfile(userId, payload) {
   if (areaRegion !== undefined) updates.areaRegion = areaRegion;
   if (dailyCalorieTarget !== undefined) updates.dailyCalorieTarget = dailyCalorieTarget;
   if (profileCompleted !== undefined) updates.profileCompleted = profileCompleted;
+  if (payload.currency !== undefined) updates.currency = payload.currency;
 
   // If caller provided at least one profile field but didn't explicitly set profileCompleted,
   // mark profile as completed.

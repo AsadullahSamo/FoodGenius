@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, DollarSign, TrendingUp, Zap, Globe2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { X, Sparkles, Leaf, Clock, ChefHat, Save, Loader2, ChevronLeft, ChevronRight, Wallet, TrendingUp, Zap, Globe2 } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import { recipeApi, setGlobalAISuggestions } from '../../services/dashboardApiService';
 import { culturalRecipeFilterService } from '../../services/culturalRecipeFilterService';
@@ -50,6 +49,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   const [aiSuggestions, setAISuggestions] = useState<AISuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
+  const [loadingMealTypes, setLoadingMealTypes] = useState<{[key: string]: boolean}>({ breakfast: false, lunch: false, dinner: false });
   const [currentPage, setCurrentPage] = useState<{[key: string]: number}>({ breakfast: 0, lunch: 0, dinner: 0 });
   const [budget, setBudget] = useState<number>(50);
   const [totalEstimatedCost, setTotalEstimatedCost] = useState<number>(0);
@@ -148,31 +148,47 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     const currentBudget = budgetOverride ?? budget;
     lastBudgetRef.current = currentBudget;
     
+    setLoadingMealTypes({ breakfast: true, lunch: true, dinner: true });
+    
     try {
-      const allSuggestions: AISuggestion[] = [];
-      
-      for (const mealType of MEAL_TYPES) {
-        const suggestions = await aiService.generateCulturalMealPlan({
-          userProfile: user,
-          budget: currentBudget,
-          mealType
-        });
-        
-        suggestions.forEach((suggestion, index) => {
-          allSuggestions.push({
+      const mealPromises = MEAL_TYPES.map(async (mealType) => {
+        try {
+          const suggestions = await aiService.generateCulturalMealPlan({
+            userProfile: user,
+            budget: currentBudget,
+            mealType
+          });
+          
+          const mealSuggestions: AISuggestion[] = suggestions.map((suggestion, index) => ({
             id: `ai-${mealType}-${index}`,
             mealType,
             suggestion
+          }));
+          
+          setAISuggestions(prev => {
+            const filtered = prev.filter(s => s.mealType !== mealType);
+            return [...filtered, ...mealSuggestions];
           });
-        });
-      }
+          
+          setLoadingMealTypes(prev => ({ ...prev, [mealType]: false }));
+          
+          return mealSuggestions;
+        } catch (error) {
+          console.error(`Failed to load AI suggestions for ${mealType}:`, error);
+          setLoadingMealTypes(prev => ({ ...prev, [mealType]: false }));
+          return [];
+        }
+      });
       
-      setAISuggestions(allSuggestions);
+      const allResults = await Promise.all(mealPromises);
+      const allSuggestions = allResults.flat();
+      
       setGlobalAISuggestions(allSuggestions);
       aiSuccessRef.current = true;
     } catch (error) {
       console.error('Failed to load AI suggestions:', error);
       setAISuggestions([]);
+      setLoadingMealTypes({ breakfast: false, lunch: false, dinner: false });
     } finally {
       setLoadingAI(false);
       aiRequestRef.current = false;
@@ -391,6 +407,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setAISuggestions([]);
     setLoadingSuggestions(false);
     setLoadingAI(false);
+    setLoadingMealTypes({ breakfast: false, lunch: false, dinner: false });
     setCurrentPage({ breakfast: 0, lunch: 0, dinner: 0 });
     setActiveTab('ai');
     setExpandedInstructions(new Set());
@@ -428,11 +445,11 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
             <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center space-x-2">
-                  <DollarSign className="h-5 w-5 text-green-600" />
+                  <Wallet className="h-5 w-5 text-green-600" />
                   <span className="font-medium text-gray-900">Daily Budget</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-lg font-bold text-gray-900">${budget.toFixed(2)}</div>
+                  <div className="text-lg font-bold text-gray-900">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}</div>
                   {totalEstimatedCost > 0 && (
                     <div className={`text-sm ${budgetWarning ? 'text-red-600' : 'text-green-600'}`}>
                       Est. ${totalEstimatedCost.toFixed(2)} {budgetWarning && '(Over budget!)'}
@@ -441,23 +458,19 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 </div>
               </div>
               
-              <div className="space-y-2">
-                <input
-                  type="range"
-                  min="10"
-                  max="200"
-                  step="5"
-                  value={budget}
-                  onChange={(e) => setBudget(Number(e.target.value))}
-                  disabled={loadingAI}
-                  className={`w-full h-2 bg-gray-200 rounded-lg appearance-none ${loadingAI ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-                  style={{
-                    background: `linear-gradient(to right, #10b981 0%, #10b981 ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb ${((budget - 10) / (200 - 10)) * 100}%, #e5e7eb 100%)`
-                  }}
-                />
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>$10</span>
-                  <span>$200</span>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={Number.isFinite(budget) ? budget : 0}
+                    onChange={(e) => setBudget(Math.max(Number(e.target.value || 0), 0))}
+                    disabled={loadingAI}
+                    className={`w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors ${loadingAI ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    placeholder="Enter your daily budget"
+                    aria-label="Daily budget"
+                  />
                 </div>
               </div>
               
@@ -469,7 +482,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                     className={`px-4 py-2 rounded-lg transition-colors flex items-center space-x-2 ${loadingAI ? 'bg-green-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 text-white'}`}
                   >
                     <Sparkles className="h-4 w-4" />
-                    <span>Get AI Recommendations for ${budget}</span>
+                    <span>Get AI Recommendations for {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}</span>
                   </button>
                 </div>
               )}
@@ -569,34 +582,65 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   </div>
                 )}
 
-                {budgetConfirmed && !loadingAI && aiSuggestions.length > 0 && (
+                {budgetConfirmed && (
                   <div className="space-y-6">
                     {MEAL_TYPES.map(mealType => {
                       const mealSuggestions = aiSuggestions.filter(s => s.mealType === mealType);
                       const selectedId = selectedMeals[mealType];
+                      const isLoadingMealType = loadingMealTypes[mealType];
+                      const isAnyMealTypeLoading = Object.values(loadingMealTypes).some(loading => loading);
                       
                       return (
                         <div key={mealType} className="space-y-4">
                           <h3 className="text-lg font-medium text-gray-900 capitalize flex items-center space-x-2">
                             <Zap className="h-5 w-5 text-green-600" />
                             <span>{mealType}</span>
+                            {isLoadingMealType && <Loader2 className="h-4 w-4 animate-spin text-green-600" />}
                             {selectedId && mealSuggestions.some(s => s.id === selectedId) && (
                               <span className="text-sm text-green-600 font-normal">✓ Selected</span>
                             )}
                           </h3>
                           
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {mealSuggestions.map(({ id, suggestion }) => {
+                          {isLoadingMealType ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              {[1, 2].map((index) => (
+                                <div key={index} className="animate-pulse border-2 border-gray-200 rounded-xl p-6">
+                                  <div className="flex items-start space-x-4 mb-4">
+                                    <div className="w-20 h-20 bg-gray-200 rounded-xl flex-shrink-0"></div>
+                                    <div className="flex-1">
+                                      <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                                      <div className="h-4 bg-gray-200 rounded w-full mb-1"></div>
+                                      <div className="h-4 bg-gray-200 rounded w-2/3"></div>
+                                    </div>
+                                  </div>
+                                  <div className="grid grid-cols-4 gap-2 mb-4">
+                                    {[1, 2, 3, 4].map((i) => (
+                                      <div key={i} className="h-12 bg-gray-200 rounded-lg"></div>
+                                    ))}
+                                  </div>
+                                  <div className="space-y-2">
+                                    <div className="h-3 bg-gray-200 rounded w-full"></div>
+                                    <div className="h-3 bg-gray-200 rounded w-3/4"></div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : mealSuggestions.length > 0 ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                              {mealSuggestions.map(({ id, suggestion }) => {
                               const isSelected = selectedId === id;
+                              const isDisabled = isAnyMealTypeLoading;
                               
                               return (
                                 <div
                                   key={id}
-                                  onClick={() => handleAISelect(mealType, id)}
-                                  className={`relative p-6 border-2 rounded-xl cursor-pointer transition-all hover:shadow-lg ${
-                                    isSelected 
-                                      ? 'border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-md' 
-                                      : 'border-gray-200 hover:border-green-300 bg-white'
+                                  onClick={() => !isDisabled && handleAISelect(mealType, id)}
+                                  className={`relative p-6 border-2 rounded-xl transition-all ${
+                                    isDisabled 
+                                      ? 'cursor-not-allowed opacity-60 border-gray-200 bg-gray-50' 
+                                      : isSelected 
+                                        ? 'cursor-pointer border-green-500 bg-gradient-to-br from-green-50 to-emerald-50 shadow-md hover:shadow-lg' 
+                                        : 'cursor-pointer border-gray-200 hover:border-green-300 bg-white hover:shadow-lg'
                                   }`}
                                 >
                                   {/* Header with image and title */}
@@ -634,7 +678,13 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                       </p>
                                     </div>
                                     
-                                    {isSelected && (
+                                    {isDisabled && (
+                                      <div className="absolute inset-0 bg-gray-100/50 rounded-xl flex items-center justify-center">
+                                        <div className="text-gray-500 text-sm font-medium">Loading all suggestions...</div>
+                                      </div>
+                                    )}
+                                    
+                                    {isSelected && !isDisabled && (
                                       <div className="absolute top-4 right-4">
                                         <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
                                           <span className="text-white text-xs">✓</span>
@@ -647,8 +697,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                   <div className="flex items-center justify-between mb-4 text-sm">
                                     <div className="flex items-center space-x-4">
                                       <div className="flex items-center space-x-1 text-green-600">
-                                        <DollarSign className="h-4 w-4" />
-                                        <span className="font-medium">${suggestion.estimated_cost.toFixed(2)}</span>
+                                        <Wallet className="h-4 w-4" />
+                                        <span className="font-medium">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(suggestion.estimated_cost)}</span>
                                       </div>
                                       <CalorieImpactIndicator
                                         recipe={{
@@ -783,8 +833,14 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                   </div>
                                 </div>
                               );
-                            })}
-                          </div>
+                              })}
+                            </div>
+                          ) : !isLoadingMealType && mealSuggestions.length === 0 ? (
+                            <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-xl">
+                              <Zap className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+                              <p className="text-gray-500 text-sm">No suggestions available for {mealType}</p>
+                            </div>
+                          ) : null}
                         </div>
                       );
                     })}
@@ -817,6 +873,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   const mealSuggestions = suggestions.filter(s => s.mealType === mealType);
                   const selectedRecipeId = selectedMeals[mealType];
                   const currentPageNum = currentPage[mealType] || 0;
+                  const isAnyMealTypeLoading = Object.values(loadingMealTypes).some(loading => loading);
                   const startIndex = currentPageNum * RECIPES_PER_PAGE;
                   const endIndex = startIndex + RECIPES_PER_PAGE;
                   const paginatedSuggestions = mealSuggestions.slice(startIndex, endIndex);
@@ -859,17 +916,25 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {paginatedSuggestions.map(suggestion => {
                           const isSelected = selectedRecipeId === suggestion.recipe.id;
+                          const isDisabled = isAnyMealTypeLoading;
                           
                           return (
                             <div
                               key={suggestion.id}
-                              onClick={() => handleMealSelect(mealType, suggestion.recipe.id)}
-                              className={`p-4 border-2 rounded-lg cursor-pointer transition-all hover:shadow-md ${
-                                isSelected 
-                                  ? 'border-green-500 bg-green-50' 
-                                  : 'border-gray-200 hover:border-gray-300'
+                              onClick={() => !isDisabled && handleMealSelect(mealType, suggestion.recipe.id)}
+                              className={`p-4 border-2 rounded-lg transition-all ${
+                                isDisabled 
+                                  ? 'cursor-not-allowed opacity-60 border-gray-200 bg-gray-50'
+                                  : isSelected 
+                                    ? 'cursor-pointer border-green-500 bg-green-50 hover:shadow-md' 
+                                    : 'cursor-pointer border-gray-200 hover:border-gray-300 hover:shadow-md'
                               }`}
                             >
+                              {isDisabled && (
+                                <div className="absolute inset-0 bg-gray-100/50 rounded-lg flex items-center justify-center z-10">
+                                  <div className="text-gray-500 text-xs font-medium">Loading AI suggestions...</div>
+                                </div>
+                              )}
                               <div className="flex items-start space-x-3">
                                 <div className="w-16 h-16 bg-gray-100 rounded-lg flex-shrink-0 overflow-hidden">
                                   {suggestion.recipe.imageUrl ? (
@@ -906,7 +971,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                     )}
                                     {suggestion.recipe.estimatedCost && (
                                       <div className="flex items-center space-x-1">
-                                        <DollarSign className="h-3 w-3" />
+                                        <Wallet className="h-3 w-3" />
                                         <span>${suggestion.recipe.estimatedCost.toFixed(2)}</span>
                                       </div>
                                     )}
