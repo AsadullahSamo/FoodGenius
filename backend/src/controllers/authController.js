@@ -40,3 +40,18 @@ export async function updateProfile(req, res, next) {
     next(err);
   }
 }
+
+export async function getMe(req, res, next) {
+  try {
+    const userId = req.user && req.user.sub;
+    const profile = await authService.getProfile(userId);
+    return res.json({
+      success: true,
+      data: {
+        user: { id: profile.id, name: profile.name, email: profile.email }
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+}
