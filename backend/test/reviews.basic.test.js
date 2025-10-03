@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { randomUUID } from 'crypto';
 import app from '../src/app.js';
 
 let token;
@@ -41,4 +42,12 @@ test('create review, list, update, helpful vote, delete', async () => {
     .delete(`/api/reviews/${reviewId}`)
     .set('Authorization', `Bearer ${token}`);
   expect(del.status).toBe(200);
+});
+
+test('helpful vote for missing review returns 404', async () => {
+  const res = await request(app)
+    .post(`/api/reviews/${randomUUID()}/helpful`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ isHelpful: true });
+  expect(res.status).toBe(404);
 });

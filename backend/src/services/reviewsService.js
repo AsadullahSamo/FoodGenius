@@ -88,21 +88,56 @@ export async function updateReview(reviewId, userId, { rating, comment }) {
 }
 
 export async function voteReviewHelpful(reviewId, userId, isHelpful = true) {
-  // Upsert semantics: unique(user_id, review_id)
-  // Try update; if no row, insert
+  const [review] = await db.select().from(recipeReviews).where(eq(recipeReviews.id, reviewId));
+  if (!review) {
+    const err = new Error('Review not found');
+    err.status = 404;
+    throw err;
+  }
+
   const [existing] = await db
     .select()
     .from(reviewHelpfulness)
     .where(and(eq(reviewHelpfulness.userId, userId), eq(reviewHelpfulness.reviewId, reviewId)));
+
+  let result;
   if (existing) {
-    const [updated] = await db
-      .update(reviewHelpfulness)
-      .set({ isHelpful })
-      .where(eq(reviewHelpfulness.id, existing.id))
-      .returning();
-    return updated;
+    if (existing.isHelpful === isHelpful) {
+      result = existing;
+    } else {
+      const [updated] = await db
+        .update(reviewHelpfulness)
+        .set({ isHelpful })
+        .where(eq(reviewHelpfulness.id, existing.id))
+        .returning();
+      result = updated || { ...existing, isHelpful };
+    }
+  } else {
+    const id = uuidv4();
+    const [inserted] = await db.insert(reviewHelpfulness).values({ id, userId, reviewId, isHelpful }).returning();
+    result = inserted || { id, userId, reviewId, isHelpful };
   }
-  const id = uuidv4();
-  const [inserted] = await db.insert(reviewHelpfulness).values({ id, userId, reviewId, isHelpful }).returning();
-  return inserted;
+
+  if (isHelpful) {
+    try {
+      await db.insert(communityActivity).values({
+        id: uuidv4(),
+        userId,
+        activityType: 'helpful_vote_given',
+        resourceId: review.recipeId,
+        resourceType: 'recipe',
+        metadata: { reviewId }
+      });
+    } catch {
+      // ignore community logging failures
+    }
+  }
+
+  try {
+    invalidateCommunityCaches();
+  } catch {
+    // cache invalidation is best-effort
+  }
+
+  return result;
 }
