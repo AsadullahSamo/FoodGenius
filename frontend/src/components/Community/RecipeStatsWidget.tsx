@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { getRecipeStats } from '../../services/communityApiService';
 import type { RecipeStats } from '../../types/community';
+import { Card, CardBody } from '../Common/ui/Card';
+import { ErrorCallout } from '../Common/ui/ErrorCallout';
+import { Skeleton } from '../Common/ui/Skeleton';
+import { StatTile } from '../Common/ui/StatTile';
 
 export default function RecipeStatsWidget({ recipeId }: { recipeId: string }) {
   const [stats, setStats] = useState<RecipeStats | null>(null);
@@ -17,26 +21,18 @@ export default function RecipeStatsWidget({ recipeId }: { recipeId: string }) {
     })();
   }, [recipeId]);
 
-  if (error) return <div className="text-red-600 text-sm">{error}</div>;
-  if (!stats) return <div className="text-sm text-gray-500">Loading stats…</div>;
+  if (error) return <ErrorCallout message={error} />;
+  if (!stats) return <Skeleton className="h-16 w-full" />;
   return (
-    <div className="grid grid-cols-4 gap-2 text-center">
-      <div className="p-2 bg-gray-50 rounded">
-        <div className="text-xs text-gray-500">Reviews</div>
-        <div className="font-semibold">{stats.reviewCount}</div>
-      </div>
-      <div className="p-2 bg-gray-50 rounded">
-        <div className="text-xs text-gray-500">Avg Rating</div>
-        <div className="font-semibold">{stats.averageRating}</div>
-      </div>
-      <div className="p-2 bg-gray-50 rounded">
-        <div className="text-xs text-gray-500">Helpful</div>
-        <div className="font-semibold">{stats.helpfulVotes}</div>
-      </div>
-      <div className="p-2 bg-gray-50 rounded">
-        <div className="text-xs text-gray-500">Shares</div>
-        <div className="font-semibold">{stats.shareCount}</div>
-      </div>
-    </div>
+    <Card role="region" ariaLabel="Recipe stats">
+      <CardBody>
+        <div className="grid grid-cols-4 gap-2">
+          <StatTile label="Reviews" value={stats.reviewCount} />
+          <StatTile label="Avg Rating" value={stats.averageRating} />
+          <StatTile label="Helpful" value={stats.helpfulVotes} />
+          <StatTile label="Shares" value={stats.shareCount} />
+        </div>
+      </CardBody>
+    </Card>
   );
 }
