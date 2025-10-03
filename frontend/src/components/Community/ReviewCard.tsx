@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import api from '../../services/api';
 import { useToast } from '../../hooks/useToast';
+import { Card, CardBody } from '../Common/ui/Card';
+import { Button } from '../Common/ui/Button';
 
 type Review = {
   id: string;
@@ -37,19 +39,21 @@ export default function ReviewCard({ review }: { review: Review }) {
   };
 
   return (
-    <div className="border rounded p-3 space-y-1">
-      <div className="flex items-center justify-between">
-        <div className="font-medium">Rating: {review.rating} / 5</div>
-        {review.isModerated && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">Moderated</span>}
-      </div>
-      {review.comment && <div className="text-gray-800">{review.comment}</div>}
-      <div className="text-xs text-gray-500">{new Date(review.createdAt || '').toLocaleString()}</div>
-      <div className="pt-1 flex items-center gap-2">
-        <button onClick={markHelpful} className="text-sm px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded" aria-label="Mark review helpful">
-          Helpful • {helpful}
-        </button>
-        <button onClick={report} className="text-xs text-red-600 hover:underline" aria-label="Report review">Report</button>
-      </div>
-    </div>
+    <Card role="article" ariaLabel="Review">
+      <CardBody>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <div className="font-medium">Rating: {review.rating} / 5</div>
+            {review.isModerated && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">Moderated</span>}
+          </div>
+          {review.comment && <div className="text-gray-800">{review.comment}</div>}
+          <div className="text-xs text-gray-500">{new Date(review.createdAt || '').toLocaleString()}</div>
+          <div className="pt-1 flex items-center gap-2">
+            <Button onClick={markHelpful} className="text-sm" aria-label="Mark review helpful">Helpful • {helpful}</Button>
+            <Button variant="danger" className="text-xs" onClick={report} aria-label="Report review">Report</Button>
+          </div>
+        </div>
+      </CardBody>
+    </Card>
   );
 }
