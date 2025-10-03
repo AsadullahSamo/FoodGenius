@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getFeed, getTrending, follow as followApi, unfollow as unfollowApi } from '../../services/communityApiService';
+import { getFeed, follow as followApi, unfollow as unfollowApi } from '../../services/communityApiService';
 import type { CommunityActivity } from '../../types/community';
 import Leaderboard from './Leaderboard';
 import ReviewCard from './ReviewCard';
 import RecipeStatsWidget from './RecipeStatsWidget';
 import { useToast } from '../../hooks/useToast';
+import Trending from './Trending';
+import { Button } from '../Common/ui/Button';
 
 export default function CommunityPage() {
   const [items, setItems] = useState<CommunityActivity[]>([]);
-  const [trending, setTrending] = useState<CommunityActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<'all' | CommunityActivity['activityType']>('all');
@@ -18,9 +19,8 @@ export default function CommunityPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [feed, trend] = await Promise.all([getFeed(), getTrending({ limit: 10 })]);
-        setItems(feed);
-        setTrending(trend);
+  const [feed] = await Promise.all([getFeed()]);
+  setItems(feed);
       } catch (e) {
         setError('Failed to load community feed');
       } finally {
@@ -84,8 +84,8 @@ export default function CommunityPage() {
               <div className="flex items-center justify-between">
                 <div className="font-medium">{it.activityType}</div>
                 <div className="space-x-2">
-                  <button onClick={() => follow(it.userId)} className="text-xs px-2 py-1 bg-green-50 hover:bg-green-100 text-green-700 rounded">Follow</button>
-                  <button onClick={() => unfollow(it.userId)} className="text-xs px-2 py-1 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded">Unfollow</button>
+                  <Button variant="secondary" className="text-xs py-0.5" onClick={() => follow(it.userId)}>Follow</Button>
+                  <Button variant="ghost" className="text-xs py-0.5" onClick={() => unfollow(it.userId)}>Unfollow</Button>
                 </div>
               </div>
               {it.resourceType && <div className="text-sm">{it.resourceType} • {it.resourceId}</div>}
@@ -112,18 +112,7 @@ export default function CommunityPage() {
         })}
       </div>
       <div className="space-y-3" aria-label="Discovery">
-        <div className="border rounded p-3">
-          <div className="font-semibold mb-2">Trending</div>
-          {trending.length === 0 && <div className="text-sm text-gray-500">No trending activity yet.</div>}
-          <ul className="space-y-2">
-            {trending.map(t => (
-              <li key={t.id} className="text-sm flex items-center justify-between">
-                <span>{t.activityType} • {t.userId.slice(0,8)}</span>
-                <button onClick={() => follow(t.userId)} className="text-xs px-2 py-0.5 bg-green-50 hover:bg-green-100 text-green-700 rounded">Follow</button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Trending limit={10} showFollow onFollow={(uid) => follow(uid)} />
         <Leaderboard />
       </div>
     </div>
