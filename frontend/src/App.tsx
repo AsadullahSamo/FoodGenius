@@ -6,6 +6,11 @@ import CompleteProfile from './components/Authentication/CompleteProfile';
 import Dashboard from './components/Dashboard/Dashboard';
 import Onboarding from './components/Onboarding/Onboarding';
 import useAuthStore from './stores/authStore';
+import CommunityPage from './components/Community/CommunityPage';
+import AchievementsPage from './components/Community/AchievementsPage';
+import RecipeDetailPage from './components/Recipes/RecipeDetailPage';
+import ModerationPanel from './components/Community/ModerationPanel';
+import { ToastProvider } from './hooks/useToast';
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -54,7 +59,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="App">
+    <div className="App" role="application">
       <Routes location={location} key={location.pathname}>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
@@ -107,6 +112,46 @@ const AppContent: React.FC = () => {
             } 
           />
           <Route 
+            path="/community"
+            element={
+              isAuthenticated ? (
+                <CommunityPage />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route 
+            path="/achievements"
+            element={
+              isAuthenticated ? (
+                <AchievementsPage />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route 
+            path="/recipes/:id"
+            element={
+              isAuthenticated ? (
+                <RecipeDetailPage />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route 
+            path="/admin/moderation"
+            element={
+              isAuthenticated ? (
+                <ModerationPanel />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route 
             path="/" 
             element={
               (() => {
@@ -128,7 +173,9 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => {
   return (
     <Router>
-      <AppContent />
+      <ToastProvider>
+        <AppContent />
+      </ToastProvider>
     </Router>
   );
 };
