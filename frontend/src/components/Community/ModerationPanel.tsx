@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { moderateReview, bulkModerate } from '../../services/moderationService';
 import { useToast } from '../../hooks/useToast';
+import { Card, CardBody, CardHeader } from '../Common/ui/Card';
+import { Button } from '../Common/ui/Button';
+import { ErrorCallout } from '../Common/ui/ErrorCallout';
 
 type Review = { id: string; userId: string; recipeId: string; rating: number; comment?: string; isModerated?: boolean };
 
@@ -33,23 +36,24 @@ export default function ModerationPanel() {
   };
 
   if (loading) return <div className="p-4">Loading moderation…</div>;
-  if (error) return <div className="p-4 text-red-600">{error}</div>;
+  if (error) return <div className="p-4"><ErrorCallout message={error} /></div>;
 
   return (
     <div className="p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Moderation Panel</h1>
-        <button onClick={bulk} className="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded">Bulk Moderate</button>
-      </div>
-      <div className="space-y-2">
-        {items.length === 0 && <div className="text-sm text-gray-500">No items.</div>}
-        {items.map(r => (
-          <div key={r.id} className="border rounded p-2 flex items-center justify-between">
-            <div className="text-sm">{r.comment || '—'} <span className="text-gray-500">• {r.rating}/5</span></div>
-            <button onClick={() => moderate(r.id)} className="px-2 py-1 text-xs bg-yellow-100 hover:bg-yellow-200 text-yellow-800 rounded">Moderate</button>
+      <Card>
+        <CardHeader title={<span>Moderation Panel</span>} actions={<Button onClick={bulk}>Bulk Moderate</Button>} />
+        <CardBody>
+          <div className="space-y-2">
+            {items.length === 0 && <div className="text-sm text-gray-500">No items.</div>}
+            {items.map(r => (
+              <div key={r.id} className="border rounded p-2 flex items-center justify-between">
+                <div className="text-sm">{r.comment || '—'} <span className="text-gray-500">• {r.rating}/5</span></div>
+                <Button variant="danger" className="text-xs" onClick={() => moderate(r.id)}>Moderate</Button>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </CardBody>
+      </Card>
     </div>
   );
 }

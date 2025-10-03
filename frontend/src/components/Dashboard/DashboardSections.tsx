@@ -6,6 +6,7 @@ import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
 import RecipeCard from './RecipeCard';
 import type { Recipe } from '../../types/dashboard';
+import CommunityWidget from './CommunityWidget';
 
 const getSustainabilityColor = (score: number) =>
   score >= 80 ? 'text-green-600' : score >= 50 ? 'text-yellow-600' : 'text-red-600';
@@ -221,7 +222,7 @@ const DashboardSections: React.FC = () => {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <section 
-        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 p-6"
+        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-green-100/50 p-6"
         aria-labelledby="todays-meals-heading"
       >
         <header className="flex items-center justify-between mb-5">
@@ -329,7 +330,7 @@ const DashboardSections: React.FC = () => {
       </section>
 
       <section 
-        className="bg-gradient-to-br from-green-50 via-white to-emerald-50 rounded-xl shadow-lg border border-green-100 hover:shadow-xl transition-all duration-300 p-6 relative overflow-hidden"
+        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-green-100/50 p-6"
         aria-labelledby="sustainability-score-heading"
       >
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-green-200/15 to-transparent rounded-full -mr-12 -mt-12" aria-hidden="true"></div>
@@ -429,6 +430,7 @@ const DashboardSections: React.FC = () => {
           </div>
         )}
       </section>
+  <CommunityWidget />
       </div>
       
       <div className="mt-6">
