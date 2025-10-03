@@ -3,6 +3,7 @@ import api from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import { Card, CardBody } from '../Common/ui/Card';
 import { Button } from '../Common/ui/Button';
+import ContentReporting from './ContentReporting';
 
 type Review = {
   id: string;
@@ -29,15 +30,6 @@ export default function ReviewCard({ review }: { review: Review }) {
       show('Failed to mark helpful', 'error');
     }
   };
-  const report = async () => {
-    try {
-      await api.post(`/moderation/reviews/${review.id}/moderate`);
-      show('Reported for review', 'info');
-    } catch {
-      show('Failed to report', 'error');
-    }
-  };
-
   return (
     <Card role="article" ariaLabel="Review">
       <CardBody>
@@ -50,7 +42,16 @@ export default function ReviewCard({ review }: { review: Review }) {
           <div className="text-xs text-gray-500">{new Date(review.createdAt || '').toLocaleString()}</div>
           <div className="pt-1 flex items-center gap-2">
             <Button onClick={markHelpful} className="text-sm" aria-label="Mark review helpful">Helpful • {helpful}</Button>
-            <Button variant="danger" className="text-xs" onClick={report} aria-label="Report review">Report</Button>
+            <ContentReporting
+              onSubmit={async (reason) => {
+                try {
+                  await api.post(`/moderation/reviews/${review.id}/moderate`, { reason });
+                  show('Report submitted', 'info');
+                } catch {
+                  show('Failed to submit report', 'error');
+                }
+              }}
+            />
           </div>
         </div>
       </CardBody>
