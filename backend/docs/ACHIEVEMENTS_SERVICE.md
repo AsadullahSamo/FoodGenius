@@ -73,6 +73,13 @@ Lists achievements for the authenticated user.
 | awardAchievement | Insert new achievement row | { userId, achievementType, milestoneReached, socialSharesCount, challengeCompleted } |
 | listAchievements | Paginated list for user | { userId, limit, offset } |
 
+## Auto-Award Engine
+- File: `src/services/achievementEngine.js`
+- Hooks invoked on share/review creation will auto-award milestones when thresholds are crossed.
+- Current milestones:
+  - Shares: 1 (first_share), 5, 10, 25
+  - Reviews: 1 (first_review), 5, 10, 25
+
 ## Controller Mapping
 - Controller File: `src/controllers/achievementsController.js`
 - Handlers:
