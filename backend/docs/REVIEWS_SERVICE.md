@@ -17,7 +17,7 @@ Provides endpoints for creating, listing and deleting user reviews attached to r
 | createdAt | timestamp | Auto-set |
 
 ## Endpoints
-Base path: routes attach reviews under recipes, see `/recipes/:id/reviews` (protected to create) and `/reviews/:reviewId` for delete.
+Base path: reviews attach under recipes for create/list; standalone for update/delete.
 
 ### POST /recipes/:id/reviews (Protected)
 Create a review for a recipe.
@@ -47,6 +47,21 @@ Delete a review (ownership required).
 Response 200:
 ```
 { "success": true, "message": "Review deleted" }
+```
+### PUT /reviews/:reviewId (Protected)
+Edit a review (ownership required). Accepts `rating` and/or `comment`.
+
+Response 200:
+```
+{ "success": true, "data": { "id": "uuid", "rating": 4, "comment": "Updated" } }
+```
+
+### POST /reviews/:reviewId/helpful (Protected)
+Marks a review as helpful by the current user (idempotent upsert style). Returns the vote record.
+
+Response 200:
+```
+{ "success": true, "data": { "id": "uuid", "userId": "uuid", "reviewId": "uuid", "isHelpful": true } }
 ```
 
 ## Service & Controller mapping
