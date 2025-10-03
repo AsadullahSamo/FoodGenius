@@ -59,12 +59,15 @@ export default function CommunityWidget() {
             <div>
               <div className="text-sm font-semibold text-gray-700 mb-2">Leaderboard</div>
               <ol className="space-y-1">
-                {leaders.slice(0,3).map((u, idx) => (
-                  <li key={u.userId} className="text-sm text-gray-700 flex items-center justify-between">
-                    <span>#{idx + 1} • {u.userId.slice(0,8)}</span>
-                    <span className="font-medium">{u.score}</span>
-                  </li>
-                ))}
+                {leaders.slice(0,3).map((u, idx) => {
+                  const label = (u.displayName && u.displayName.trim()) || u.userId.slice(0,8);
+                  return (
+                    <li key={u.userId} className="text-sm text-gray-700 flex items-center justify-between">
+                      <span>#{idx + 1} • {label}</span>
+                      <span className="font-medium">{u.score}</span>
+                    </li>
+                  );
+                })}
                 {leaders.length === 0 && <li className="text-sm text-gray-500">No leaders yet.</li>}
               </ol>
             </div>
