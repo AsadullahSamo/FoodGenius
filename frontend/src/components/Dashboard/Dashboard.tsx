@@ -41,44 +41,97 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      <header className="bg-white shadow-sm border-b border-gray-200">
+      <header className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
+            {/* Logo Section */}
             <div className="flex items-center space-x-3">
-              <img 
-                src="/src/assets/AffordableMeals.svg" 
-                alt="AffordableMeals" 
-                className="h-24 w-auto"
-              />
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <div className="text-center">
-                <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md">
+                <div className="text-2xl">🍽️</div>
               </div>
-              
-              <nav className="flex items-center space-x-3">
-                <Link
-                  to="/existing-recipes"
-                  className="flex items-center space-x-2 px-4 py-2 text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 transition-colors"
-                >
-                  <span className="text-sm font-medium">My Recipes</span>
-                </Link>
-                
-                <Link
-                  to="/community"
-                  className="flex items-center space-x-2 px-4 py-2 text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
-                >
-                  <span className="text-sm font-medium">Community</span>
-                </Link>
-              </nav>
+              <div>
+                <h1 className="text-xl font-bold text-white">FoodGenius</h1>
+                <p className="text-emerald-100 text-sm">Smart Meal Planning</p>
+              </div>
             </div>
             
-            <div className="flex items-center space-x-2">
-              {isOnline && (
-                <Wifi className="h-4 w-4 text-green-500" aria-label="Online" />
+            {/* Navigation */}
+            <nav className="hidden md:flex items-center space-x-1 bg-white/10 backdrop-blur-sm rounded-xl p-1">
+              <Link
+                to="/dashboard"
+                className="flex items-center space-x-2 px-4 py-2 text-white font-medium rounded-lg bg-white/20 shadow-sm transition-all hover:bg-white/30"
+              >
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+                <span>Dashboard</span>
+              </Link>
+              
+              <Link
+                to="/my-recipes"
+                className="flex items-center space-x-2 px-4 py-2 text-white/90 font-medium rounded-lg transition-all hover:bg-white/20 hover:text-white"
+              >
+                <div className="w-2 h-2 bg-white/60 rounded-full"></div>
+                <span>My Recipes</span>
+              </Link>
+              
+              <Link
+                to="/community"
+                className="flex items-center space-x-2 px-4 py-2 text-white/90 font-medium rounded-lg transition-all hover:bg-white/20 hover:text-white"
+              >
+                <div className="w-2 h-2 bg-white/60 rounded-full"></div>
+                <span>Community</span>
+              </Link>
+            </nav>
+            
+            {/* Mobile menu button and status */}
+            <div className="flex items-center space-x-3">
+              {isOnline ? (
+                <div className="flex items-center space-x-2 text-white/90">
+                  <Wifi className="h-4 w-4 text-emerald-200" />
+                  <span className="text-sm font-medium hidden sm:block">Online</span>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2 text-red-200">
+                  <WifiOff className="h-4 w-4" />
+                  <span className="text-sm font-medium hidden sm:block">Offline</span>
+                </div>
               )}
+              
+              {/* Mobile menu */}
+              <div className="md:hidden">
+                <button className="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                </button>
+              </div>
             </div>
+          </div>
+          
+          {/* Mobile Navigation */}
+          <div className="md:hidden pb-4">
+            <nav className="flex flex-col space-y-2">
+              <Link
+                to="/dashboard"
+                className="flex items-center space-x-3 px-4 py-2 text-white bg-white/20 rounded-lg font-medium"
+              >
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+                <span>Dashboard</span>
+              </Link>
+              <Link
+                to="/my-recipes"
+                className="flex items-center space-x-3 px-4 py-2 text-white/90 hover:bg-white/10 rounded-lg font-medium transition-all"
+              >
+                <div className="w-2 h-2 bg-white/60 rounded-full"></div>
+                <span>My Recipes</span>
+              </Link>
+              <Link
+                to="/community"
+                className="flex items-center space-x-3 px-4 py-2 text-white/90 hover:bg-white/10 rounded-lg font-medium transition-all"
+              >
+                <div className="w-2 h-2 bg-white/60 rounded-full"></div>
+                <span>Community</span>
+              </Link>
+            </nav>
           </div>
         </div>
       </header>

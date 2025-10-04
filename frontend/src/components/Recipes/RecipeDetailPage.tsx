@@ -1,6 +1,6 @@
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Clock, Users, Leaf, ChefHat } from 'lucide-react';
+import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, Share2, Zap, Globe2 } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import { Skeleton } from '../Common/ui/Skeleton';
 import ReviewCard from '../Community/ReviewCard';
@@ -50,95 +50,278 @@ export default function RecipeDetailPage() {
   }, [id]);
 
   if (loading) return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <Skeleton className="h-64 w-full" />
-      <Skeleton className="h-8 w-3/4" />
-      <Skeleton className="h-32 w-full" />
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="space-y-8">
+          <Skeleton className="h-80 w-full rounded-2xl" />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-6">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </div>
+            <div className="space-y-6">
+              <Skeleton className="h-32 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 
   if (error || !recipe) return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <Card>
-        <CardBody className="text-center py-12">
-          <ChefHat className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Recipe Not Found</h2>
-          <p className="text-gray-600">{error || 'The recipe you\'re looking for doesn\'t exist.'}</p>
-        </CardBody>
-      </Card>
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+          <CardBody className="text-center py-20">
+            <ChefHat className="h-20 w-20 text-gray-300 mx-auto mb-6" />
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Recipe Not Found</h2>
+            <p className="text-gray-600 mb-8 max-w-md mx-auto">{error || 'The recipe you\'re looking for doesn\'t exist.'}</p>
+            <Link
+              to="/my-recipes"
+              className="inline-flex items-center space-x-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            >
+              <ArrowLeft className="h-5 w-5" />
+              <span>Back to My Recipes</span>
+            </Link>
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <Card>
-        <CardHeader title={recipe.title} />
-        <CardBody className="space-y-6">
-          <div className="flex flex-wrap gap-4 text-sm text-gray-600">
-            {recipe.prepTime && (
-              <div className="flex items-center gap-1">
-                <Clock className="h-4 w-4" />
-                <span>{recipe.prepTime}m prep</span>
+    <div className="min-h-screen bg-gray-50">
+      {/* Hero Section with Image */}
+      <div className="relative h-80 bg-gradient-to-br from-green-100 to-emerald-100 overflow-hidden">
+        {recipe.imageUrl ? (
+          <>
+            <img
+              src={recipe.imageUrl}
+              alt={recipe.title}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+          </>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-green-400 to-emerald-500">
+            <ChefHat className="h-24 w-24 text-white/80" />
+          </div>
+        )}
+        
+        {/* Overlay Content */}
+        <div className="absolute inset-0 flex items-end">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-8">
+            <div className="flex items-center justify-between">
+              <div>
+                <Link
+                  to="/my-recipes"
+                  className="inline-flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white mb-4"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="text-sm font-medium">Back to My Recipes</span>
+                </Link>
+                <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
               </div>
-            )}
-            <div className="flex items-center gap-1">
-              <Leaf className="h-4 w-4" />
-              <span>{recipe.sustainabilityScore}/100 sustainability</span>
+              
+              <button className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white">
+                <Share2 className="h-6 w-6" />
+              </button>
             </div>
-            {recipe.nutritionInfo?.calories && (
-              <div className="flex items-center gap-1">
-                <Users className="h-4 w-4" />
-                <span>{Math.round(recipe.nutritionInfo.calories)} cal</span>
-              </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Left Column - Main Content */}
+          <div className="lg:col-span-2 space-y-8">
+            {/* Recipe Stats */}
+            <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+              <CardBody>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                  {recipe.prepTime && (
+                    <div className="text-center p-4 bg-blue-50 rounded-xl">
+                      <Clock className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                      <div className="font-bold text-blue-700 text-lg">{recipe.prepTime}m</div>
+                      <div className="text-blue-600 text-sm">Prep Time</div>
+                    </div>
+                  )}
+                  
+                  <div className="text-center p-4 bg-green-50 rounded-xl">
+                    <Leaf className="h-8 w-8 text-green-600 mx-auto mb-2" />
+                    <div className="font-bold text-green-700 text-lg">{recipe.sustainabilityScore}/100</div>
+                    <div className="text-green-600 text-sm">Sustainability</div>
+                  </div>
+                  
+                  {recipe.nutritionInfo?.calories && (
+                    <div className="text-center p-4 bg-orange-50 rounded-xl">
+                      <Zap className="h-8 w-8 text-orange-600 mx-auto mb-2" />
+                      <div className="font-bold text-orange-700 text-lg">{Math.round(recipe.nutritionInfo.calories)}</div>
+                      <div className="text-orange-600 text-sm">Calories</div>
+                    </div>
+                  )}
+                  
+                  {stats && (
+                    <div className="text-center p-4 bg-yellow-50 rounded-xl">
+                      <Star className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
+                      <div className="font-bold text-yellow-700 text-lg">{stats.averageRating.toFixed(1)}</div>
+                      <div className="text-yellow-600 text-sm">Rating</div>
+                    </div>
+                  )}
+                </div>
+              </CardBody>
+            </Card>
+
+            {/* Nutrition Details */}
+            {recipe.nutritionInfo && (
+              <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+                <CardHeader title={
+                  <div className="flex items-center space-x-3">
+                    <Zap className="h-6 w-6 text-green-600" />
+                    <h2 className="text-xl font-bold text-gray-900">Nutrition Information</h2>
+                  </div>
+                } />
+                <CardBody>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center p-3 bg-blue-50 rounded-lg">
+                      <div className="font-bold text-blue-700 text-lg">{recipe.nutritionInfo.protein || 0}g</div>
+                      <div className="text-blue-600 text-sm">Protein</div>
+                    </div>
+                    <div className="text-center p-3 bg-yellow-50 rounded-lg">
+                      <div className="font-bold text-yellow-700 text-lg">{recipe.nutritionInfo.carbohydrates || 0}g</div>
+                      <div className="text-yellow-600 text-sm">Carbs</div>
+                    </div>
+                    <div className="text-center p-3 bg-red-50 rounded-lg">
+                      <div className="font-bold text-red-700 text-lg">{recipe.nutritionInfo.fat || 0}g</div>
+                      <div className="text-red-600 text-sm">Fat</div>
+                    </div>
+                    <div className="text-center p-3 bg-green-50 rounded-lg">
+                      <div className="font-bold text-green-700 text-lg">{recipe.nutritionInfo.fiber || 0}g</div>
+                      <div className="text-green-600 text-sm">Fiber</div>
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
+            )}
+
+            {/* Ingredients */}
+            <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+              <CardHeader title={
+                <div className="flex items-center space-x-3">
+                  <ChefHat className="h-6 w-6 text-green-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Ingredients</h2>
+                </div>
+              } />
+              <CardBody>
+                <div className="grid gap-3">
+                  {recipe.ingredients?.map((ing, idx) => (
+                    <div key={idx} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                      <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                        {idx + 1}
+                      </div>
+                      <span className="text-gray-800 font-medium">
+                        {typeof ing === 'string' ? ing : ing.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+
+            {/* Instructions */}
+            {recipe.instructions && (
+              <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+                <CardHeader title={
+                  <div className="flex items-center space-x-3">
+                    <Globe2 className="h-6 w-6 text-green-600" />
+                    <h2 className="text-xl font-bold text-gray-900">Instructions</h2>
+                  </div>
+                } />
+                <CardBody>
+                  <div className="prose max-w-none">
+                    <div className="text-gray-700 leading-relaxed whitespace-pre-wrap bg-gray-50 p-6 rounded-xl">
+                      {recipe.instructions}
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
             )}
           </div>
 
-          {stats && (
-            <div className="bg-gray-50 rounded-lg p-4">
-              <h3 className="font-medium text-gray-900 mb-2">Community Stats</h3>
-              <div className="flex gap-6 text-sm">
-                <span>⭐ {stats.averageRating.toFixed(1)} rating</span>
-                <span>📝 {stats.reviewCount} reviews</span>
-                <span>👍 {stats.helpfulVotes} helpful votes</span>
-                <span>📤 {stats.shareCount} shares</span>
-              </div>
-            </div>
-          )}
+          {/* Right Column - Sidebar */}
+          <div className="space-y-8">
+            {/* Community Stats */}
+            {stats && (
+              <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+                <CardHeader title={
+                  <div className="flex items-center space-x-3">
+                    <Users className="h-5 w-5 text-green-600" />
+                    <h3 className="font-bold text-gray-900">Community Stats</h3>
+                  </div>
+                } />
+                <CardBody>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                      <div className="flex items-center space-x-2">
+                        <Star className="h-5 w-5 text-yellow-500" />
+                        <span className="text-gray-700">Average Rating</span>
+                      </div>
+                      <span className="font-bold text-yellow-600">{stats.averageRating.toFixed(1)}</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                      <span className="text-gray-700">Reviews</span>
+                      <span className="font-bold text-blue-600">{stats.reviewCount}</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                      <span className="text-gray-700">Helpful Votes</span>
+                      <span className="font-bold text-green-600">{stats.helpfulVotes}</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
+                      <span className="text-gray-700">Shares</span>
+                      <span className="font-bold text-purple-600">{stats.shareCount}</span>
+                    </div>
+                  </div>
+                </CardBody>
+              </Card>
+            )}
 
-          <div>
-            <h3 className="font-medium text-gray-900 mb-2">Ingredients</h3>
-            <ul className="list-disc list-inside space-y-1">
-              {recipe.ingredients?.map((ing, idx) => (
-                <li key={idx} className="text-gray-700">
-                  {typeof ing === 'string' ? ing : ing.name}
-                </li>
-              ))}
-            </ul>
+            {/* Reviews */}
+            <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
+              <CardHeader title={
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center space-x-3">
+                    <Star className="h-5 w-5 text-green-600" />
+                    <h3 className="font-bold text-gray-900">Reviews ({reviews.length})</h3>
+                  </div>
+                </div>
+              } />
+              <CardBody>
+                {reviews.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Star className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 mb-2">No reviews yet</p>
+                    <p className="text-sm text-gray-400">Be the first to review this recipe!</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 max-h-96 overflow-y-auto">
+                    {reviews.map(review => (
+                      <div key={review.id} className="border-l-4 border-green-500 pl-4">
+                        <ReviewCard review={review} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardBody>
+            </Card>
           </div>
-
-          {recipe.instructions && (
-            <div>
-              <h3 className="font-medium text-gray-900 mb-2">Instructions</h3>
-              <p className="text-gray-700 whitespace-pre-wrap">{recipe.instructions}</p>
-            </div>
-          )}
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardHeader title={`Reviews (${reviews.length})`} />
-        <CardBody>
-          {reviews.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">No reviews yet. Be the first to review!</p>
-          ) : (
-            <div className="space-y-4">
-              {reviews.map(review => (
-                <ReviewCard key={review.id} review={review} />
-              ))}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

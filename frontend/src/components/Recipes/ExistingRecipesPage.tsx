@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChefHat, Loader2, Clock, Leaf, Share2, Calendar, RefreshCw } from 'lucide-react';
+import { ChefHat, Loader2, Clock, Leaf, Share2, Calendar } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import existingRecipesService from '../../services/existingRecipesService';
 import type { Recipe } from '../../types/dashboard';
@@ -106,7 +106,7 @@ const ExistingRecipesPage: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <ChefHat className="h-8 w-8 text-green-600" />
                 <div>
-                  <h1 className="text-2xl font-bold text-gray-900">My Existing Recipes</h1>
+                  <h1 className="text-2xl font-bold text-gray-900">My Recipes</h1>
                   <p className="text-sm text-gray-600">Recipes from your meal plans</p>
                 </div>
               </div>
@@ -132,7 +132,7 @@ const ExistingRecipesPage: React.FC = () => {
             <div className="flex items-center space-x-3">
               <ChefHat className="h-8 w-8 text-green-600" />
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">My Existing Recipes</h1>
+                  <h1 className="text-2xl font-bold text-gray-900">My Recipes</h1>
                 <p className="text-sm text-gray-600">
                   {recipes.length === 0 ? 'No recipes found' : `${recipes.length} recipe${recipes.length !== 1 ? 's' : ''} from your meal plans`}
                 </p>
@@ -140,15 +140,6 @@ const ExistingRecipesPage: React.FC = () => {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button
-                onClick={loadRecipes}
-                disabled={loading}
-                className="flex items-center space-x-2 px-4 py-2 text-green-700 bg-green-50 border border-green-200 rounded-lg hover:bg-green-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
-              
               <Link
                 to="/dashboard"
                 className="flex items-center space-x-2 px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
@@ -296,7 +287,7 @@ const ExistingRecipesPage: React.FC = () => {
                       
                       <button
                         onClick={() => handleShareRecipe(recipe)}
-                        className="flex items-center space-x-2 px-3 py-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors"
+                        className="flex items-center space-x-2 px-4 py-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors mr-2"
                       >
                         <Share2 className="h-4 w-4" />
                         <span className="text-sm font-medium">Share</span>

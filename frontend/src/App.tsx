@@ -118,7 +118,7 @@ const AppContent: React.FC = () => {
             }
           />
           <Route 
-            path="/existing-recipes"
+            path="/my-recipes"
             element={
               isAuthenticated ? (
                 <ExistingRecipesPage />
