@@ -103,7 +103,7 @@ specs
 
 # Project documentation (keep README.md but exclude others)
 Project SRS.docx
-~$oject SRS.docx
+WARP.md
 
 # Ignore specific file extensions
 *.tmp

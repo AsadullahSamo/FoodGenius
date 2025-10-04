@@ -9,6 +9,7 @@ import useAuthStore from './stores/authStore';
 import CommunityPage from './components/Community/CommunityPage';
 import AchievementsPage from './components/Community/AchievementsPage';
 import RecipeDetailPage from './components/Recipes/RecipeDetailPage';
+import ExistingRecipesPage from './components/Recipes/ExistingRecipesPage';
 import ModerationPanel from './components/Community/ModerationPanel';
 import { ToastProvider } from './hooks/useToast';
 
@@ -111,6 +112,16 @@ const AppContent: React.FC = () => {
             element={
               isAuthenticated ? (
                 <RecipeDetailPage />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
+          <Route 
+            path="/existing-recipes"
+            element={
+              isAuthenticated ? (
+                <ExistingRecipesPage />
               ) : (
                 <Navigate to="/login" replace />
               )
