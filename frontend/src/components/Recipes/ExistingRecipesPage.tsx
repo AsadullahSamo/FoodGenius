@@ -287,7 +287,7 @@ const ExistingRecipesPage: React.FC = () => {
                       
                       <button
                         onClick={() => handleShareRecipe(recipe)}
-                        className="flex items-center space-x-2 px-4 py-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors mr-2"
+                        className="flex items-center space-x-2 px-4 py-2 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors -mr-4"
                       >
                         <Share2 className="h-4 w-4" />
                         <span className="text-sm font-medium">Share</span>

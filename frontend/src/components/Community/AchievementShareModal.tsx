@@ -22,7 +22,7 @@ export default function AchievementShareModal({ open, achievement, onClose }: Ac
     const result = await shareContent({
       url,
       title: `I just unlocked ${label}`,
-      text: caption || `I just unlocked ${label} on FoodGenius!`
+      text: caption || `I just unlocked ${label} on AffordableMeals!`
     });
     if (result.success) {
       show(result.message ?? 'Shared!', 'success');

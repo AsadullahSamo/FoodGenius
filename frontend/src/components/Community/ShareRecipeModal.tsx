@@ -18,12 +18,12 @@ const PLATFORMS = [
 
 export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, defaultMessage, onClose }: ShareRecipeModalProps) {
   const { show } = useToast();
-  const [message, setMessage] = useState(defaultMessage ?? 'Loved this AI-crafted dish on FoodGenius!');
+  const [message, setMessage] = useState(defaultMessage ?? 'Loved this AI-crafted dish on AffordableMeals!');
   const [selectedPlatform, setSelectedPlatform] = useState<'web' | 'copy'>('web');
 
   useEffect(() => {
     if (!open) return;
-    setMessage(defaultMessage ?? 'Loved this AI-crafted dish on FoodGenius!');
+    setMessage(defaultMessage ?? 'Loved this AI-crafted dish on AffordableMeals!');
     setSelectedPlatform('web');
   }, [open, defaultMessage]);
 

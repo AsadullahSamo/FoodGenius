@@ -41,16 +41,14 @@ const Dashboard: React.FC = () => {
         </div>
       )}
 
-      <header className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 shadow-lg">
+      <header className="bg-gradient-to-r from-emerald-600 via-green-900 to-teal-600 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             {/* Logo Section */}
             <div className="flex items-center space-x-3">
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md">
-                <div className="text-2xl">🍽️</div>
-              </div>
+              <img src="../src/assets/AffordableMeals.svg" width={30} height={30} alt="" />
               <div>
-                <h1 className="text-xl font-bold text-white">FoodGenius</h1>
+                <h1 className="text-xl font-bold text-white">AffordableMeals</h1>
                 <p className="text-emerald-100 text-sm">Smart Meal Planning</p>
               </div>
             </div>
