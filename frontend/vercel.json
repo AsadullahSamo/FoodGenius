@@ -1,16 +1,13 @@
 {
   "rewrites": [
-    {
-      "source": "/recipes/:id",
-      "has": [
-        { "type": "header", "key": "user-agent", "value": "(?i)(bot|crawler|spider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|pinterest|discordbot|whatsapp|telegram|embedly|quora link preview|vkShare|W3C_Validator|redditbot|Applebot|bingbot|Googlebot|Google-InspectionTool|DuckDuckBot)" }
-      ],
-      "destination": "/api/prerender/recipes/:id"
-    },
     { "source": "/api/(.*)", "destination": "/api/$1" },
-    {
-      "source": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map|woff|woff2|ttf|otf)$).*)",
-      "destination": "/index.html"
-    }
+
+    { "source": "/recipes/:id", "has": [ { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit).*" } ], "destination": "/api/prerender/recipes/:id" },
+    { "source": "/recipes/:id", "has": [ { "type": "header", "key": "user-agent", "value": ".*(Facebot|facebot).*" } ], "destination": "/api/prerender/recipes/:id" },
+    { "source": "/recipes/:id", "has": [ { "type": "header", "key": "user-agent", "value": ".*(Twitterbot|twitterbot).*" } ], "destination": "/api/prerender/recipes/:id" },
+    { "source": "/recipes/:id", "has": [ { "type": "header", "key": "user-agent", "value": ".*(linkedinbot|LinkedInBot|Slackbot|slackbot|pinterest|Pinterest|discordbot|Discordbot|whatsapp|WhatsApp|telegram|Telegram).*" } ], "destination": "/api/prerender/recipes/:id" },
+    { "source": "/recipes/:id", "has": [ { "type": "header", "key": "user-agent", "value": ".*(bot|crawler|spider|Googlebot|bingbot|DuckDuckBot).*" } ], "destination": "/api/prerender/recipes/:id" },
+
+    { "source": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map|woff|woff2|ttf|otf)$).*)", "destination": "/index.html" }
   ]
 }

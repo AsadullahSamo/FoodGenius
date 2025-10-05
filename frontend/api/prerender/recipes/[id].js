@@ -19,11 +19,18 @@ export default async function handler(req, res) {
         fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
       });
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-OG-Source', 'prerender-fallback');
+      res.setHeader('X-Recipe-Found', 'false');
       res.status(200).send(fallbackHtml);
       return;
     }
 
-    const recipeRes = await fetch(`${apiBase.replace(/\/$/, '')}/recipes/${id}`, { headers: { 'Content-Type': 'application/json' } });
+    let recipeRes = await fetch(`${apiBase.replace(/\/$/, '')}/recipes/${id}`, { headers: { 'Content-Type': 'application/json' } });
+    if (!recipeRes.ok) {
+      // Retry once in case of backend cold start
+      await new Promise(r => setTimeout(r, 1500));
+      recipeRes = await fetch(`${apiBase.replace(/\/$/, '')}/recipes/${id}`, { headers: { 'Content-Type': 'application/json' } });
+    }
     if (!recipeRes.ok) {
       // Graceful fallback if API fails
       const fallbackHtml = buildHtml({
@@ -59,6 +66,8 @@ export default async function handler(req, res) {
     });
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('X-OG-Source', 'prerender');
+    res.setHeader('X-Recipe-Found', String(Boolean(recipe)));
     res.status(200).send(html);
   } catch (err) {
     const siteOrigin = process.env.SITE_ORIGIN || 'https://affordable-meals.vercel.app';
@@ -93,18 +102,20 @@ function escapeHtml(s) {
 function buildHtml({ siteOrigin, url, title, description, image, fbAppId }) {
   const esc = escapeHtml;
   const tags = [
-    `<meta property="og:site_name" content="FoodGenius" />`,
-    `<meta property="og:title" content="${esc(title)}" />`,
-    `<meta property="og:description" content="${esc(description)}" />`,
-    `<meta property="og:image" content="${esc(image)}" />`,
-    `<meta property="og:image:alt" content="${esc(title)}" />`,
-    `<meta property="og:type" content="article" />`,
-    `<meta property="og:url" content="${esc(url)}" />`,
-    `<meta property="og:locale" content="en_US" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${esc(title)}" />`,
-    `<meta name="twitter:description" content="${esc(description)}" />`,
-    `<meta name="twitter:image" content="${esc(image)}" />`
+    `<meta property=\"og:site_name\" content=\"FoodGenius\" />`,
+    `<meta property=\"og:title\" content=\"${esc(title)}\" />`,
+    `<meta property=\"og:description\" content=\"${esc(description)}\" />`,
+    `<meta property=\"og:image\" content=\"${esc(image)}\" />`,
+    `<meta property=\"og:image:width\" content=\"1200\" />`,
+    `<meta property=\"og:image:height\" content=\"630\" />`,
+    `<meta property=\"og:image:alt\" content=\"${esc(title)}\" />`,
+    `<meta property=\"og:type\" content=\"article\" />`,
+    `<meta property=\"og:url\" content=\"${esc(url)}\" />`,
+    `<meta property=\"og:locale\" content=\"en_US\" />`,
+    `<meta name=\"twitter:card\" content=\"summary_large_image\" />`,
+    `<meta name=\"twitter:title\" content=\"${esc(title)}\" />`,
+    `<meta name=\"twitter:description\" content=\"${esc(description)}\" />`,
+    `<meta name=\"twitter:image\" content=\"${esc(image)}\" />`
   ];
   if (fbAppId) tags.push(`<meta property="fb:app_id" content="${esc(fbAppId)}" />`);
 
