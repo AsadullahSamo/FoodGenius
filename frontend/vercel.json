@@ -1,19 +1,15 @@
 {
-  "routes": [
-    { "handle": "filesystem" },
+  "rewrites": [
     {
-      "src": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map)$).*)",
+      "source": "/recipes/:id",
       "has": [
-        { "type": "header", "key": "user-agent", "value": ".*(?i)(bot|crawler|spider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|pinterest|discordbot|whatsapp|telegram|embedly|quora link preview|vkShare|W3C_Validator|redditbot|Applebot|bingbot|Googlebot|Google-InspectionTool|DuckDuckBot).*" }
+        { "type": "header", "key": "user-agent", "value": "(?i)(bot|crawler|spider|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|pinterest|discordbot|whatsapp|telegram|embedly|quora link preview|vkShare|W3C_Validator|redditbot|Applebot|bingbot|Googlebot|Google-InspectionTool|DuckDuckBot)" }
       ],
-      "headers": {
-        "X-Prerender-Token": "33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV"
-      },
-      "dest": "https://service.prerender.io/https://affordable-meals.vercel.app/$1?token=33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV"
+      "destination": "/api/prerender/recipes/:id"
     },
     {
-      "src": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map)$).*)",
-      "dest": "/index.html"
+      "source": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map|woff|woff2|ttf|otf)$).*)",
+      "destination": "/index.html"
     }
   ]
 }
