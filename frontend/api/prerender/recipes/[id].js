@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     }
 
     const siteOrigin = process.env.SITE_ORIGIN || 'https://affordable-meals.vercel.app';
-    const apiBase = process.env.API_URL || process.env.VITE_API_URL || '';
+    const apiBase = process.env.API_URL || process.env.VITE_API_URL || 'https://affordablemeals.onrender.com/api';
     if (!apiBase) {
       // If API base is not configured, return a minimal fallback with site defaults
       const fallbackHtml = buildHtml({
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       url: `${siteOrigin}/recipes/${id}`,
       title,
       description,
-      image,
+      image: `${siteOrigin}/api/og/recipes/${id}`,
       fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
     });
 
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
       url: `${siteOrigin}${(req && req.url) || ''}`,
       title: 'FoodGenius - Discover Sustainable Recipes',
       description: 'Discover delicious and sustainable recipes with nutrition information and eco-friendly cooking tips.',
-      image: `${siteOrigin}/AffordableMeals.png`,
+      image: `${siteOrigin}/api/og/recipes/${(req && req.query && req.query.id) || ''}`,
       fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
