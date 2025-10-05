@@ -21,9 +21,14 @@ const SeoTags: React.FC<SeoTagsProps> = ({
   const siteName = 'FoodGenius';
   const defaultDescription = 'Discover delicious and sustainable recipes on FoodGenius';
   const finalDescription = description || defaultDescription;
-  const defaultImage = `${window.location.origin}/AffordableMeals.png`;
-  const finalImage = image || defaultImage;
-  const fullUrl = url.startsWith('http') ? url : `${window.location.origin}${url}`;
+
+  // Ensure absolute URLs for images and canonical URL so crawlers resolve correctly
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://affordable-meals.vercel.app';
+  const defaultImage = `${origin}/AffordableMeals.png`;
+  const finalImage = image
+    ? (image.startsWith('http') ? image : `${origin}${image.startsWith('/') ? '' : '/'}${image}`)
+    : defaultImage;
+  const fullUrl = url.startsWith('http') ? url : `${origin}${url.startsWith('/') ? '' : '/'}${url}`;
   
   return (
     <Helmet>
@@ -44,6 +49,8 @@ const SeoTags: React.FC<SeoTagsProps> = ({
       <meta property="og:url" content={fullUrl} />
       <meta property="og:type" content={type} />
       <meta property="og:locale" content="en_US" />
+      <meta property="og:image:alt" content={title} />
+      {fbAppId && <meta property="fb:app_id" content={fbAppId} />}
 
       {/* Twitter Card Tags */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -51,9 +58,6 @@ const SeoTags: React.FC<SeoTagsProps> = ({
       <meta name="twitter:description" content={finalDescription} />
       <meta name="twitter:image" content={finalImage} />
       <meta name="twitter:url" content={fullUrl} />
-      
-      {/* WhatsApp specific (uses Open Graph) */}
-      <meta property="og:image:alt" content={title} />
       
       {/* Additional meta for better sharing */}
       <meta name="theme-color" content="#10b981" />
