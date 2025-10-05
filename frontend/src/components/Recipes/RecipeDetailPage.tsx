@@ -4,11 +4,13 @@ import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, Zap, Globe2 } from 'lucid
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import { Skeleton } from '../Common/ui/Skeleton';
 import ReviewCard from '../Community/ReviewCard';
-import SocialShareButton from '../shared/SocialShareButton';
+import SocialShareButtons from '../shared/SocialShareButtons';
 import { getRecipeStats } from '../../services/communityApiService';
 import api from '../../services/api';
 import type { Recipe } from '../../types/dashboard';
 import type { RecipeStats } from '../../types/community';
+import SeoTags from '../shared/SeoTags';
+import type { ShareData } from '../../services/socialSharingService';
 
 interface Review {
   id: string;
@@ -48,6 +50,21 @@ export default function RecipeDetailPage() {
       }
     })();
   }, [id]);
+
+  // Prepare share data for the recipe
+  const getShareData = (): ShareData | null => {
+    if (!recipe) return null;
+    
+    const description = recipe.description || 
+      `Check out this delicious ${recipe.title} recipe! Sustainability score: ${recipe.sustainabilityScore}/100. ${recipe.instructions ? recipe.instructions.substring(0, 100) + '...' : ''}`;
+    
+    return {
+      title: recipe.title,
+      description,
+      url: `${window.location.origin}/recipes/${recipe.id}`,
+      image: recipe.imageUrl || undefined
+    };
+  };
 
   if (loading) return (
     <div className="min-h-screen bg-gray-50">
@@ -91,8 +108,20 @@ export default function RecipeDetailPage() {
     </div>
   );
 
+  const shareData = getShareData();
+
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* SEO Tags for social sharing */}
+      {recipe && (
+        <SeoTags
+          title={recipe.title}
+          description={recipe.description || `Check out this delicious ${recipe.title} recipe! Sustainability score: ${recipe.sustainabilityScore}/100. ${recipe.instructions ? recipe.instructions.substring(0, 100) + '...' : ''}`}
+          image={recipe.imageUrl}
+          url={`/recipes/${recipe.id}`}
+          keywords={`recipe, ${recipe.title}, sustainable food, cooking, nutrition`}
+        />
+      )}
       {/* Hero Section with Image */}
       <div className="relative h-80 bg-gradient-to-br from-green-100 to-emerald-100 overflow-hidden">
         {recipe.imageUrl ? (
@@ -109,32 +138,26 @@ export default function RecipeDetailPage() {
             <ChefHat className="h-24 w-24 text-white/80" />
           </div>
         )}
-        
+
         {/* Overlay Content */}
         <div className="absolute inset-0 flex items-end">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <Link
-                  to="/my-recipes"
-                  className="inline-flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white mb-4"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="text-sm font-medium">Back to My Recipes</span>
-                </Link>
-                <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
-              </div>
-              
-              <div className="flex items-center justify-center p-1 bg-white/10 rounded-full">
-                <SocialShareButton
-                  url={`${window.location.origin}/recipes/${recipe.id}`}
-                  title={recipe.title}
-                  recipeTitle={recipe.title}
-                  recipeId={recipe.id}
-                  text={`Check out this amazing recipe: ${recipe.title}`}
-                />
-              </div>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-8 flex justify-between items-center">
+            <div>
+              <Link
+                to="/my-recipes"
+                className="inline-flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white mb-4"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="text-sm font-medium">Back to My Recipes</span>
+              </Link>
+              <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
             </div>
+
+            {/* Share Button */}
+            <SocialShareButtons 
+              shareData={shareData} 
+              className="" 
+            />
           </div>
         </div>
       </div>
@@ -155,13 +178,13 @@ export default function RecipeDetailPage() {
                       <div className="text-blue-600 text-sm">Prep Time</div>
                     </div>
                   )}
-                  
+
                   <div className="text-center p-4 bg-green-50 rounded-xl">
                     <Leaf className="h-8 w-8 text-green-600 mx-auto mb-2" />
                     <div className="font-bold text-green-700 text-lg">{recipe.sustainabilityScore}/100</div>
                     <div className="text-green-600 text-sm">Sustainability</div>
                   </div>
-                  
+
                   {recipe.nutritionInfo?.calories && (
                     <div className="text-center p-4 bg-orange-50 rounded-xl">
                       <Zap className="h-8 w-8 text-orange-600 mx-auto mb-2" />
@@ -169,7 +192,7 @@ export default function RecipeDetailPage() {
                       <div className="text-orange-600 text-sm">Calories</div>
                     </div>
                   )}
-                  
+
                   {stats && (
                     <div className="text-center p-4 bg-yellow-50 rounded-xl">
                       <Star className="h-8 w-8 text-yellow-600 mx-auto mb-2" />
@@ -271,18 +294,26 @@ export default function RecipeDetailPage() {
                 <CardBody>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
-                      <div className="flex items-center space-x-2">
-                        <Star className="h-5 w-5 text-yellow-500" />
-                        <span className="text-gray-700">Average Rating</span>
+                      <div className="flex items-center space-x-2 text-yellow-700 font-semibold">
+                        <Star className="h-5 w-5" />
+                        <span>Average Rating</span>
                       </div>
-                      <span className="font-bold text-yellow-600">{stats.averageRating.toFixed(1)}</span>
+                      <span>{stats.averageRating.toFixed(1)}</span>
                     </div>
-                    
                     <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                      <span className="text-gray-700">Reviews</span>
-                      <span className="font-bold text-blue-600">{stats.reviewCount}</span>
+                      <div className="flex items-center space-x-2 text-blue-700 font-semibold">
+                        <Users className="h-5 w-5" />
+                        <span>Number of Reviews</span>
+                      </div>
+                      <span>{stats.reviewCount}</span>
                     </div>
-                    
+                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                      <div className="flex items-center space-x-2 text-green-700 font-semibold">
+                        <Globe2 className="h-5 w-5" />
+                        <span>Unique Reviewers</span>
+                      </div>
+                      {/* <span>{stats.uniqueReviewers}</span> */}
+                    </div>
                   </div>
                 </CardBody>
               </Card>
@@ -291,29 +322,18 @@ export default function RecipeDetailPage() {
             {/* Reviews */}
             <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
               <CardHeader title={
-                <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center space-x-3">
-                    <Star className="h-5 w-5 text-green-600" />
-                    <h3 className="font-bold text-gray-900">Reviews ({reviews.length})</h3>
-                  </div>
+                <div className="flex items-center space-x-3">
+                  <Users className="h-5 w-5 text-green-600" />
+                  <h3 className="font-bold text-gray-900">Reviews</h3>
                 </div>
               } />
-              <CardBody>
-                {reviews.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Star className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 mb-2">No reviews yet</p>
-                    <p className="text-sm text-gray-400">Be the first to review this recipe!</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {reviews.map(review => (
-                      <div key={review.id} className="border-l-4 border-green-500 pl-4">
-                        <ReviewCard review={review} />
-                      </div>
-                    ))}
-                  </div>
+              <CardBody className="space-y-4">
+                {reviews.length === 0 && (
+                  <p className="text-gray-600">No reviews yet. Be the first to review!</p>
                 )}
+                {reviews.map((review) => (
+                  <ReviewCard key={review.id} review={review} />
+                ))}
               </CardBody>
             </Card>
           </div>

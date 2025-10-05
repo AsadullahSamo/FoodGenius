@@ -1,0 +1,9 @@
+{
+  "prerenderToken": "33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV",
+  "routes": [
+    "/recipes/*"
+  ],
+  "userAgent": "Prerender (+https://github.com/prerender/prerender)",
+  "renderAfterTime": 2000,
+  "renderAfterDocumentEvent": "prerender-ready"
+}

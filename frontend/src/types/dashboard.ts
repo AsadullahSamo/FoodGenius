@@ -22,6 +22,7 @@ export interface Recipe {
   id: string;
   userId?: string;
   title: string;
+  description?: string;
   ingredients: Ingredient[];
   instructions?: string;
   prepTime?: number;

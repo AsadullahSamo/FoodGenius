@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, MessageSquare, Loader2, Send } from 'lucide-react';
-import SocialShareButton from '../shared/SocialShareButton';
 import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/dashboard';
 import useAuthStore from '../../stores/authStore';
@@ -25,6 +24,7 @@ interface RecipeReview {
 }
 
 interface RecipeWithReviews extends Recipe {
+  description: string | undefined;
   reviewCount?: number;
   averageRating?: number;
   reviews?: RecipeReview[];
@@ -415,15 +415,6 @@ const ExistingRecipesPage: React.FC = () => {
                           </div>
                         )}
                         
-                        {/* Share Button Overlay */}
-                        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <SocialShareButton
-                            url={window.location.origin + `/recipes/${recipe.id}`}
-                            title={recipe.title}
-                            recipeTitle={recipe.title}
-                            recipeId={recipe.id}
-                          />
-                        </div>
                       </div>
 
                       {/* Recipe Content */}
@@ -501,14 +492,6 @@ const ExistingRecipesPage: React.FC = () => {
                               <span>Rate</span>
                             </button>
                             
-                            <div>
-                              <SocialShareButton
-                                url={window.location.origin + `/recipes/${recipe.id}`}
-                                title={recipe.title}
-                                recipeTitle={recipe.title}
-                                recipeId={recipe.id}
-                              />
-                            </div>
                           </div>
                         </div>
                       </div>

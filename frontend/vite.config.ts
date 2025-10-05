@@ -15,4 +15,10 @@ export default defineConfig({
       '@/utils': path.resolve(__dirname, './src/utils'),
     },
   },
+  server: {
+    allowedHosts: [
+      'southward-supplest-isabell.ngrok-free.dev',
+      // You can add others here too if needed
+    ],
+  },
 });

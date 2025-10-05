@@ -5,6 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AffordableMeals</title>
+    
+    <!-- Prerender.io for social media link previews -->
+    <script>
+      window.prerenderReady = false;
+      (function(d, s, id) {
+        if (navigator.userAgent.indexOf('Prerender') > -1) {
+          setTimeout(function() {
+            window.prerenderReady = true;
+          }, 2000);
+        } else {
+          window.prerenderReady = true;
+        }
+      })(document, 'script', 'prerender');
+    </script>
+    
     <script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=68e27edef57dfd1a77a9d36c&product=inline-share-buttons' async='async'></script>
   </head>
   <body>
