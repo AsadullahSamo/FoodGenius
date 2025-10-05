@@ -1,5 +1,30 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/" }
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|bot|crawler|spider|scraper).*"
+        }
+      ],
+      "destination": "https://service.prerender.io/https://affordable-meals.vercel.app/$1?prerenderToken=33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV"
+    },
+    {
+      "source": "/(.*)", 
+      "destination": "/"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/recipes/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    }
   ]
 }

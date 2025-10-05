@@ -1,9 +1,15 @@
 {
   "prerenderToken": "33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV",
   "routes": [
-    "/recipes/*"
+    "/",
+    "/recipes/*",
+    "/my-recipes",
+    "/dashboard"
   ],
   "userAgent": "Prerender (+https://github.com/prerender/prerender)",
-  "renderAfterTime": 2000,
-  "renderAfterDocumentEvent": "prerender-ready"
+  "renderAfterTime": 3000,
+  "renderAfterDocumentEvent": "prerender-ready",
+  "waitForSelector": "[data-prerender-ready]",
+  "followRedirects": true,
+  "cacheRefreshRate": 3600
 }
