@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { recordShare } from '../../services/sharesService';
+import { useRef, useState } from 'react';
 
 interface SocialShareButtonProps {
   url: string;
@@ -11,17 +10,11 @@ interface SocialShareButtonProps {
   disabledReason?: string;
 }
 
-export default function SocialShareButton({ url: _url, title, text, recipeTitle, recipeId, canShare = true, disabledReason }: SocialShareButtonProps) {
+export default function SocialShareButton({ url: _url, title, text: _text, recipeTitle, recipeId: _recipeId, canShare = true, disabledReason }: SocialShareButtonProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const label = recipeTitle ?? title ?? 'this recipe';
 
-  useEffect(() => {
-    if (open && recipeId) {
-      // Count a share when the user opens share options
-      recordShare({ recipeId, contentType: 'recipe', caption: text, platformsShared: ['sharethis'], communityVisibility: true }).catch(() => {});
-    }
-  }, [open, recipeId, text]);
 
   return (
     <div className="relative" ref={containerRef}>

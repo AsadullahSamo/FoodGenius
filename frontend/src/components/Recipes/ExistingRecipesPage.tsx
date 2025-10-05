@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ChefHat, Loader2, Clock, Leaf, Share2, Users, ArrowLeft, User, Star, MessageSquare, Send } from 'lucide-react';
+import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, MessageSquare, Loader2, Send } from 'lucide-react';
+import SocialShareButton from '../shared/SocialShareButton';
 import { Link } from 'react-router-dom';
 import type { Recipe } from '../../types/dashboard';
 import useAuthStore from '../../stores/authStore';
@@ -230,29 +231,6 @@ const ExistingRecipesPage: React.FC = () => {
     }
   };
 
-  const handleShareRecipe = async (recipe: RecipeWithReviews) => {
-    if (!user) return;
-
-    try {
-      // Use Web Share API if available
-      if (navigator.share) {
-        await navigator.share({
-          title: recipe.title,
-          text: `Check out this delicious ${recipe.title}! 🍽️ Sustainability score: ${recipe.sustainabilityScore}/100 🌱`,
-          url: window.location.origin + `/recipes/${recipe.id}`
-        });
-        showToast('Recipe shared successfully! 🎉', 'success');
-      } else {
-        // Fallback to copying URL to clipboard
-        const url = window.location.origin + `/recipes/${recipe.id}`;
-        await navigator.clipboard.writeText(url);
-        showToast('Recipe URL copied to clipboard!', 'info');
-      }
-    } catch (error) {
-      console.error('Failed to share recipe:', error);
-      showToast('Failed to share recipe. Please try again.', 'error');
-    }
-  };
 
   
   const renderStars = (rating: number, interactive = false, onStarClick?: (star: number) => void) => {
@@ -391,7 +369,6 @@ const ExistingRecipesPage: React.FC = () => {
                         </div>
                         <div className="flex items-center space-x-1 text-green-600 group-hover:text-green-700 transition-colors">
                           <span className="text-sm font-medium">View Recipes</span>
-                          <User className="h-4 w-4" />
                         </div>
                       </div>
                     </div>
@@ -440,12 +417,12 @@ const ExistingRecipesPage: React.FC = () => {
                         
                         {/* Share Button Overlay */}
                         <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                          <button 
-                            onClick={() => handleShareRecipe(recipe)}
-                            className="p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-lg hover:bg-white transition-colors"
-                          >
-                            <Share2 className="h-4 w-4 text-green-600" />
-                          </button>
+                          <SocialShareButton
+                            url={window.location.origin + `/recipes/${recipe.id}`}
+                            title={recipe.title}
+                            recipeTitle={recipe.title}
+                            recipeId={recipe.id}
+                          />
                         </div>
                       </div>
 
@@ -524,13 +501,14 @@ const ExistingRecipesPage: React.FC = () => {
                               <span>Rate</span>
                             </button>
                             
-                            <button
-                              onClick={() => handleShareRecipe(recipe)}
-                              className="flex items-center space-x-1 px-3 py-1 text-green-600 hover:text-green-700 hover:bg-green-50 rounded-lg transition-colors text-sm"
-                            >
-                              <Share2 className="h-4 w-4" />
-                              <span>Share</span>
-                            </button>
+                            <div>
+                              <SocialShareButton
+                                url={window.location.origin + `/recipes/${recipe.id}`}
+                                title={recipe.title}
+                                recipeTitle={recipe.title}
+                                recipeId={recipe.id}
+                              />
+                            </div>
                           </div>
                         </div>
                       </div>

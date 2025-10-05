@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Users, Trophy, Activity } from 'lucide-react';
 import { getTrending, getLeaderboard } from '../../services/communityApiService';
 import type { CommunityActivity, LeaderboardEntry } from '../../types/community';
-import ReviewCard from './ReviewCard';
-import RecipeStatsWidget from './RecipeStatsWidget';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import CommunityFilters from './CommunityFilters';
 import { userService } from '../../services/userService';
@@ -19,6 +17,7 @@ export default function CommunityPage() {
   const [timeWindow, setTimeWindow] = useState<'7d' | '14d' | '30d'>('14d');
   const [userName, setUserName] = useState<Record<string, string>>({});
   const [recipeTitle, setRecipeTitle] = useState<Record<string, string>>({});
+  const [reviewComment, setReviewComment] = useState<Record<string, string>>({});
 
   useEffect(() => {
     (async () => {
@@ -66,6 +65,34 @@ export default function CommunityPage() {
         }
       }
       setRecipeTitle(prev => ({ ...prev, ...m }));
+    })();
+  }, [feedItems]);
+
+  // Fetch review comment previews for review activities in the feed
+  useEffect(() => {
+    (async () => {
+      const items = (feedItems || []).filter(i => i.activityType === 'review_created' && i.metadata && (i.metadata as any).reviewId && i.resourceId);
+      if (items.length === 0) return;
+      // Group reviewIds by recipeId to minimize calls
+      const byRecipe = new Map<string, string[]>();
+      for (const it of items) {
+        const rid = String((it.metadata as any).reviewId);
+        const recId = String(it.resourceId);
+        const arr = byRecipe.get(recId) || [];
+        if (!arr.includes(rid)) arr.push(rid);
+        byRecipe.set(recId, arr);
+      }
+      const out: Record<string, string> = {};
+      for (const [recId, rids] of byRecipe.entries()) {
+        try {
+          const reviews = await recipesService.getRecipeReviews(recId, { limit: 100 });
+          for (const rid of rids) {
+            const rv = reviews.find(x => String(x.id) === rid);
+            if (rv && rv.comment) out[rid] = String(rv.comment);
+          }
+        } catch {}
+      }
+      if (Object.keys(out).length) setReviewComment(prev => ({ ...prev, ...out }));
     })();
   }, [feedItems]);
 
@@ -208,18 +235,43 @@ export default function CommunityPage() {
                     <CardBody className="space-y-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center text-white font-semibold">
-                            {it.userId.charAt(0).toUpperCase()}
-                          </div>
+                          {(() => {
+                            const name = userName[it.userId] || '';
+                            const initial = (name.trim()[0] || it.userId[0] || 'U').toUpperCase();
+                            const colors = [
+                              'from-green-400 to-emerald-500',
+                              'from-blue-400 to-indigo-500',
+                              'from-rose-400 to-pink-500',
+                              'from-amber-400 to-orange-500',
+                              'from-teal-400 to-cyan-500',
+                              'from-purple-400 to-fuchsia-500',
+                              'from-lime-400 to-green-600',
+                              'from-sky-400 to-blue-600',
+                            ];
+                            const idx = Math.abs(Array.from((name || it.userId)).reduce((a, c) => a + c.charCodeAt(0), 0)) % colors.length;
+                            const bg = colors[idx];
+                            return (
+                              <div className={`w-10 h-10 bg-gradient-to-br ${bg} rounded-full flex items-center justify-center text-white font-semibold`}>
+                                {initial}
+                              </div>
+                            );
+                          })()}
                           <div>
                             <div className="text-sm font-semibold text-gray-800">
                               {(userName[it.userId] || `User ${it.userId.slice(0, 8)}`)}
-                              <span className="ml-2 text-gray-500 capitalize">{it.activityType.replace(/_/g, ' ')}</span>
                             </div>
                             <div className="text-xs text-gray-500">
                               {new Date(it.createdAt || '').toLocaleString()}
                             </div>
                           </div>
+                        </div>
+                        <div className="text-xs font-semibold">
+                          {it.activityType === 'review_created' && (
+                            <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-600">wrote Review</span>
+                          )}
+                          {it.activityType === 'recipe_shared' && (
+                            <span className="px-2 py-1 rounded-full bg-purple-50 text-purple-600">shared Recipe</span>
+                          )}
                         </div>
                       </div>
                       
@@ -233,26 +285,15 @@ export default function CommunityPage() {
                         </div>
                       )}
                       
-                      {isReview ? (
-                        <div className="border-l-4 border-green-500 pl-4">
-                          <ReviewCard
-                            review={{
-                              id: String(meta.reviewId),
-                              userId: it.userId,
-                              recipeId: String(it.resourceId || ''),
-                              rating: Number(meta.rating || 0),
-                              isModerated: false,
-                              createdAt: it.createdAt,
-                            }}
-                          />
+                      {isReview && (
+                        <div className="border-l-4 border-green-500 pl-4 text-sm text-gray-700">
+                          {(reviewComment[String(meta.reviewId)] || '').trim().length > 0 ? (
+                            <p className="whitespace-pre-wrap">{(reviewComment[String(meta.reviewId)] || '').slice(0, 220)}{(reviewComment[String(meta.reviewId)] || '').length > 220 ? '…' : ''}</p>
+                          ) : (
+                            <p className="italic text-gray-400">No comment provided.</p>
+                          )}
                         </div>
-                      ) : null}
-                      
-                      {it.resourceType === 'recipe' && it.resourceId ? (
-                        <div className="bg-green-50 p-3 rounded-lg">
-                          <RecipeStatsWidget recipeId={String(it.resourceId)} />
-                        </div>
-                      ) : null}
+                      )}
                     </CardBody>
                   </Card>
                 );
