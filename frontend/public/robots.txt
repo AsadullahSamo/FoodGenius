@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 
+# Explicitly allow common social crawlers and prerender agent
 User-agent: facebookexternalhit
 Allow: /
 
@@ -8,6 +9,9 @@ User-agent: Twitterbot
 Allow: /
 
 User-agent: LinkedInBot
+Allow: /
+
+User-agent: Prerender
 Allow: /
 
 Sitemap: https://affordable-meals.vercel.app/sitemap.xml

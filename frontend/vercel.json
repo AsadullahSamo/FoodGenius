@@ -9,7 +9,7 @@
       "headers": {
         "X-Prerender-Token": "33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV"
       },
-      "dest": "https://service.prerender.io/https://affordable-meals.vercel.app/$1"
+      "dest": "https://service.prerender.io/https://affordable-meals.vercel.app/$1?prerenderToken=33erXeui9MGJcji3uMVHNdrIIRf_6mknwRZae4GKoh6SH9YTV"
     },
     {
       "src": "/((?!.*\\.(?:js|css|png|jpg|jpeg|gif|svg|webp|ico|json|txt|map)$).*)",
