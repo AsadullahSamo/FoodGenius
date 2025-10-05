@@ -6,11 +6,12 @@ interface SocialShareButtonProps {
   title?: string;
   text?: string;
   recipeTitle?: string;
+  recipeId?: string;
   canShare?: boolean;
   disabledReason?: string;
 }
 
-export default function SocialShareButton({ url, title, text, recipeTitle, canShare = true, disabledReason }: SocialShareButtonProps) {
+export default function SocialShareButton({ url, title, text, recipeTitle, recipeId, canShare = true, disabledReason }: SocialShareButtonProps) {
   const [open, setOpen] = useState(false);
   const label = recipeTitle ?? title ?? 'this recipe';
 
@@ -33,6 +34,7 @@ export default function SocialShareButton({ url, title, text, recipeTitle, canSh
         onClose={() => setOpen(false)}
         recipeTitle={label}
         recipeUrl={url}
+        recipeId={recipeId}
         defaultMessage={text}
       />
     </div>

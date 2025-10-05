@@ -21,12 +21,3 @@ export async function getRecipeStats(recipeId: string): Promise<RecipeStats> {
   return res.data.data as RecipeStats;
 }
 
-export async function follow(userId: string) {
-  const res = await api.post('/community/follow', { userId });
-  return res.data;
-}
-
-export async function unfollow(userId: string) {
-  const res = await api.post('/community/unfollow', { userId });
-  return res.data;
-}

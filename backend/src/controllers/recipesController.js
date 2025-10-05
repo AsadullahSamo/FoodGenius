@@ -17,8 +17,12 @@ export async function createRecipe(req, res, next) {
 
 export async function listRecipes(req, res, next) {
   try {
-    const { limit, offset } = req.query;
-    const rows = await recipesService.listRecipes({ limit: Number(limit) || 20, offset: Number(offset) || 0 });
+    const { limit, offset, userId } = req.query;
+    const rows = await recipesService.listRecipes({ 
+      limit: Number(limit) || 20, 
+      offset: Number(offset) || 0,
+      userId: userId || undefined
+    });
     return res.json({ success: true, data: rows });
   } catch (err) {
     next(err);

@@ -182,3 +182,17 @@ export async function updateProfile(userId, payload) {
     profileCompleted: updated.profileCompleted || updated.profile_completed,
   };
 }
+
+export async function getAllUsers({ limit = 100, offset = 0 } = {}) {
+  const userRows = await db.select({
+    id: users.id,
+    name: users.name,
+    createdAt: users.createdAt
+  }).from(users).limit(limit).offset(offset);
+  
+  return userRows.map(user => ({
+    id: user.id,
+    name: user.name,
+    createdAt: user.createdAt
+  }));
+}

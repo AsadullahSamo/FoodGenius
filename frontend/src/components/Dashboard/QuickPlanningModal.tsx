@@ -795,14 +795,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                 <dt>Reviews</dt>
                                 <dd>{stats.reviewCount}</dd>
                               </div>
-                              <div className="flex items-center justify-between">
-                                <dt>Helpful votes</dt>
-                                <dd>{stats.helpfulVotes}</dd>
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <dt>Shares</dt>
-                                <dd>{stats.shareCount}</dd>
-                              </div>
                             </dl>
                           ) : (
                             <p className="text-xs text-gray-500">Loading community stats…</p>

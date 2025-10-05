@@ -12,7 +12,6 @@ const FILTER_OPTIONS: Array<{ value: CommunityFiltersProps['filterType']; label:
   { value: 'review_created', label: 'Reviews' },
   { value: 'recipe_shared', label: 'Shares' },
   { value: 'achievement_earned', label: 'Achievements' },
-  { value: 'helpful_vote_given', label: 'Helpful votes' },
 ];
 
 const TIME_OPTIONS: Array<{ value: CommunityFiltersProps['timeWindow']; label: string }> = [

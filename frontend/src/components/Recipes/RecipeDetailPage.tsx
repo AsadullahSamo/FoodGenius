@@ -1,9 +1,10 @@
 import { useParams, Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, Share2, Zap, Globe2 } from 'lucide-react';
+import { Clock, Users, Leaf, ChefHat, ArrowLeft, Star, Zap, Globe2 } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import { Skeleton } from '../Common/ui/Skeleton';
 import ReviewCard from '../Community/ReviewCard';
+import SocialShareButton from '../shared/SocialShareButton';
 import { getRecipeStats } from '../../services/communityApiService';
 import api from '../../services/api';
 import type { Recipe } from '../../types/dashboard';
@@ -15,7 +16,6 @@ interface Review {
   recipeId: string;
   rating: number;
   comment?: string;
-  helpfulnessVotes?: number;
   isModerated?: boolean;
   createdAt?: string;
 }
@@ -125,9 +125,15 @@ export default function RecipeDetailPage() {
                 <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
               </div>
               
-              <button className="p-3 bg-white/10 hover:bg-white/20 rounded-full transition-colors text-white">
-                <Share2 className="h-6 w-6" />
-              </button>
+              <div className="flex items-center justify-center p-1 bg-white/10 rounded-full">
+                <SocialShareButton
+                  url={`${window.location.origin}/recipes/${recipe.id}`}
+                  title={recipe.title}
+                  recipeTitle={recipe.title}
+                  recipeId={recipe.id}
+                  text={`Check out this amazing recipe: ${recipe.title}`}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -277,15 +283,6 @@ export default function RecipeDetailPage() {
                       <span className="font-bold text-blue-600">{stats.reviewCount}</span>
                     </div>
                     
-                    <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                      <span className="text-gray-700">Helpful Votes</span>
-                      <span className="font-bold text-green-600">{stats.helpfulVotes}</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-                      <span className="text-gray-700">Shares</span>
-                      <span className="font-bold text-purple-600">{stats.shareCount}</span>
-                    </div>
                   </div>
                 </CardBody>
               </Card>

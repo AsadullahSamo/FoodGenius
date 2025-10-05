@@ -26,11 +26,9 @@ export default function RecipeStatsWidget({ recipeId }: { recipeId: string }) {
   return (
     <Card role="region" ariaLabel="Recipe stats">
       <CardBody>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <StatTile label="Reviews" value={stats.reviewCount} />
           <StatTile label="Avg Rating" value={stats.averageRating} />
-          <StatTile label="Helpful" value={stats.helpfulVotes} />
-          <StatTile label="Shares" value={stats.shareCount} />
         </div>
       </CardBody>
     </Card>

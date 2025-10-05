@@ -4,10 +4,9 @@ import type { CommunityActivity } from '../../types/community';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import { EmptyState } from '../Common/ui/EmptyState';
 import { ErrorCallout } from '../Common/ui/ErrorCallout';
-import { Button } from '../Common/ui/Button';
 import { Skeleton } from '../Common/ui/Skeleton';
 
-export default function Trending({ limit = 10, showFollow = false, onFollow }: { limit?: number; showFollow?: boolean; onFollow?: (userId: string) => void }) {
+export default function Trending({ limit = 10 }: { limit?: number }) {
   const [items, setItems] = useState<CommunityActivity[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,11 +33,6 @@ export default function Trending({ limit = 10, showFollow = false, onFollow }: {
                 <div className="text-gray-700">
                   {it.activityType.replace('_',' ')} • {it.userId.slice(0,8)}
                 </div>
-                {showFollow && (
-                  <Button variant="secondary" className="text-xs py-0.5" onClick={() => onFollow?.(it.userId)}>
-                    Follow
-                  </Button>
-                )}
               </li>
             ))}
           </ul>

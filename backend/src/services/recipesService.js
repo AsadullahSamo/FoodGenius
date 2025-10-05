@@ -18,8 +18,14 @@ export async function createRecipe({ userId, title, ingredients, instructions, p
   return row;
 }
 
-export async function listRecipes({ limit = 20, offset = 0 } = {}) {
-  const rows = await db.select().from(recipes).limit(limit).offset(offset);
+export async function listRecipes({ limit = 20, offset = 0, userId } = {}) {
+  let query = db.select().from(recipes);
+  
+  if (userId) {
+    query = query.where(eq(recipes.userId, userId));
+  }
+  
+  const rows = await query.limit(limit).offset(offset);
   return rows;
 }
 

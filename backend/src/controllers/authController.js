@@ -55,3 +55,13 @@ export async function getMe(req, res, next) {
     next(err);
   }
 }
+
+export async function getAllUsers(req, res, next) {
+  try {
+    const { limit, offset } = req.query;
+    const users = await authService.getAllUsers({ limit: Number(limit) || 100, offset: Number(offset) || 0 });
+    return res.json({ success: true, data: users });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -6,7 +6,6 @@ import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
 import RecipeCard from './RecipeCard';
 import type { Recipe } from '../../types/dashboard';
-import CommunityWidget from './CommunityWidget';
 
 const getSustainabilityColor = (score: number) =>
   score >= 80 ? 'text-green-600' : score >= 50 ? 'text-yellow-600' : 'text-red-600';
@@ -471,7 +470,6 @@ const DashboardSections: React.FC = () => {
           </div>
         )}
       </section>
-  <CommunityWidget />
       </div>
       
       <div className="mt-6">

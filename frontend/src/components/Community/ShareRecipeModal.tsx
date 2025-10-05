@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { X, Globe, Copy } from 'lucide-react';
 import { shareContent } from '../../services/socialSharingService';
+import { recordShare } from '../../services/sharesService';
 import { useToast } from '../../hooks/useToast';
 
 interface ShareRecipeModalProps {
   open: boolean;
   recipeTitle: string;
   recipeUrl: string;
+  recipeId?: string;
   defaultMessage?: string;
   onClose: () => void;
 }
@@ -16,7 +18,7 @@ const PLATFORMS = [
   { id: 'copy', label: 'Copy Link', icon: Copy }
 ];
 
-export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, defaultMessage, onClose }: ShareRecipeModalProps) {
+export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, recipeId, defaultMessage, onClose }: ShareRecipeModalProps) {
   const { show } = useToast();
   const [message, setMessage] = useState(defaultMessage ?? 'Loved this AI-crafted dish on AffordableMeals!');
   const [selectedPlatform, setSelectedPlatform] = useState<'web' | 'copy'>('web');
@@ -32,6 +34,22 @@ export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, default
   const SelectedIcon = PLATFORMS.find(p => p.id === selectedPlatform)?.icon ?? Globe;
 
   const share = async () => {
+    try {
+      // Record the share action in the backend
+      if (recipeId) {
+        await recordShare({
+          recipeId,
+          contentType: 'recipe',
+          caption: message,
+          platformsShared: [selectedPlatform],
+          communityVisibility: true
+        });
+      }
+    } catch (error) {
+      console.error('Failed to record share:', error);
+      // Continue with share even if recording fails
+    }
+
     if (selectedPlatform === 'copy') {
       if ('clipboard' in navigator) {
         await navigator.clipboard.writeText(`${recipeTitle} - ${recipeUrl}`);
