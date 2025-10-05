@@ -50,7 +50,6 @@ const SeoTags: React.FC<SeoTagsProps> = ({
       <meta property="og:type" content={type} />
       <meta property="og:locale" content="en_US" />
       <meta property="og:image:alt" content={title} />
-      {fbAppId && <meta property="fb:app_id" content={fbAppId} />}
 
       {/* Twitter Card Tags */}
       <meta name="twitter:card" content="summary_large_image" />
