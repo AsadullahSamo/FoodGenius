@@ -61,7 +61,7 @@ export default async function handler(req, res) {
       url: `${siteOrigin}/recipes/${id}`,
       title,
       description,
-      image: `${siteOrigin}/api/og/recipes/${id}`,
+      image: `${siteOrigin}/api/og2/recipes/${id}`,
       fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
     });
 
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       url: `${siteOrigin}${(req && req.url) || ''}`,
       title: 'FoodGenius - Discover Sustainable Recipes',
       description: 'Discover delicious and sustainable recipes with nutrition information and eco-friendly cooking tips.',
-      image: `${siteOrigin}/api/og/recipes/${(req && req.query && req.query.id) || ''}`,
+      image: `${siteOrigin}/api/og2/recipes/${(req && req.query && req.query.id) || ''}`,
       fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
     });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

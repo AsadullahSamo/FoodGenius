@@ -15,5 +15,6 @@ User-agent: Prerender
 Allow: /
 
 Allow: /api/og/*
+Allow: /api/og2/*
 
 Sitemap: https://affordable-meals.vercel.app/sitemap.xml
