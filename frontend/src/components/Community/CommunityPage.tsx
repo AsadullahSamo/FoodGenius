@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Users, Trophy, Activity } from 'lucide-react';
-import { getFeed, getLeaderboard } from '../../services/communityApiService';
+import { getTrending, getLeaderboard } from '../../services/communityApiService';
 import type { CommunityActivity, LeaderboardEntry } from '../../types/community';
 import ReviewCard from './ReviewCard';
 import RecipeStatsWidget from './RecipeStatsWidget';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import CommunityFilters from './CommunityFilters';
+import { userService } from '../../services/userService';
+import { recipesService } from '../../services/recipesService';
 
 export default function CommunityPage() {
   const [activeTab, setActiveTab] = useState<'feed' | 'leaderboard'>('feed');
@@ -14,17 +16,18 @@ export default function CommunityPage() {
   const [leaderboardItems, setLeaderboardItems] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filterType, setFilterType] = useState<'all' | CommunityActivity['activityType']>('all');
   const [timeWindow, setTimeWindow] = useState<'7d' | '14d' | '30d'>('14d');
+  const [userName, setUserName] = useState<Record<string, string>>({});
+  const [recipeTitle, setRecipeTitle] = useState<Record<string, string>>({});
 
   useEffect(() => {
     (async () => {
       try {
-        const [feed, leaderboard] = await Promise.all([
-          getFeed(),
+        const [allActivity, leaderboard] = await Promise.all([
+          getTrending({ limit: 50 }), // use global activity as the community feed
           getLeaderboard({ limit: 20 })
         ]);
-        setFeedItems(feed);
+        setFeedItems(allActivity);
         setLeaderboardItems(leaderboard);
       } catch (e) {
         setError('Failed to load community data');
@@ -34,10 +37,47 @@ export default function CommunityPage() {
     })();
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const users = await userService.getAllUsers({ limit: 1000 });
+        const m: Record<string, string> = {};
+        users.forEach(u => { m[u.id] = u.name; });
+        setUserName(m);
+      } catch {
+        // ignore silently
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const ids = Array.from(new Set((feedItems || [])
+        .filter(i => i.resourceType === 'recipe' && i.resourceId)
+        .map(i => String(i.resourceId))));
+      if (ids.length === 0) return;
+      const m: Record<string, string> = {};
+      for (const id of ids.slice(0, 30)) { // cap to avoid too many requests
+        try {
+          const r = await recipesService.getRecipeById(id);
+          m[id] = r.title || id;
+        } catch {
+          m[id] = id;
+        }
+      }
+      setRecipeTitle(prev => ({ ...prev, ...m }));
+    })();
+  }, [feedItems]);
+
   const filteredFeedItems = useMemo(() => {
-    const typeFiltered = filterType === 'all' ? feedItems : feedItems.filter(i => i.activityType === filterType);
-    return typeFiltered;
-  }, [feedItems, filterType, timeWindow]);
+    const now = Date.now();
+    const days = timeWindow === '7d' ? 7 : timeWindow === '14d' ? 14 : 30;
+    const cutoff = now - days * 24 * 60 * 60 * 1000;
+    return feedItems.filter(i => {
+      const t = new Date(i.createdAt || '').getTime();
+      return !isNaN(t) ? t >= cutoff : true;
+    });
+  }, [feedItems, timeWindow]);
   
   const getCurrentItems = () => {
     switch (activeTab) {
@@ -143,8 +183,6 @@ export default function CommunityPage() {
                   }
                   actions={
                     <CommunityFilters
-                      filterType={filterType}
-                      onFilterChange={(value) => setFilterType(value)}
                       timeWindow={timeWindow}
                       onTimeWindowChange={(value) => setTimeWindow(value)}
                     />
@@ -174,8 +212,9 @@ export default function CommunityPage() {
                             {it.userId.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <div className="text-sm font-semibold text-gray-800 capitalize">
-                              {it.activityType.replace(/_/g, ' ')}
+                            <div className="text-sm font-semibold text-gray-800">
+                              {(userName[it.userId] || `User ${it.userId.slice(0, 8)}`)}
+                              <span className="ml-2 text-gray-500 capitalize">{it.activityType.replace(/_/g, ' ')}</span>
                             </div>
                             <div className="text-xs text-gray-500">
                               {new Date(it.createdAt || '').toLocaleString()}
@@ -186,7 +225,11 @@ export default function CommunityPage() {
                       
                       {it.resourceType && (
                         <div className="text-sm text-gray-600 bg-gray-50 px-3 py-2 rounded-lg">
-                          <span className="font-medium">{it.resourceType}</span> • {it.resourceId}
+                          {it.resourceType === 'recipe' ? (
+                            <span><span className="font-medium">Recipe</span> • {recipeTitle[String(it.resourceId)] || String(it.resourceId)}</span>
+                          ) : (
+                            <span><span className="font-medium">{it.resourceType}</span> • {it.resourceId}</span>
+                          )}
                         </div>
                       )}
                       
