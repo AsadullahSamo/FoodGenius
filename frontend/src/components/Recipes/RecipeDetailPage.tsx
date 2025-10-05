@@ -51,6 +51,18 @@ export default function RecipeDetailPage() {
     })();
   }, [id]);
 
+  // Signal prerender readiness when the recipe has loaded
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (recipe) {
+        (window as any).prerenderReady = true;
+        try { document.dispatchEvent(new Event('prerender-ready')); } catch {}
+      } else {
+        (window as any).prerenderReady = false;
+      }
+    }
+  }, [recipe]);
+
   // Prepare share data for the recipe
   const getShareData = (): ShareData | null => {
     if (!recipe) return null;
@@ -110,17 +122,6 @@ export default function RecipeDetailPage() {
 
   const shareData = getShareData();
 
-  // Signal prerender readiness when the recipe has loaded
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (recipe) {
-        (window as any).prerenderReady = true;
-        try { document.dispatchEvent(new Event('prerender-ready')); } catch {}
-      } else {
-        (window as any).prerenderReady = false;
-      }
-    }
-  }, [recipe]);
 
   return (
     <div className="min-h-screen bg-gray-50" {...(recipe ? { 'data-prerender-ready': '' } : {})}>
