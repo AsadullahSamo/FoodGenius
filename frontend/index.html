@@ -14,16 +14,19 @@
     
     <!-- Prerender.io for social media link previews -->
     <script>
+      // Default: not ready until the page sets it after data load.
       window.prerenderReady = false;
-      (function(d, s, id) {
-        if (navigator.userAgent.indexOf('Prerender') > -1) {
-          setTimeout(function() {
-            window.prerenderReady = true;
-          }, 3000); // Increased timeout for recipe page loading
+      (function() {
+        var ua = navigator.userAgent || '';
+        // If this is the Prerender.io renderer, DO NOT auto-ready here.
+        // We'll set it from the page once data is loaded.
+        if (ua.indexOf('Prerender') > -1) {
+          // no-op
         } else {
+          // Normal browsers should not be blocked by prerender gating.
           window.prerenderReady = true;
         }
-      })(document, 'script', 'prerender');
+      })();
     </script>
     
     <script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=68e27edef57dfd1a77a9d36c&product=inline-share-buttons' async='async'></script>
