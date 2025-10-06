@@ -10,8 +10,16 @@ router.get('/', async (req, res) => {
 
   try {
     const response = await fetch(imageUrl);
+    console.log('Proxy fetch status:', response.status);
 
     const contentType = response.headers.get('content-type');
+    console.log('Proxy fetch content-type:', contentType);
+
+
+    const arrayBuf = await response.arrayBuffer();
+    const view = new Uint8Array(arrayBuf).slice(0, 20);
+    console.log('First bytes of image buffer:', view);
+
     if (!contentType.startsWith('image/')) {
       return res.status(400).send('Invalid image content');
     }
