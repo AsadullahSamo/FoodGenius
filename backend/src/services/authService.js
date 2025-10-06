@@ -103,6 +103,7 @@ export async function getProfile(userId) {
 export async function updateProfile(userId, payload) {
   // allow partial updates — accept many profile fields and map to Drizzle schema names
   const {
+    name,
     dietaryPreferences,
     healthConditions,
     sustainabilityGoal,
@@ -117,6 +118,7 @@ export async function updateProfile(userId, payload) {
   } = payload;
 
   const updates = {};
+  if (name !== undefined) updates.name = name;
   if (dietaryPreferences !== undefined) updates.dietaryPreferences = dietaryPreferences;
   if (healthConditions !== undefined) updates.healthConditions = healthConditions;
   if (sustainabilityGoal !== undefined) updates.sustainabilityGoal = sustainabilityGoal;
@@ -143,6 +145,7 @@ export async function updateProfile(userId, payload) {
     dietaryPreferences,
     healthConditions,
     sustainabilityGoal,
+    name,
   ].some((v) => v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0));
 
   if (profileFieldsProvided && updates.profileCompleted === undefined) {
@@ -181,6 +184,40 @@ export async function updateProfile(userId, payload) {
     dailyCalorieTarget: updated.dailyCalorieTarget || updated.daily_calorie_target,
     profileCompleted: updated.profileCompleted || updated.profile_completed,
   };
+}
+
+export async function changePassword(userId, { currentPassword, newPassword }) {
+  if (!newPassword || newPassword.length < 8) {
+    const err = new Error('New password must be at least 8 characters');
+    err.status = 400;
+    throw err;
+  }
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  if (!user) {
+    const err = new Error('User not found');
+    err.status = 404;
+    throw err;
+  }
+  const matched = await bcrypt.compare(currentPassword || '', user.passwordHash);
+  if (!matched) {
+    const err = new Error('Current password is incorrect');
+    err.status = 401;
+    throw err;
+  }
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+  return { success: true };
+}
+
+export async function deleteAccount(userId) {
+  const [existing] = await db.select().from(users).where(eq(users.id, userId));
+  if (!existing) {
+    const err = new Error('User not found');
+    err.status = 404;
+    throw err;
+  }
+  await db.delete(users).where(eq(users.id, userId));
+  return { success: true };
 }
 
 export async function getAllUsers({ limit = 100, offset = 0 } = {}) {

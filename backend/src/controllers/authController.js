@@ -41,6 +41,27 @@ export async function updateProfile(req, res, next) {
   }
 }
 
+export async function changePassword(req, res, next) {
+  try {
+    const userId = req.user && req.user.sub;
+    const { currentPassword, newPassword } = req.body;
+    await authService.changePassword(userId, { currentPassword, newPassword });
+    return res.json({ success: true, message: 'Password updated successfully' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteProfile(req, res, next) {
+  try {
+    const userId = req.user && req.user.sub;
+    await authService.deleteAccount(userId);
+    return res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getMe(req, res, next) {
   try {
     const userId = req.user && req.user.sub;

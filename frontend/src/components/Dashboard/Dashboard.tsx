@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import useDashboardStore from '../../stores/dashboardStore';
 import DashboardSections from './DashboardSections';
 import { NotificationContainer, useNotification } from '../Common/NotificationSystem';
+import UserMenu from '../Common/UserMenu';
 
 const Dashboard: React.FC = () => {
   const {
@@ -93,6 +94,8 @@ const Dashboard: React.FC = () => {
                   <span className="text-sm font-medium hidden sm:block">Offline</span>
                 </div>
               )}
+
+              <UserMenu />
               
               {/* Mobile menu */}
               <div className="md:hidden">
