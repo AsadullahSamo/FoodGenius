@@ -8,7 +8,6 @@ router.get('/proxy-image', async (req, res) => {
   if (!imageUrl) return res.status(400).send('Missing image URL');
 
   try {
-    // Fetch with headers to bypass hotlink protections
     const response = await fetch(imageUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
@@ -30,10 +29,8 @@ router.get('/proxy-image', async (req, res) => {
     }
 
     res.set('Content-Type', contentType);
-    // Cache for 1 day to reduce load
     res.set('Cache-Control', 'public, max-age=86400');
 
-    // Stream the image directly to client
     response.body.pipe(res);
 
   } catch (error) {
