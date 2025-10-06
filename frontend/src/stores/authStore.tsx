@@ -3,7 +3,7 @@ import axios, { AxiosError } from 'axios';
 import api from '../services/api';
 import type { AuthStore, RegisterData, AuthApiResponse, ApiErrorResponse, LoginData } from '../types/auth';
 
-const useAuthStore = create<AuthStore>((set) => ({
+const useAuthStore = create<AuthStore>((set, get) => ({
   // State
   isAuthenticated: false,
   user: null,
@@ -190,6 +190,12 @@ const useAuthStore = create<AuthStore>((set) => ({
         [field]: '',
       },
     }));
+  },
+
+  updateUser: (partial: Partial<import('../types/auth').User>): void => {
+    const current = get().user;
+    if (!current) return;
+    set({ user: { ...current, ...partial } });
   },
 
   initializeAuth: async (): Promise<void> => {

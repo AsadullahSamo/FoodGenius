@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
-import { Settings, LogOut, Trash2, X } from 'lucide-react';
+import { Settings, LogOut, Trash2, X, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
 import api from '../../services/api';
@@ -17,7 +17,7 @@ function stringToHslColor(str: string, s = 65, l = 55) {
 
 export default function UserMenu() {
   const navigate = useNavigate();
-  const { user, logout, initializeAuth } = useAuthStore();
+  const { user, logout, updateUser } = useAuthStore();
   const { show } = useToast();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -28,6 +28,8 @@ export default function UserMenu() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{[key: string]: string}>({});
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -39,6 +41,17 @@ export default function UserMenu() {
     if (open) document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [open]);
+
+  useEffect(() => {
+    if (settingsOpen) {
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setFieldErrors({});
+    }
+}, [settingsOpen]);
+
 
   useEffect(() => {
     setName(user?.name ?? '');
@@ -55,7 +68,9 @@ export default function UserMenu() {
   function handleAuthError(err: any) {
     const status = err?.response?.status;
     const backendMsg = (err?.response?.data?.message || '').toString();
-    if (status === 401 || /missing authorization token|invalid or expired token/i.test(backendMsg)) {
+    if (
+      status === 401 && /missing authorization token|invalid or expired token/i.test(backendMsg)
+    ) {
       show('Your session has expired. Please log in again.', 'error');
       logout();
       navigate('/login', { replace: true });
@@ -100,7 +115,7 @@ export default function UserMenu() {
       if (name && name !== user?.name) {
         try {
           await api.patch('/auth/profile', { name });
-          await initializeAuth();
+          updateUser({ name });
           nameUpdated = true;
         } catch (err: any) {
           if (handleAuthError(err)) return; // session expired, already handled
@@ -277,45 +292,77 @@ export default function UserMenu() {
                 <p className="text-sm font-medium text-gray-700">Change Password</p>
                 <div className="mt-2 grid grid-cols-1 gap-3">
                   <div>
-                    <input
-                      type="password"
-                      placeholder="Current password"
-                      className={`block w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
-                        fieldErrors.currentPassword 
-                          ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
-                          : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
-                      }`}
-                      value={currentPassword}
-                      onChange={(e) => {
-                        setCurrentPassword(e.target.value);
-                        if (fieldErrors.currentPassword) {
-                          setFieldErrors(prev => ({ ...prev, currentPassword: '' }));
-                        }
-                      }}
-                      autoComplete="current-password"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        placeholder="Current password"
+                        className={`block w-full px-4 pr-12 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
+                          fieldErrors.currentPassword 
+                            ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
+                            : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                        }`}
+                        value={currentPassword}
+                        onChange={(e) => {
+                          setCurrentPassword(e.target.value);
+                          if (fieldErrors.currentPassword) {
+                            setFieldErrors(prev => ({ ...prev, currentPassword: '' }));
+                          }
+                        }}
+                        autoComplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                        aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
+                        aria-pressed={showCurrentPassword}
+                        tabIndex={0}
+                      >
+                        {showCurrentPassword ? (
+                          <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
                     {fieldErrors.currentPassword && (
                       <p className="mt-1 text-sm text-red-600">{fieldErrors.currentPassword}</p>
                     )}
                   </div>
                   <div>
-                    <input
-                      type="password"
-                      placeholder="New password"
-                      className={`block w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
-                        fieldErrors.newPassword 
-                          ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
-                          : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
-                      }`}
-                      value={newPassword}
-                      onChange={(e) => {
-                        setNewPassword(e.target.value);
-                        if (fieldErrors.newPassword) {
-                          setFieldErrors(prev => ({ ...prev, newPassword: '' }));
-                        }
-                      }}
-                      autoComplete="new-password"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        placeholder="New password"
+                        className={`block w-full px-4 pr-12 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
+                          fieldErrors.newPassword 
+                            ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
+                            : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                        }`}
+                        value={newPassword}
+                        onChange={(e) => {
+                          setNewPassword(e.target.value);
+                          if (fieldErrors.newPassword) {
+                            setFieldErrors(prev => ({ ...prev, newPassword: '' }));
+                          }
+                        }}
+                        autoComplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center z-10 hover:bg-green-100/50 rounded-r-lg transition-all duration-200 ease-in-out transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-1"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                        aria-pressed={showNewPassword}
+                        tabIndex={0}
+                      >
+                        {showNewPassword ? (
+                          <EyeOff className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-5 w-5 text-neutral-500 hover:text-green-600 transition-colors duration-200" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
                     {fieldErrors.newPassword && (
                       <p className="mt-1 text-sm text-red-600">{fieldErrors.newPassword}</p>
                     )}

@@ -42,6 +42,7 @@ export interface AuthStore extends AuthState {
   clearError: () => void;
   clearFieldError: (field: string) => void;
   initializeAuth: () => Promise<void>;
+  updateUser: (partial: Partial<User>) => void;
 }
 
 export interface AuthApiResponse {
