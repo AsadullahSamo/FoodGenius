@@ -3,6 +3,7 @@ import { Share2 } from 'lucide-react';
 import type { ShareData } from '../../services/socialSharingService';
 import { FaFacebook, FaWhatsapp } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
+import { useToast } from '../../hooks/useToast';
 interface SocialShareButtonsProps {
   shareData: ShareData | null | undefined;
   className?: string;
@@ -10,6 +11,7 @@ interface SocialShareButtonsProps {
 
 export default function SocialShareButtons({ shareData, className = '' }: SocialShareButtonsProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { show } = useToast();
 
   if (!shareData) {
     return null;
@@ -73,8 +75,8 @@ export default function SocialShareButtons({ shareData, className = '' }: Social
               
               <button 
                 onClick={() => {
-                  navigator.clipboard.writeText(shareData.url);
-                  alert('Link copied!');
+navigator.clipboard.writeText(shareData.url);
+                  show('Link copied to clipboard', 'success');
                   setIsOpen(false);
                 }}
                 className="w-full bg-gray-500 text-white p-4 rounded-lg text-left"

@@ -21,6 +21,7 @@ export default function UserMenu() {
   const { show } = useToast();
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -50,6 +51,18 @@ export default function UserMenu() {
     navigate('/login', { replace: true });
   }
 
+  function handleAuthError(err: any) {
+    const status = err?.response?.status;
+    const backendMsg = (err?.response?.data?.message || '').toString();
+    if (status === 401 || /missing authorization token|invalid or expired token/i.test(backendMsg)) {
+      show('Your session has expired. Please log in again.', 'error');
+      logout();
+      navigate('/login', { replace: true });
+      return true;
+    }
+    return false;
+  }
+
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -60,13 +73,27 @@ export default function UserMenu() {
         show('Name updated', 'success');
       }
       if (currentPassword && newPassword) {
-        await api.post('/auth/change-password', { currentPassword, newPassword });
-        setCurrentPassword('');
-        setNewPassword('');
-        show('Password updated', 'success');
+        try {
+          await api.post('/auth/change-password', { currentPassword, newPassword });
+          setCurrentPassword('');
+          setNewPassword('');
+          show('Password updated', 'success');
+        } catch (err: any) {
+          if (handleAuthError(err)) return; // already handled
+          const backendMsg = (err?.response?.data?.message || '').toString();
+          if (/current password is incorrect/i.test(backendMsg)) {
+            show('Current password is incorrect.', 'error');
+          } else if (/at least 8 characters/i.test(backendMsg)) {
+            show('New password must be at least 8 characters.', 'error');
+          } else {
+            show('Failed to update password. Please try again.', 'error');
+          }
+          return; // stop closing settings if password change failed
+        }
       }
       setSettingsOpen(false);
     } catch (err: any) {
+      if (handleAuthError(err)) return;
       const msg = err?.response?.data?.message || 'Update failed. Please try again.';
       show(msg, 'error');
     } finally {
@@ -75,7 +102,6 @@ export default function UserMenu() {
   }
 
   async function handleDelete() {
-    if (!confirm('Delete your account permanently? This cannot be undone.')) return;
     try {
       setDeleting(true);
       await api.delete('/auth/profile');
@@ -83,10 +109,12 @@ export default function UserMenu() {
       logout();
       navigate('/login', { replace: true });
     } catch (err: any) {
+      if (handleAuthError(err)) return;
       const msg = err?.response?.data?.message || 'Deletion failed.';
       show(msg, 'error');
     } finally {
       setDeleting(false);
+      setConfirmOpen(false);
     }
   }
 
@@ -104,9 +132,9 @@ export default function UserMenu() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg ring-1 ring-black/5 z-40">
+        <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg ring-1 ring-black/5 z-40">
           <div className="px-4 py-3 border-b border-gray-100">
-            <p className="text-sm text-gray-500">Signed in as</p>
+            <p className="text-xs text-gray-500">Signed in as</p>
             <p className="mt-1 font-medium text-gray-900 truncate" title={user.name || user.email}>{user.name || user.email}</p>
           </div>
           <div className="py-1">
@@ -119,7 +147,7 @@ export default function UserMenu() {
             </button>
             <button
               className="w-full flex items-center gap-3 px-4 py-2 text-left text-red-700 hover:bg-red-50 hover:text-red-800"
-              onClick={handleDelete}
+              onClick={() => setConfirmOpen(true)}
               disabled={deleting}
             >
               <Trash2 className="w-4 h-4" />
@@ -136,24 +164,44 @@ export default function UserMenu() {
         </div>
       )}
 
+      {confirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-gray-500/70 backdrop-blur-sm" onClick={() => setConfirmOpen(false)} />
+          <div className="relative z-10 w-full max-w-md bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl p-6 border border-red-100/60">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xl font-semibold text-red-700">Delete account</h3>
+              <button onClick={() => setConfirmOpen(false)} className="p-1 rounded hover:bg-gray-100">
+                <X className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+            <p className="text-sm text-gray-700 mb-5">This action is permanent and will remove your account. Are you sure you want to continue?</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50" onClick={() => setConfirmOpen(false)}>Cancel</button>
+              <button type="button" onClick={handleDelete} disabled={deleting} className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-60">{deleting ? 'Deleting…' : 'Delete account'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {settingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setSettingsOpen(false)} />
-          <div className="relative z-10 w-full max-w-md bg-white rounded-xl shadow-xl p-6">
+          <div className="absolute inset-0 bg-gray-500/70 backdrop-blur-sm" onClick={() => setSettingsOpen(false)} />
+          <div className="relative z-10 w-full max-w-md bg-white to-orange-100 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-6 border border-green-100/50">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold">Account Settings</h3>
+              <h3 className="text-2xl font-bold text-green-900">Account Settings</h3>
               <button onClick={() => setSettingsOpen(false)} className="p-1 rounded hover:bg-gray-100">
                 <X className="w-5 h-5 text-gray-600" />
               </button>
             </div>
-            <form onSubmit={handleSaveSettings} className="space-y-4">
+            <form onSubmit={handleSaveSettings} className="space-y-4" noValidate>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Name</label>
                 <input
                   type="text"
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600"
+                  className="mt-1 block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  placeholder="Full name"
                 />
               </div>
               <div className="pt-2">
@@ -162,7 +210,7 @@ export default function UserMenu() {
                   <input
                     type="password"
                     placeholder="Current password"
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600"
+                    className="block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     autoComplete="current-password"
@@ -170,7 +218,7 @@ export default function UserMenu() {
                   <input
                     type="password"
                     placeholder="New password"
-                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-600 focus:ring-emerald-600"
+                    className="block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     autoComplete="new-password"
@@ -178,8 +226,8 @@ export default function UserMenu() {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" className="px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50" onClick={() => setSettingsOpen(false)}>Cancel</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
+                <button type="button" className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 bg-white hover:bg-gray-50" onClick={() => setSettingsOpen(false)}>Cancel</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-60">{saving ? 'Saving…' : 'Save changes'}</button>
               </div>
             </form>
           </div>
