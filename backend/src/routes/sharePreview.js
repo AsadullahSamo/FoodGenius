@@ -4,7 +4,6 @@ import fetch from 'node-fetch';
 const router = express.Router();
 
 const VITE_APP_URL = 'https://affordable-meals.vercel.app';
-const PIXABAY_API_KEY = process.env.PIXABAY_API_KEY;
 const BACKEND_API_URL = 'https://affordablemeals.onrender.com/api/recipes';
 
 const escapeHtml = (str = '') =>
@@ -22,7 +21,7 @@ router.get('/:id', async (req, res) => {
   let imageUrl = `${VITE_APP_URL}/fallback-image.jpg`; // Default fallback image
 
   try {
-    // Step 1: Fetch recipe safely
+    // Step 1: Fetch recipe data from your backend API
     const recipeUrl = `${BACKEND_API_URL}/${recipeId}`;
     console.log(`📡 Fetching recipe from: ${recipeUrl}`);
 
@@ -34,46 +33,28 @@ router.get('/:id', async (req, res) => {
     if (!recipeRes.ok) {
       console.warn(`⚠️ Recipe fetch failed (${recipeRes.status}): ${recipeText}`);
     } else {
-      try {
-        const parsed = JSON.parse(recipeText);
-        console.log('📦 Parsed recipe response:', parsed);
+      const parsed = JSON.parse(recipeText);
+      console.log('📦 Parsed recipe response:', parsed);
 
-         recipe = parsed?.data;
-         if (!recipe) {
-            throw new Error('Missing `data` in response');
-         }
+      recipe = parsed?.data;
+      if (!recipe) {
+        throw new Error('Missing `data` in response');
+      }
 
-        console.log('✅ Recipe fetched:', recipe.title);
-      } catch (parseErr) {
-        console.warn('⚠️ Failed to parse recipe JSON:', parseErr.message);
+      console.log('✅ Recipe fetched:', recipe.title);
+
+      // Step 2: Use stored image URL from recipe if available
+      if (recipe.imageUrl) {
+        imageUrl = recipe.imageUrl;
+        console.log('🖼 Using stored image URL from DB:', imageUrl);
+      } else {
+        console.warn('⚠️ No stored image URL found, using fallback image');
       }
     }
 
-    // Step 2: Get image from Pixabay if recipe exists
-    if (recipe?.title) {
-      const pixabayUrl = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(recipe.title)}&image_type=photo`;
-      console.log(`📷 Fetching image from Pixabay: ${pixabayUrl}`);
-
-      try {
-        const pixabayRes = await fetch(pixabayUrl);
-        const pixabayJson = await pixabayRes.json();
-
-        console.log('📦 Pixabay response:', pixabayJson);
-
-        if (pixabayJson.hits && pixabayJson.hits.length > 0) {
-          imageUrl = pixabayJson.hits[0].largeImageURL;
-          console.log('🖼 Image found:', imageUrl);
-        } else {
-          console.warn('⚠️ No images found in Pixabay response');
-        }
-      } catch (pixabayErr) {
-        console.warn('⚠️ Pixabay fetch failed:', pixabayErr.message);
-      }
-    }
-
-    // Step 3: Generate OG HTML
+    // Step 3: Generate OG HTML for sharing
     const title = recipe?.title || 'Recipe not found';
-    const description = recipe?.description || 'This recipe may have been removed or is unavailable.';
+    const description = recipe?.instructions?.slice(0, 150) || 'This recipe may have been removed or is unavailable.';
 
     const ogHtml = `
       <!DOCTYPE html>
