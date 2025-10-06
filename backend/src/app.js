@@ -27,6 +27,15 @@ const app = express();
 app.use(
   prerender.set('prerenderToken', 'R9jZZCV8k7P5zfOdMx19')
 );
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain');
+  res.send(`User-agent: facebookexternalhit
+Allow: /
+
+User-agent: *
+Allow: /
+`);
+});
 
 app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
