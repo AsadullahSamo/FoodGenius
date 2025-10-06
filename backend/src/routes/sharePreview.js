@@ -3,92 +3,71 @@ import fetch from 'node-fetch';
 
 const router = express.Router();
 
-const VITE_APP_URL = 'https://affordable-meals.vercel.app';
-const BACKEND_API_URL = 'https://affordablemeals.onrender.com/api/recipes';
-
-const escapeHtml = (str = '') =>
-  str.replace(/&/g, '&amp;')
-     .replace(/</g, '&lt;')
-     .replace(/>/g, '&gt;')
-     .replace(/"/g, '&quot;')
-     .replace(/'/g, '&#039;');
-
 router.get('/:id', async (req, res) => {
   const recipeId = req.params.id;
   console.log(`📥 OG Share route hit for recipe ID: ${recipeId}`);
 
-  let recipe = null;
-  let imageUrl = `${VITE_APP_URL}/fallback-image.jpg`; // Default fallback image
-
   try {
-    // Step 1: Fetch recipe data from your backend API
-    const recipeUrl = `${BACKEND_API_URL}/${recipeId}`;
-    console.log(`📡 Fetching recipe from: ${recipeUrl}`);
+    const apiUrl = `https://affordablemeals.onrender.com/api/recipes/${recipeId}`;
+    console.log(`📡 Fetching recipe from: ${apiUrl}`);
 
-    const recipeRes = await fetch(recipeUrl);
-    const recipeText = await recipeRes.text();
-
-    console.log('📨 Raw response from recipe API:', recipeText);
-
-    if (!recipeRes.ok) {
-      console.warn(`⚠️ Recipe fetch failed (${recipeRes.status}): ${recipeText}`);
-    } else {
-      const parsed = JSON.parse(recipeText);
-      console.log('📦 Parsed recipe response:', parsed);
-
-      recipe = parsed?.data;
-      if (!recipe) {
-        throw new Error('Missing `data` in response');
-      }
-
-      console.log('✅ Recipe fetched:', recipe.title);
-
-      // Step 2: Use stored image URL from recipe if available
-      if (recipe.imageUrl) {
-        imageUrl = recipe.imageUrl;
-        console.log('🖼 Using stored image URL from DB:', imageUrl);
-      } else {
-        console.warn('⚠️ No stored image URL found, using fallback image');
-      }
+    const response = await fetch(apiUrl);
+    if (!response.ok) {
+      console.error(`Failed to fetch recipe: ${response.status} ${response.statusText}`);
+      return res.status(404).send('Recipe not found');
     }
 
-    // Step 3: Generate OG HTML for sharing
-    const title = recipe?.title || 'Recipe not found';
-    const description = recipe?.instructions?.slice(0, 150) || 'This recipe may have been removed or is unavailable.';
+    const json = await response.json();
+    if (!json.success || !json.data) {
+      console.error('Recipe API response missing data');
+      return res.status(404).send('Recipe not found');
+    }
 
-    const ogHtml = `
+    const recipe = json.data;
+    console.log(`✅ Recipe fetched: ${recipe.title}`);
+
+    // Sanitize description (strip tags, limit length)
+    const description = recipe.instructions
+      ? recipe.instructions.replace(/(<([^>]+)>)/gi, '').slice(0, 150)
+      : 'Delicious recipe from FoodGenius';
+
+    const html = `
       <!DOCTYPE html>
       <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <title>${escapeHtml(title)}</title>
-          <meta property="og:title" content="${escapeHtml(title)}" />
-          <meta property="og:description" content="${escapeHtml(description)}" />
-          <meta property="og:image" content="${imageUrl}" />
-          <meta property="og:type" content="article" />
-          <meta property="og:url" content="${VITE_APP_URL}/recipes/${recipeId}" />
-          ${
-            recipe
-              ? `<meta http-equiv="refresh" content="0; url=${VITE_APP_URL}/recipes/${recipeId}" />`
-              : ''
-          }
-        </head>
-        <body>
-          ${
-            recipe
-              ? `<p>Redirecting to <a href="${VITE_APP_URL}/recipes/${recipeId}">recipe page</a>...</p>`
-              : `<h1>Recipe not found</h1><p>This recipe may not exist or is unavailable.</p>`
-          }
-        </body>
+      <head>
+        <meta charset="UTF-8" />
+        <meta property="og:title" content="${escapeHtml(recipe.title)}" />
+        <meta property="og:description" content="${escapeHtml(description)}" />
+        <meta property="og:image" content="${escapeHtml(recipe.imageUrl)}" />
+        <meta property="og:url" content="https://affordablemeals.onrender.com/share/${recipe.id}" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <title>${escapeHtml(recipe.title)} - FoodGenius</title>
+      </head>
+      <body>
+        <h1>${escapeHtml(recipe.title)}</h1>
+        <p>Sharing recipe...</p>
+      </body>
       </html>
     `;
 
     res.set('Content-Type', 'text/html');
-    res.send(ogHtml);
-  } catch (err) {
-    console.error('❌ Unexpected error in OG route:', err);
-    res.status(500).send(`Error generating share preview: ${err.message}`);
+    return res.send(html);
+  } catch (error) {
+    console.error('Error generating OG share page:', error);
+    return res.status(500).send('Internal Server Error');
   }
 });
+
+// Helper to escape HTML to avoid XSS
+function escapeHtml(text) {
+  if (!text) return '';
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 export default router;
