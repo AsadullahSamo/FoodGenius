@@ -38,10 +38,10 @@ router.get('/:id', async (req, res) => {
         const parsed = JSON.parse(recipeText);
         console.log('📦 Parsed recipe response:', parsed);
 
-        recipe = parsed?.data?.recipe;
-        if (!recipe) {
-          throw new Error('Missing `data.recipe` in response');
-        }
+         recipe = parsed?.data;
+         if (!recipe) {
+            throw new Error('Missing `data` in response');
+         }
 
         console.log('✅ Recipe fetched:', recipe.title);
       } catch (parseErr) {
