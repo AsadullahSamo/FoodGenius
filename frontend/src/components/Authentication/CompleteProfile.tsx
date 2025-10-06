@@ -12,7 +12,7 @@ const CompleteProfile: React.FC = () => {
 
   useEffect(() => {
     if (user?.profile_completed) {
-      navigate('/dashboard');
+      navigate('/dashboard', {replace: true});
     }
   }, [user, navigate]);
 

@@ -19,8 +19,30 @@ const useAuthStore = create<AuthStore>((set) => ({
     try {
       const response = await api.post<AuthApiResponse>('/auth/login', credentials);
       
-      const { user, token } = response.data.data;
+      const { token } = response.data.data;
       localStorage.setItem('authToken', token);
+      
+      // Fetch full profile to ensure profile_completed is accurate for redirects
+      const profileResponse = await api.get('/auth/profile');
+      const userData = profileResponse.data.data;
+      const user = {
+        id: userData.id,
+        name: userData.name || '',
+        email: userData.email,
+        createdAt: userData.createdAt || '',
+        weight: userData.weight,
+        height: userData.height,
+        age: userData.age,
+        gender: userData.gender,
+        origin_region: userData.origin_region,
+        area_region: userData.area_region,
+        daily_calorie_target: userData.daily_calorie_target,
+        dietary_preferences: userData.dietary_preferences,
+        health_conditions: userData.health_conditions,
+        sustainability_goal: userData.sustainability_goal,
+        profile_completed: userData.profile_completed,
+        currency: userData.currency || 'USD',
+      };
       
       set({
         isAuthenticated: true,
@@ -75,8 +97,30 @@ const useAuthStore = create<AuthStore>((set) => ({
         password: userData.password,
       });
       
-      const { user, token } = response.data.data;
+      const { token } = response.data.data;
       localStorage.setItem('authToken', token);
+      
+      // Fetch full profile after registration to ensure correct redirect state
+      const profileResponse = await api.get('/auth/profile');
+      const profile = profileResponse.data.data;
+      const user = {
+        id: profile.id,
+        name: profile.name || '',
+        email: profile.email,
+        createdAt: profile.createdAt || '',
+        weight: profile.weight,
+        height: profile.height,
+        age: profile.age,
+        gender: profile.gender,
+        origin_region: profile.origin_region,
+        area_region: profile.area_region,
+        daily_calorie_target: profile.daily_calorie_target,
+        dietary_preferences: profile.dietary_preferences,
+        health_conditions: profile.health_conditions,
+        sustainability_goal: profile.sustainability_goal,
+        profile_completed: profile.profile_completed,
+        currency: profile.currency || 'USD',
+      };
       
       set({
         isAuthenticated: true,
@@ -234,7 +278,14 @@ axios.interceptors.request.use(
 axios.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const message = (error.response?.data as any)?.message?.toString().toLowerCase?.() || '';
+    if (
+      status === 401 && (
+        message.includes('missing authorization token') ||
+        message.includes('invalid or expired token')
+      )
+    ) {
       localStorage.removeItem('authToken');
     }
     return Promise.reject(error);

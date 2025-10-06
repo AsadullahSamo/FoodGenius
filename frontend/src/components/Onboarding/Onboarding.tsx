@@ -90,7 +90,7 @@ const Onboarding: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-green-100 via-emerald-50 to-orange-100 relative pb-8">
       {/* Header */}
       <div className="flex justify-between items-center max-w-6xl mx-auto py-6 px-4 -mt-8">
-        <img src="/src/assets/AffordableMeals.svg" alt="AffordableMeals" className="h-32 w-32" />
+        <img src="/AffordableMeals.svg" alt="AffordableMeals" className="h-32 w-32" />
         <button
           className="text-gray-600 hover:text-gray-800 text-sm font-medium transition-colors"
           onClick={() => {

@@ -25,9 +25,9 @@ const Login: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated && user) {
       if (user.profile_completed) {
-        navigate('/dashboard');
+        navigate('/dashboard', {replace: true});
       } else {
-        navigate('/complete-profile');
+        navigate('/complete-profile', {replace: true});
       }
     }
   }, [isAuthenticated, user, navigate]);
@@ -138,7 +138,7 @@ const Login: React.FC = () => {
       
       <div className="flex flex-col items-center pt-8 pb-4">
         <img 
-          src="/src/assets/AffordableMeals.svg" 
+          src="/AffordableMeals.svg" 
           alt="AffordableMeals" 
           className="h-40 w-40 mb-4 mt-0"
         />

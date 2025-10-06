@@ -27,6 +27,7 @@ export default function UserMenu() {
   const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{[key: string]: string}>({});
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -65,37 +66,84 @@ export default function UserMenu() {
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({}); // Clear previous errors
+    
+    // Client-side validation
+    const errors: {[key: string]: string} = {};
+    
+    if (name && name.trim().length === 0) {
+      errors.name = 'Name cannot be empty';
+    }
+    
+    if (currentPassword && !newPassword) {
+      errors.newPassword = 'New password is required when changing password';
+    }
+    
+    if (!currentPassword && newPassword) {
+      errors.currentPassword = 'Current password is required when changing password';
+    }
+    
+    if (newPassword && newPassword.length < 8) {
+      errors.newPassword = 'New password must be at least 8 characters';
+    }
+    
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    
     try {
       setSaving(true);
+      let nameUpdated = false;
+      let passwordUpdated = false;
+      
       if (name && name !== user?.name) {
-        await api.patch('/auth/profile', { name });
-        await initializeAuth();
-        show('Name updated', 'success');
+        try {
+          await api.patch('/auth/profile', { name });
+          await initializeAuth();
+          nameUpdated = true;
+        } catch (err: any) {
+          if (handleAuthError(err)) return; // session expired, already handled
+          const msg = err?.response?.data?.message || 'Failed to update name. Please try again.';
+          setFieldErrors(prev => ({ ...prev, name: msg }));
+          return; // stop if name update failed
+        }
       }
+      
       if (currentPassword && newPassword) {
         try {
           await api.post('/auth/change-password', { currentPassword, newPassword });
           setCurrentPassword('');
           setNewPassword('');
-          show('Password updated', 'success');
+          passwordUpdated = true;
         } catch (err: any) {
-          if (handleAuthError(err)) return; // already handled
+          if (handleAuthError(err)) return; // session expired, already handled
           const backendMsg = (err?.response?.data?.message || '').toString();
           if (/current password is incorrect/i.test(backendMsg)) {
-            show('Current password is incorrect.', 'error');
+            setFieldErrors(prev => ({ ...prev, currentPassword: 'Current password is incorrect' }));
           } else if (/at least 8 characters/i.test(backendMsg)) {
-            show('New password must be at least 8 characters.', 'error');
+            setFieldErrors(prev => ({ ...prev, newPassword: 'New password must be at least 8 characters' }));
           } else {
-            show('Failed to update password. Please try again.', 'error');
+            setFieldErrors(prev => ({ ...prev, newPassword: 'Failed to update password. Please try again.' }));
           }
           return; // stop closing settings if password change failed
         }
       }
+      
+      // Show success message for what was updated
+      if (nameUpdated && passwordUpdated) {
+        show('Name and password updated successfully', 'success');
+      } else if (nameUpdated) {
+        show('Name updated successfully', 'success');
+      } else if (passwordUpdated) {
+        show('Password updated successfully', 'success');
+      }
+      
       setSettingsOpen(false);
     } catch (err: any) {
       if (handleAuthError(err)) return;
       const msg = err?.response?.data?.message || 'Update failed. Please try again.';
-      show(msg, 'error');
+      setFieldErrors({ general: msg });
     } finally {
       setSaving(false);
     }
@@ -140,7 +188,11 @@ export default function UserMenu() {
           <div className="py-1">
             <button
               className="w-full flex items-center gap-3 px-4 py-2 text-left text-gray-700 hover:bg-gray-50"
-              onClick={() => { setSettingsOpen(true); setOpen(false); }}
+              onClick={() => { 
+                setSettingsOpen(true); 
+                setOpen(false);
+                setFieldErrors({});
+              }}
             >
               <Settings className="w-4 h-4 text-gray-500" />
               <span>Settings</span>
@@ -194,35 +246,80 @@ export default function UserMenu() {
               </button>
             </div>
             <form onSubmit={handleSaveSettings} className="space-y-4" noValidate>
+              {fieldErrors.general && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                  {fieldErrors.general}
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-gray-700">Name</label>
                 <input
                   type="text"
-                  className="mt-1 block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
+                  className={`mt-1 block w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
+                    fieldErrors.name 
+                      ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
+                      : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                  }`}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (fieldErrors.name) {
+                      setFieldErrors(prev => ({ ...prev, name: '' }));
+                    }
+                  }}
                   placeholder="Full name"
                 />
+                {fieldErrors.name && (
+                  <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>
+                )}
               </div>
               <div className="pt-2">
                 <p className="text-sm font-medium text-gray-700">Change Password</p>
                 <div className="mt-2 grid grid-cols-1 gap-3">
-                  <input
-                    type="password"
-                    placeholder="Current password"
-                    className="block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    autoComplete="current-password"
-                  />
-                  <input
-                    type="password"
-                    placeholder="New password"
-                    className="block w-full px-4 py-2 rounded-lg border-2 border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20 focus:outline-none focus:ring-4 transition"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    autoComplete="new-password"
-                  />
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="Current password"
+                      className={`block w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
+                        fieldErrors.currentPassword 
+                          ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                      }`}
+                      value={currentPassword}
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value);
+                        if (fieldErrors.currentPassword) {
+                          setFieldErrors(prev => ({ ...prev, currentPassword: '' }));
+                        }
+                      }}
+                      autoComplete="current-password"
+                    />
+                    {fieldErrors.currentPassword && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.currentPassword}</p>
+                    )}
+                  </div>
+                  <div>
+                    <input
+                      type="password"
+                      placeholder="New password"
+                      className={`block w-full px-4 py-2 rounded-lg border-2 focus:outline-none focus:ring-4 transition ${
+                        fieldErrors.newPassword 
+                          ? 'border-red-300 bg-red-50/50 focus:border-red-500 focus:ring-red-500/20'
+                          : 'border-green-200 bg-green-50/30 hover:border-green-300 focus:border-green-500 focus:ring-green-500/20'
+                      }`}
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (fieldErrors.newPassword) {
+                          setFieldErrors(prev => ({ ...prev, newPassword: '' }));
+                        }
+                      }}
+                      autoComplete="new-password"
+                    />
+                    {fieldErrors.newPassword && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.newPassword}</p>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">

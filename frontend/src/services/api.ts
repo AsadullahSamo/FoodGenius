@@ -34,7 +34,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const message = (error.response?.data as any)?.message?.toString().toLowerCase?.() || '';
+
+    // Only clear token for actual auth token issues, not for business 401s like wrong password
+    if (
+      status === 401 && (
+        message.includes('missing authorization token') ||
+        message.includes('invalid or expired token')
+      )
+    ) {
       localStorage.removeItem('authToken');
     }
     return Promise.reject(error);
