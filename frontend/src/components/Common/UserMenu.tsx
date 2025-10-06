@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
-import { Settings, LogOut, Trash2, X, Eye, EyeOff } from 'lucide-react';
+import { Settings, LogOut, Trash2, X, Eye, EyeOff, UserRoundPen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/authStore';
 import api from '../../services/api';
@@ -211,6 +211,16 @@ export default function UserMenu() {
             >
               <Settings className="w-4 h-4 text-gray-500" />
               <span>Settings</span>
+            </button>
+            <button
+              className="w-full flex items-center gap-3 px-4 py-2 text-left text-gray-700 hover:bg-gray-50"
+              onClick={() => { 
+                setOpen(false);
+                navigate('/settings/profile');
+              }}
+            >
+              <UserRoundPen className="w-4 h-4 text-gray-500" />
+              <span>Edit profile details</span>
             </button>
             <button
               className="w-full flex items-center gap-3 px-4 py-2 text-left text-red-700 hover:bg-red-50 hover:text-red-800"

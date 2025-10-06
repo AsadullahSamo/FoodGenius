@@ -4,17 +4,23 @@ import { Save, X } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../stores/authStore';
 
-const CompleteProfile: React.FC = () => {
+type Mode = 'create' | 'edit';
+
+type Props = {
+  mode?: Mode;
+};
+
+const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
   const navigate = useNavigate();
   const { initializeAuth, user } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user?.profile_completed) {
-      navigate('/dashboard', {replace: true});
+    if (mode === 'create' && user?.profile_completed) {
+      navigate('/dashboard', { replace: true });
     }
-  }, [user, navigate]);
+  }, [mode, user, navigate]);
 
   const [form, setForm] = useState({
     weight: '',
@@ -29,6 +35,25 @@ const CompleteProfile: React.FC = () => {
     sustainabilityGoal: '',
     currency: 'USD',
   });
+
+  // Prefill in edit mode from stored user profile
+  useEffect(() => {
+    if (!user) return;
+    if (mode !== 'edit') return;
+    setForm({
+      weight: user.weight != null ? String(user.weight) : '',
+      height: user.height != null ? String(user.height) : '',
+      age: user.age != null ? String(user.age) : '',
+      gender: user.gender || '',
+      originRegion: user.origin_region || '',
+      areaRegion: user.area_region || '',
+      dailyCalorieTarget: user.daily_calorie_target != null ? String(user.daily_calorie_target) : '',
+      dietaryPreferences: Array.isArray(user.dietary_preferences) ? user.dietary_preferences.join(', ') : '',
+      healthConditions: Array.isArray(user.health_conditions) ? user.health_conditions.join(', ') : '',
+      sustainabilityGoal: user.sustainability_goal != null ? String(user.sustainability_goal) : '',
+      currency: user.currency || 'USD',
+    });
+  }, [user, mode]);
 
   const [countries, setCountries] = useState<{ name: string; code: string; currencies: { code: string; name: string }[] }[]>([]);
   const [currencies, setCurrencies] = useState<{ code: string; name: string }[]>([]);
@@ -158,23 +183,60 @@ const CompleteProfile: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    const payload: any = {};
-    if (form.weight) payload.weight = parseFloat(form.weight);
-    if (form.height) payload.height = parseFloat(form.height);
-    if (form.age) payload.age = parseInt(form.age, 10);
-    if (form.gender) payload.gender = form.gender;
-    if (form.originRegion) payload.originRegion = form.originRegion;
-    if (form.areaRegion) payload.areaRegion = form.areaRegion;
-    if (form.dailyCalorieTarget) payload.dailyCalorieTarget = parseInt(form.dailyCalorieTarget, 10);
-    if (form.dietaryPreferences) payload.dietaryPreferences = toJsonArray(form.dietaryPreferences);
-    if (form.healthConditions) payload.healthConditions = toJsonArray(form.healthConditions);
-    if (form.sustainabilityGoal) payload.sustainabilityGoal = parseInt(form.sustainabilityGoal, 10);
-    if (form.currency) payload.currency = form.currency;
+    // Normalize payload: include all fields; if cleared, set to defaults per AI prompt behavior
+    const payload: any = {
+      weight: form.weight ? parseFloat(form.weight) : null,
+      height: form.height ? parseFloat(form.height) : null,
+      age: form.age ? parseInt(form.age, 10) : null,
+      gender: form.gender || null,
+      originRegion: form.originRegion || null,
+      areaRegion: form.areaRegion || null,
+      dailyCalorieTarget: form.dailyCalorieTarget ? parseInt(form.dailyCalorieTarget, 10) : null,
+      dietaryPreferences: form.dietaryPreferences ? toJsonArray(form.dietaryPreferences) : [],
+      healthConditions: form.healthConditions ? toJsonArray(form.healthConditions) : [],
+      sustainabilityGoal: form.sustainabilityGoal ? parseInt(form.sustainabilityGoal, 10) : null,
+      currency: form.currency || 'USD',
+    };
+
+    // Determine profile_completed toggle explicitly
+    const isEmpty = (v: any) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+    const wasEmpty = (
+      (user?.weight == null) &&
+      (user?.height == null) &&
+      (user?.age == null) &&
+      (!user?.gender) &&
+      (!user?.origin_region) &&
+      (!user?.area_region) &&
+      (user?.daily_calorie_target == null) &&
+      (!Array.isArray(user?.dietary_preferences) || user?.dietary_preferences.length === 0) &&
+      (!Array.isArray(user?.health_conditions) || user?.health_conditions.length === 0) &&
+      (user?.sustainability_goal == null)
+    );
+
+    const nowEmpty = (
+      isEmpty(payload.weight) &&
+      isEmpty(payload.height) &&
+      isEmpty(payload.age) &&
+      isEmpty(payload.gender) &&
+      isEmpty(payload.originRegion) &&
+      isEmpty(payload.areaRegion) &&
+      isEmpty(payload.dailyCalorieTarget) &&
+      isEmpty(payload.dietaryPreferences) &&
+      isEmpty(payload.healthConditions) &&
+      isEmpty(payload.sustainabilityGoal)
+    );
+
+    if (wasEmpty && !nowEmpty) {
+      payload.profileCompleted = true;
+    } else if (!wasEmpty && nowEmpty) {
+      payload.profileCompleted = false;
+    }
 
     try {
       await api.patch('/auth/profile', payload);
       await initializeAuth();
-      navigate('/dashboard');
+      if (mode === 'create') navigate('/dashboard');
+      else navigate('/dashboard', { replace: true });
     } catch (err: any) {
       if (err?.code === 'ECONNREFUSED' || err?.message?.toLowerCase()?.includes('networkerror') || err?.message?.toLowerCase()?.includes('net::err_connection_refused')) {
         setError('Cannot connect to the server. Please check if the backend is running.');
@@ -195,15 +257,17 @@ const CompleteProfile: React.FC = () => {
       <div className="max-w-2xl w-full rounded-xl shadow-lg p-6 md:p-8 bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-8 border border-green-100/50">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Complete Your Profile</h2>
+            <h2 className="text-2xl font-bold text-gray-900">{mode === 'edit' ? 'Edit Your Profile' : 'Complete Your Profile'}</h2>
             <p className="text-sm text-gray-500 mt-1">Personalize your meal plans and nutrition goals.</p>
           </div>
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="text-gray-500 hover:text-gray-700 hover:underline text-sm font-medium transition-colors"
-          >
-            Skip
-          </button>
+          {mode !== 'edit' && (
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="text-gray-500 hover:text-gray-700 hover:underline text-sm font-medium transition-colors"
+            >
+              Skip
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8" autoComplete="off">
@@ -215,6 +279,8 @@ const CompleteProfile: React.FC = () => {
                 name="weight"
                 type="number"
                 value={form.weight}
+                min={10}
+                max={600}
                 onChange={handleChange}
                 placeholder="72.5"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
@@ -227,6 +293,8 @@ const CompleteProfile: React.FC = () => {
                 name="height"
                 type="number"
                 value={form.height}
+                min={54}
+                max={272}
                 onChange={handleChange}
                 placeholder="170"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
@@ -238,6 +306,8 @@ const CompleteProfile: React.FC = () => {
                 name="age"
                 type="number"
                 value={form.age}
+                min={2}
+                max={122}
                 onChange={handleChange}
                 placeholder="29"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
@@ -266,6 +336,8 @@ const CompleteProfile: React.FC = () => {
                 name="dailyCalorieTarget"
                 type="number"
                 value={form.dailyCalorieTarget}
+                min={500}
+                max={6000}
                 onChange={handleChange}
                 placeholder="2000"
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"

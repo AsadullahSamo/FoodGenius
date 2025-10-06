@@ -54,7 +54,17 @@ const AppContent: React.FC = () => {
             path="/complete-profile" 
             element={
               isAuthenticated ? (
-                <CompleteProfile />
+                <CompleteProfile mode="create" />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            } 
+          />
+          <Route 
+            path="/settings/profile" 
+            element={
+              isAuthenticated ? (
+                <CompleteProfile mode="edit" />
               ) : (
                 <Navigate to="/login" replace />
               )
