@@ -1,5 +1,6 @@
 import express from 'express';
 import fetch from 'node-fetch';
+import { getOrCreateCachedImage } from '../services/imageCacheService.js';
 
 const router = express.Router();
 
@@ -8,7 +9,8 @@ router.get('/:id', async (req, res) => {
   console.log(`📥 OG Share route hit for recipe ID: ${recipeId}`);
 
   try {
-    const apiUrl = `https://affordablemeals.onrender.com/api/recipes/${recipeId}`;
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const apiUrl = `${baseUrl}/api/recipes/${recipeId}`;
     console.log(`📡 Fetching recipe from: ${apiUrl}`);
 
     const response = await fetch(apiUrl);
@@ -31,6 +33,17 @@ router.get('/:id', async (req, res) => {
       ? recipe.instructions.replace(/(<([^>]+)>)/gi, '').slice(0, 150)
       : 'Delicious recipe from FoodGenius';
 
+    // Build first-party OG image as a direct, cache-stable URL that returns bytes (no JSON)
+    let ogImageUrl = '';
+    if (recipe.imageUrl) {
+      try {
+        const { filename } = await getOrCreateCachedImage(recipe.imageUrl);
+        ogImageUrl = `${baseUrl}/og-image/file/${filename}`;
+      } catch (e) {
+        console.warn('Falling back to proxy-image for OG due to cache fetch failure:', e?.message);
+        ogImageUrl = `${baseUrl}/proxy-image?url=${encodeURIComponent(recipe.imageUrl)}`;
+      }
+    }
     const html = `
       <!DOCTYPE html>
       <html lang="en">
@@ -38,8 +51,10 @@ router.get('/:id', async (req, res) => {
         <meta charset="UTF-8" />
         <meta property="og:title" content="${escapeHtml(recipe.title)}" />
         <meta property="og:description" content="${escapeHtml(description)}" />
-        <meta property="og:image" content="https://affordablemeals.onrender.com/proxy-image?url=${encodeURIComponent(recipe.imageUrl)}" />
-        <meta property="og:url" content="https://affordablemeals.onrender.com/share/${recipe.id}" />
+        ${ogImageUrl ? `<meta property="og:image" content="${ogImageUrl}" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />` : ''}
+        <meta property="og:url" content="${baseUrl}/share/${recipe.id}" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <title>${escapeHtml(recipe.title)} - FoodGenius</title>

@@ -74,6 +74,7 @@ export default function RecipeDetailPage() {
       title: recipe.title,
       description,
       url: `${window.location.origin}/recipes/${recipe.id}`,
+      ogUrl: `${window.location.origin.replace(/\/$/, '')}/share/${recipe.id}`,
       image: recipe.imageUrl || undefined
     };
   };

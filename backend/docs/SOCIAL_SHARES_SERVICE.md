@@ -75,3 +75,19 @@ List user share records.
 ## Notes
 - Creates a `community_activity` row on successful share (for feed/trending).
 - Triggers achievement engine to check milestones (e.g., first share, 5/10/25 shares).
+
+## Open Graph images and third‑party CDNs
+
+Some CDNs (e.g., Pixabay) block social scrapers (Facebook, X/Twitter, LinkedIn) from fetching image URLs directly. To ensure reliable previews:
+
+- Use the first‑party OG image fetcher: `/og-image/fetch?url=<encodedSourceUrl>`.
+- This endpoint downloads the image with appropriate headers, stores a cached copy under `/uploads/og/`, and returns a stable same-origin file URL via `/og-image/file/:name`.
+- The share preview HTML (`/share/:id`) sets `og:image` to the fetcher URL so platforms that follow redirects and scripts receive a resolvable, cacheable image.
+
+Endpoints:
+- `GET /og-image/fetch?url=<encoded>` → `{ success, url }` JSON with the first‑party image URL
+- `GET /og-image/file/:name` → serves cached image with long‑term caching headers
+
+Caveats:
+- Max cached image size is limited (~5MB).
+- Only image content types are cached.

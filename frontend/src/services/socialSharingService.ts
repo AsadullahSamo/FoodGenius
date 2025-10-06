@@ -1,7 +1,8 @@
 export interface ShareData {
   title: string;
   description: string;
-  url: string;
+  url: string;       // canonical in-app URL
+  ogUrl?: string;    // server-rendered share page URL with OG tags
   image?: string;
 }
 
@@ -16,11 +17,14 @@ export const shareToFacebook = ({ title, description, url }: ShareData) => {
   window.open(facebookUrl, '_blank', 'noopener,noreferrer,width=600,height=400');
 };
 
-export const shareToTwitter = ({ title, description, url }: ShareData) => {
+export const shareToX = ({ title, description, url }: ShareData) => {
   const text = `${title} - ${description}`;
-  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
-  window.open(twitterUrl, '_blank', 'noopener,noreferrer,width=600,height=400');
+  const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+  window.open(xUrl, '_blank', 'noopener,noreferrer,width=600,height=400');
 };
+
+// Backwards compatibility alias (remove once all imports are updated)
+export const shareToTwitter = shareToX;
 
 export const shareNative = async ({ title, description, url, image }: ShareData) => {
   try {
