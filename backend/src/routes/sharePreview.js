@@ -38,7 +38,7 @@ router.get('/:id', async (req, res) => {
         <meta charset="UTF-8" />
         <meta property="og:title" content="${escapeHtml(recipe.title)}" />
         <meta property="og:description" content="${escapeHtml(description)}" />
-        <meta property="og:image" content="${escapeHtml(recipe.imageUrl)}" />
+        <meta property="og:image" content="https://affordablemeals.onrender.com/proxy-image?url=${encodeURIComponent(recipe.imageUrl)}" />
         <meta property="og:url" content="https://affordablemeals.onrender.com/share/${recipe.id}" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />

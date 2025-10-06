@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import prerender from 'prerender-node'
 import sharePreviewRoutes from './routes/sharePreview.js';
+import imageProxy from './routes/imageProxy.js'
 // ensure env vars are loaded when app is imported in tests
 dotenv.config();
 import helmet from 'helmet';
@@ -87,6 +88,8 @@ app.use('/api/substitutions', substitutionsRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/moderation', moderationRoutes);
 app.use('/share', sharePreviewRoutes);
+app.use('/proxy-image', imageProxy);
+
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
