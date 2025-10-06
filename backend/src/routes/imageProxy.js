@@ -3,35 +3,42 @@ import fetch from 'node-fetch';
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+router.get('/proxy-image', async (req, res) => {
   const imageUrl = req.query.url;
-
   if (!imageUrl) return res.status(400).send('Missing image URL');
 
   try {
-    const response = await fetch(imageUrl);
-    console.log('Proxy fetch status:', response.status);
+    // Fetch with headers to bypass hotlink protections
+    const response = await fetch(imageUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+                      '(KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36',
+        'Referer': 'https://pixabay.com/'
+      },
+      redirect: 'follow',
+    });
 
-    const contentType = response.headers.get('content-type');
-    console.log('Proxy fetch content-type:', contentType);
-
-
-    const arrayBuf = await response.arrayBuffer();
-    const view = new Uint8Array(arrayBuf).slice(0, 20);
-    console.log('First bytes of image buffer:', view);
-
-    if (!contentType.startsWith('image/')) {
-      return res.status(400).send('Invalid image content');
+    if (!response.ok) {
+      console.error(`Proxy fetch failed: ${response.status} ${response.statusText}`);
+      return res.status(404).send('Image not found');
     }
 
-    const imageBuffer = await response.arrayBuffer();
+    const contentType = response.headers.get('content-type');
+    if (!contentType || !contentType.startsWith('image')) {
+      console.error('Proxy fetch returned non-image content');
+      return res.status(400).send('Invalid image');
+    }
 
     res.set('Content-Type', contentType);
-    res.set('Cache-Control', 'public, max-age=86400'); // Cache 1 day
-    res.send(Buffer.from(imageBuffer));
-  } catch (err) {
-    console.error('Image proxy failed:', err);
-    res.status(500).send('Proxy failed');
+    // Cache for 1 day to reduce load
+    res.set('Cache-Control', 'public, max-age=86400');
+
+    // Stream the image directly to client
+    response.body.pipe(res);
+
+  } catch (error) {
+    console.error('Proxy fetch error:', error);
+    res.status(500).send('Internal Server Error');
   }
 });
 
