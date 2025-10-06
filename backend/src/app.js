@@ -2,6 +2,8 @@ import dotenv from 'dotenv';
 import express from 'express';
 import prerender from 'prerender-node'
 import sharePreviewRoutes from './routes/sharePreview.js';
+import proxyImageRouter from './routes/imageProxy.js';
+import ogImageRoutes from './routes/ogImage.js';
 // ensure env vars are loaded when app is imported in tests
 dotenv.config();
 import helmet from 'helmet';
@@ -24,9 +26,9 @@ import moderationRoutes from './routes/moderation.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
-app.use(
-  prerender.set('prerenderToken', 'R9jZZCV8k7P5zfOdMx19')
-);
+// app.use(
+//   prerender.set('prerenderToken', 'R9jZZCV8k7P5zfOdMx19')
+// );
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain');
   res.send(`User-agent: facebookexternalhit
@@ -35,6 +37,18 @@ Allow: /
 User-agent: *
 Allow: /
 `);
+});
+
+app.use((req, res, next) => {
+  const ua = req.get('User-Agent') || '';
+  if (
+    (ua.includes('facebookexternalhit') || ua.includes('Facebot') || ua.includes('Twitterbot')) &&
+    !req.url.startsWith('/share')
+  ) {
+    prerender(req, res, next);
+  } else {
+    next();
+  }
 });
 
 app.use(helmet());
@@ -75,6 +89,9 @@ app.use('/api/substitutions', substitutionsRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/moderation', moderationRoutes);
 app.use('/share', sharePreviewRoutes);
+app.use('/og-image', ogImageRoutes);
+app.use('/', proxyImageRouter);
+
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
 

@@ -49,8 +49,8 @@ const Dashboard: React.FC = () => {
             <div className="flex items-center space-x-3">
               <img src="../src/assets/AffordableMeals.svg" width={30} height={30} alt="" />
               <div>
-                <h1 className="text-xl font-bold text-white">AffordableMeals</h1>
-                <p className="text-emerald-100 text-sm">Smart Meal Planning</p>
+                <h1 className="text-xl font-bold text-white">Affordable Meals</h1>
+                {/* <p className="text-emerald-100 text-sm">Smart Meal Planning</p> */}
               </div>
             </div>
             

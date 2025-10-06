@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
 import type { ShareData } from '../../services/socialSharingService';
-import { FaFacebook, FaTwitter, FaWhatsapp } from 'react-icons/fa';
+import { FaFacebook, FaWhatsapp } from 'react-icons/fa';
+import { FaXTwitter } from 'react-icons/fa6';
 interface SocialShareButtonsProps {
   shareData: ShareData | null | undefined;
   className?: string;
@@ -44,8 +45,8 @@ export default function SocialShareButtons({ shareData, className = '' }: Social
               
               <button 
                 onClick={() => {
-                  // Facebook will use Open Graph meta tags to show preview automatically
-                  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareData.url)}`;
+                  const target = shareData.ogUrl || shareData.url;
+                  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(target)}`;
                   window.open(fbUrl, '_blank', 'width=600,height=500,scrollbars=yes,resizable=yes');
                   setIsOpen(false);
                 }}
@@ -58,14 +59,16 @@ export default function SocialShareButtons({ shareData, className = '' }: Social
               <button 
                 onClick={() => {
                   const tweetText = `🍽️ ${shareData.title}\n\n${shareData.description.substring(0, 180)}...`;
-                  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(shareData.url)}&hashtags=recipe,cooking,food`;
-                  window.open(twitterUrl, '_blank', 'width=600,height=400,scrollbars=yes,resizable=yes');
+                  const target = shareData.ogUrl || shareData.url;
+                  // X (formerly Twitter)
+                  const xUrl = `https://x.com/intent/post?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(target)}&hashtags=recipe,cooking,food`;
+                  window.open(xUrl, '_blank', 'width=600,height=400,scrollbars=yes,resizable=yes');
                   setIsOpen(false);
                 }}
                 className="w-full gap-2 bg-[#1da1f2] text-white p-4 rounded-lg hover:bg-[#0d8ddb] transition-colors flex items-center space-x-3"
               >
-                <FaTwitter className="h-6 w-6 text-white" />
-                Share on Twitter
+                <FaXTwitter className="h-6 w-6 text-white" />
+                Share on X
               </button>
               
               <button 
