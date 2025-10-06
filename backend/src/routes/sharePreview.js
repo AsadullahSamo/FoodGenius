@@ -19,44 +19,59 @@ router.get('/:id', async (req, res) => {
   console.log(`📥 OG Share route hit for recipe ID: ${recipeId}`);
 
   let recipe = null;
-  let imageUrl = `${VITE_APP_URL}/fallback-image.jpg`; // Fallback image if all else fails
+  let imageUrl = `${VITE_APP_URL}/fallback-image.jpg`; // Default fallback image
 
   try {
     // Step 1: Fetch recipe safely
-    const recipeRes = await fetch(`${BACKEND_API_URL}/${recipeId}`);
+    const recipeUrl = `${BACKEND_API_URL}/${recipeId}`;
+    console.log(`📡 Fetching recipe from: ${recipeUrl}`);
+
+    const recipeRes = await fetch(recipeUrl);
     const recipeText = await recipeRes.text();
+
+    console.log('📨 Raw response from recipe API:', recipeText);
 
     if (!recipeRes.ok) {
       console.warn(`⚠️ Recipe fetch failed (${recipeRes.status}): ${recipeText}`);
     } else {
       try {
-        recipe = JSON.parse(recipeText);
+        const parsed = JSON.parse(recipeText);
+        console.log('📦 Parsed recipe response:', parsed);
+
+        recipe = parsed?.data?.recipe;
+        if (!recipe) {
+          throw new Error('Missing `data.recipe` in response');
+        }
+
         console.log('✅ Recipe fetched:', recipe.title);
       } catch (parseErr) {
         console.warn('⚠️ Failed to parse recipe JSON:', parseErr.message);
       }
     }
 
-    // Step 2: Fetch image if recipe exists
+    // Step 2: Get image from Pixabay if recipe exists
     if (recipe?.title) {
       const pixabayUrl = `https://pixabay.com/api/?key=${PIXABAY_API_KEY}&q=${encodeURIComponent(recipe.title)}&image_type=photo`;
+      console.log(`📷 Fetching image from Pixabay: ${pixabayUrl}`);
 
       try {
         const pixabayRes = await fetch(pixabayUrl);
         const pixabayJson = await pixabayRes.json();
 
+        console.log('📦 Pixabay response:', pixabayJson);
+
         if (pixabayJson.hits && pixabayJson.hits.length > 0) {
           imageUrl = pixabayJson.hits[0].largeImageURL;
           console.log('🖼 Image found:', imageUrl);
         } else {
-          console.warn('⚠️ No Pixabay image found for recipe');
+          console.warn('⚠️ No images found in Pixabay response');
         }
       } catch (pixabayErr) {
         console.warn('⚠️ Pixabay fetch failed:', pixabayErr.message);
       }
     }
 
-    // Step 3: Generate HTML (with or without recipe)
+    // Step 3: Generate OG HTML
     const title = recipe?.title || 'Recipe not found';
     const description = recipe?.description || 'This recipe may have been removed or is unavailable.';
 
