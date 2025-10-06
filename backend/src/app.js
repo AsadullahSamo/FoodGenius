@@ -24,9 +24,9 @@ import moderationRoutes from './routes/moderation.js';
 import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
-app.use(
-  prerender.set('prerenderToken', 'R9jZZCV8k7P5zfOdMx19')
-);
+// app.use(
+//   prerender.set('prerenderToken', 'R9jZZCV8k7P5zfOdMx19')
+// );
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain');
   res.send(`User-agent: facebookexternalhit
@@ -35,6 +35,18 @@ Allow: /
 User-agent: *
 Allow: /
 `);
+});
+
+app.use((req, res, next) => {
+  const ua = req.get('User-Agent') || '';
+  if (
+    (ua.includes('facebookexternalhit') || ua.includes('Facebot') || ua.includes('Twitterbot')) &&
+    !req.url.startsWith('/share')
+  ) {
+    prerender(req, res, next);
+  } else {
+    next();
+  }
 });
 
 app.use(helmet());
