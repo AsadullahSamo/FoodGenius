@@ -69,7 +69,7 @@ const Dashboard: React.FC = () => {
                 className="flex items-center space-x-2 px-4 py-2 text-white/90 font-medium rounded-lg transition-all hover:bg-white/20 hover:text-white"
               >
                 <div className="w-2 h-2 bg-white/60 rounded-full"></div>
-                <span>My Recipes</span>
+                <span>Community Recipes</span>
               </Link>
               
               <Link
@@ -123,7 +123,7 @@ const Dashboard: React.FC = () => {
                 className="flex items-center space-x-3 px-4 py-2 text-white/90 hover:bg-white/10 rounded-lg font-medium transition-all"
               >
                 <div className="w-2 h-2 bg-white/60 rounded-full"></div>
-                <span>My Recipes</span>
+                <span>Community Recipes</span>
               </Link>
               <Link
                 to="/community"

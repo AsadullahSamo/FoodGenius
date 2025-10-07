@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { X, Sparkles, Save, Loader2, Wallet, TrendingUp, Zap, Globe2 } from 'lucide-react';
+import { X, Sparkles, Save, Loader2, Wallet, TrendingUp, Zap, Globe2, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useDashboardStore from '../../stores/dashboardStore';
 import { setGlobalAISuggestions } from '../../services/dashboardApiService';
 import { aiService } from '../../services/aiService';
 import useAuthStore from '../../stores/authStore';
+import api from '../../services/api';
+import { useToast } from '../../hooks/useToast';
 import NutritionAnalysisCard from './NutritionAnalysisCard';
 import CalorieImpactIndicator from './CalorieImpactIndicator';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
@@ -43,6 +45,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     predictCalorieImpact
   } = useDashboardStore();
   const { user } = useAuthStore();
+  const { show: showToast } = useToast();
   
   const [selectedMeals, setSelectedMeals] = useState<QuickMealSelection>({});
   const [suggestions] = useState<MealSuggestion[]>([]);
@@ -61,6 +64,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   const budgetTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [budgetConfirmed, setBudgetConfirmed] = useState<boolean>(false);
+  const [sharingRecipe, setSharingRecipe] = useState<string | null>(null);
 
   const selectedSummaries = useMemo(() => {
     return MEAL_TYPES.map((mealType) => {
@@ -369,6 +373,53 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     }
   }, [selectedMeals, suggestions, aiSuggestions, user, analyzeNutritionBalance]);
 
+  const handleShareRecipe = useCallback(async (suggestionId: string) => {
+    if (!user) {
+      showToast('Please log in to share recipes', 'error');
+      return;
+    }
+
+    const aiSuggestion = aiSuggestions.find(s => s.id === suggestionId)?.suggestion;
+    if (!aiSuggestion) {
+      showToast('Recipe not found', 'error');
+      return;
+    }
+
+    setSharingRecipe(suggestionId);
+
+    try {
+      // Create recipe in database
+      const recipeData = {
+        title: aiSuggestion.name,
+        ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing })),
+        instructions: aiSuggestion.instructions.join('\n'),
+        nutritionInfo: {
+          calories: aiSuggestion.calories,
+          protein: aiSuggestion.nutrition_info.protein,
+          carbohydrates: aiSuggestion.nutrition_info.carbs,
+          fat: aiSuggestion.nutrition_info.fat,
+          fiber: aiSuggestion.nutrition_info.fiber
+        },
+        sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
+        estimatedCost: aiSuggestion.estimated_cost,
+        imageUrl: aiSuggestion.image_url || null
+      };
+
+      const response = await api.post('/recipes', recipeData);
+      
+      if (response.data.success) {
+        showToast('Recipe shared to community successfully! 🎉', 'success');
+      } else {
+        throw new Error(response.data.message || 'Failed to share recipe');
+      }
+    } catch (error: any) {
+      console.error('Error sharing recipe:', error);
+      showToast(error.response?.data?.message || 'Failed to share recipe', 'error');
+    } finally {
+      setSharingRecipe(null);
+    }
+  }, [aiSuggestions, user, showToast]);
+
   const handleClose = useCallback(() => {
     aiRequestRef.current = false;
     aiSuccessRef.current = false;
@@ -379,6 +430,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setLoadingMealTypes({ breakfast: false, lunch: false, dinner: false });
     setExpandedInstructions(new Set());
     setBudgetConfirmed(false);
+    setSharingRecipe(null);
     
     if (budgetTimeoutRef.current) {
       clearTimeout(budgetTimeoutRef.current);
@@ -793,6 +845,28 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                         </div>
                                       )}
                                     </div>
+                                  </div>
+                                  <div className="mt-4 pt-4 border-t border-gray-200 flex justify-end">
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleShareRecipe(id);
+                                      }}
+                                      disabled={sharingRecipe === id || isDisabled}
+                                      className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                                    >
+                                      {sharingRecipe === id ? (
+                                        <>
+                                          <Loader2 className="h-4 w-4 animate-spin" />
+                                          <span>Sharing...</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Share2 className="h-4 w-4" />
+                                          <span>Share to Community</span>
+                                        </>
+                                      )}
+                                    </button>
                                   </div>
                                 </div>
                               );
