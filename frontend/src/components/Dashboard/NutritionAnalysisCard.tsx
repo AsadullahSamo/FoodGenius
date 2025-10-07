@@ -93,9 +93,12 @@ const NutritionAnalysisCard: React.FC<NutritionAnalysisCardProps> = ({
           </div>
         </div>
         
-        <div className={`px-4 py-2 rounded-full text-sm font-bold border-2 shadow-sm flex items-center space-x-2 ${getScoreColor(analysis.overall_score)}`}>
+        <div className={`px-4 py-2 rounded-full text-sm font-bold border-2 shadow-sm flex items-center space-x-2 ${getScoreColor(analysis.overall_score)}`} title="Overall nutrition balance score based on your personal profile">
           {getScoreIcon(analysis.overall_score)}
-          <span>{Math.round(analysis.overall_score * 100)}/100</span>
+          <span className="flex items-center space-x-1">
+            <span>Nutrition Score:</span>
+            <span>{Math.round(analysis.overall_score * 100)}/100</span>
+          </span>
         </div>
       </div>
 

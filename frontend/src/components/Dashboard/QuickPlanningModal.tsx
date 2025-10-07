@@ -198,10 +198,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     setTotalEstimatedCost(totalCost);
     setBudgetWarning(totalCost > budget);
     
-    if (user && selectedRecipes.length > 0) {
-      analyzeNutritionBalance(selectedRecipes, user);
-    }
-  }, [selectedMeals, suggestions, aiSuggestions, budget, user, analyzeNutritionBalance]);
+  }, [selectedMeals, suggestions, aiSuggestions, budget, user]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -228,6 +225,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
 
   useEffect(() => {
     if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      
       if (todaysMealPlan) {
         setSelectedMeals({
           breakfast: todaysMealPlan.breakfastRecipeId || undefined,
@@ -239,7 +238,13 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         setSelectedMeals({});
         setBudget(50);
       }
+    } else {
+      document.body.style.overflow = 'unset';
     }
+    
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
   }, [isOpen, todaysMealPlan]);
 
   useEffect(() => {
@@ -327,6 +332,43 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     });
   }, []);
 
+  const handleAnalyzeNutrition = useCallback(() => {
+    const selectedRecipes: Recipe[] = [];
+    
+    Object.values(selectedMeals).filter(Boolean).forEach(id => {
+      const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
+      if (recipe) {
+        selectedRecipes.push(recipe);
+        return;
+      }
+
+      const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
+      if (aiSuggestion) {
+        const aiRecipe: Recipe = {
+          id: id,
+          title: aiSuggestion.name,
+          ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
+          nutritionInfo: {
+            calories: aiSuggestion.calories,
+            protein: aiSuggestion.nutrition_info.protein,
+            carbohydrates: aiSuggestion.nutrition_info.carbs,
+            fat: aiSuggestion.nutrition_info.fat,
+            fiber: aiSuggestion.nutrition_info.fiber
+          },
+          sustainabilityScore: 0,
+          carbonFootprint: 0,
+          createdAt: new Date().toISOString(),
+          estimatedCost: aiSuggestion.estimated_cost
+        };
+        selectedRecipes.push(aiRecipe);
+      }
+    });
+
+    if (user && selectedRecipes.length > 0) {
+      analyzeNutritionBalance(selectedRecipes, user);
+    }
+  }, [selectedMeals, suggestions, aiSuggestions, user, analyzeNutritionBalance]);
+
   const handleClose = useCallback(() => {
     aiRequestRef.current = false;
     aiSuccessRef.current = false;
@@ -349,8 +391,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   if (!isOpen) return null;
 
   return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4 py-8">
-        <div className="inline-block w-full max-w-6xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-xl rounded-lg max-h-[90vh] flex flex-col">
+    <>
+      <div className="fixed inset-0 z-50 bg-black bg-opacity-50 backdrop-blur-sm" />
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-hidden">
+        <div className="w-full max-w-6xl h-full max-h-[90vh] bg-white shadow-xl rounded-lg flex flex-col overflow-hidden">
           <div className="flex items-center justify-between p-6 border-b border-gray-200 flex-shrink-0">
             <div className="flex items-center space-x-3">
               <Sparkles className="h-6 w-6 text-green-600" />
@@ -429,43 +473,61 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   <h3 className="text-lg font-semibold text-green-800">AI Meal Suggestions</h3>
                   <p className="text-sm text-green-600">Personalized recommendations for your budget and preferences</p>
                 </div>
-                {loadingAI && <Loader2 className="h-5 w-5 animate-spin text-green-600 ml-auto" />}
               </div>
             </div>
 
 
-            {/* Nutrition Analysis Card */}
-            <NutritionAnalysisCard
-              analysis={nutritionAnalysis}
-              recipes={Object.values(selectedMeals).filter(Boolean).map(id => {
-                const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
-                if (recipe) return recipe;
-                
-                const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
-                if (aiSuggestion) {
-                  return {
-                    id: id,
-                    title: aiSuggestion.name,
-                    ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
-                    nutritionInfo: {
-                      calories: aiSuggestion.calories,
-                      protein: aiSuggestion.nutrition_info.protein,
-                      carbohydrates: aiSuggestion.nutrition_info.carbs,
-                      fat: aiSuggestion.nutrition_info.fat,
-                      fiber: aiSuggestion.nutrition_info.fiber
-                    },
-                    sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
-                    carbonFootprint: 0,
-                    createdAt: new Date().toISOString(),
-                    estimated_cost: aiSuggestion.estimated_cost
-                  } as Recipe;
-                }
-                return null;
-              }).filter(Boolean) as Recipe[]}
-              user={user}
-              loading={loadingNutritionAnalysis}
-              className="mb-6"
-            />
+            {Object.values(selectedMeals).filter(Boolean).length > 0 && (
+              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold text-blue-800 mb-1">Nutrition Analysis</h3>
+                    <p className="text-sm text-blue-600">Analyze the nutritional balance of your selected meals</p>
+                  </div>
+                  <button
+                    onClick={handleAnalyzeNutrition}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
+                  >
+                    <Zap className="h-4 w-4" />
+                    <span>Analyze Nutrition</span>
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            {nutritionAnalysis && (
+              <NutritionAnalysisCard
+                analysis={nutritionAnalysis}
+                recipes={Object.values(selectedMeals).filter(Boolean).map(id => {
+                  const recipe = suggestions.find(s => s.recipe.id === id)?.recipe;
+                  if (recipe) return recipe;
+                  
+                  const aiSuggestion = aiSuggestions.find(s => s.id === id)?.suggestion;
+                  if (aiSuggestion) {
+                    return {
+                      id: id,
+                      title: aiSuggestion.name,
+                      ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
+                      nutritionInfo: {
+                        calories: aiSuggestion.calories,
+                        protein: aiSuggestion.nutrition_info.protein,
+                        carbohydrates: aiSuggestion.nutrition_info.carbs,
+                        fat: aiSuggestion.nutrition_info.fat,
+                        fiber: aiSuggestion.nutrition_info.fiber
+                      },
+                      sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
+                      carbonFootprint: 0,
+                      createdAt: new Date().toISOString(),
+                      estimated_cost: aiSuggestion.estimated_cost
+                    } as Recipe;
+                  }
+                  return null;
+                }).filter(Boolean) as Recipe[]}
+                user={user}
+                loading={loadingNutritionAnalysis}
+                className="mb-6"
+              />
+            )}
 
             {/* AI Suggestions Content */}
             {!budgetConfirmed && (
@@ -866,6 +928,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           </div>
         </div>
       </div>
+    </>
   );
 };
 

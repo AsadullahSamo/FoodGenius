@@ -123,10 +123,17 @@ class AIService {
   async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
     const { userProfile, budget, mealType } = params;
     
+    const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
+    const budgetGuidance = budgetTier === 'high' 
+      ? 'With this generous budget, focus on premium ingredients like high-quality proteins, organic produce, specialty items, and gourmet ingredients. Suggest recipes that showcase expensive ingredients and sophisticated cooking techniques.'
+      : budgetTier === 'medium'
+      ? 'With this moderate budget, balance quality ingredients with cost-effectiveness. Include some premium elements while maintaining affordability.'
+      : 'With this budget, focus on affordable, nutritious ingredients while maximizing value and taste.';
+
     const prompt = `
       Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
       - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
-      - Budget: ${new Intl.NumberFormat('en-US', { style: 'currency', currency: userProfile.currency || 'USD' }).format(Number(budget) || 0)} (${userProfile.currency || 'USD'})
+      - Budget: ${new Intl.NumberFormat('en-US', { style: 'currency', currency: userProfile.currency || 'USD' }).format(Number(budget) || 0)} (${userProfile.currency || 'USD'}) - ${budgetTier.toUpperCase()} budget tier
       - Weight: ${userProfile.weight ?? 'not specified'}kg
       - Height: ${userProfile.height ?? 'not specified'}cm
       - Age: ${userProfile.age ?? 'not specified'}
@@ -136,8 +143,12 @@ class AIService {
       - Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
       - Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
 
-      Please provide culturally authentic recipes that fit within the budget and consider the user's health profile.
+      BUDGET GUIDANCE: ${budgetGuidance}
+
+      Please provide culturally authentic recipes that appropriately utilize the available budget. For higher budgets, suggest premium recipes with expensive ingredients. For lower budgets, focus on cost-effective but nutritious options.
       Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
+
+      IMPORTANT: Match the recipe cost and ingredient quality to the budget level. Higher budgets should get more expensive, premium recipes.
 
       Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${userProfile.currency || 'USD'}):
       [
