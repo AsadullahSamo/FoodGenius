@@ -3,7 +3,7 @@
   "routes": [
     "/",
     "/recipes/*",
-    "/my-recipes",
+    "/community-recipes",
     "/dashboard"
   ],
   "userAgent": "Prerender (+https://github.com/prerender/prerender)",

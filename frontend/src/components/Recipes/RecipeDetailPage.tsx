@@ -109,11 +109,11 @@ export default function RecipeDetailPage() {
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Recipe Not Found</h2>
             <p className="text-gray-600 mb-8 max-w-md mx-auto">{error || 'The recipe you\'re looking for doesn\'t exist.'}</p>
             <Link
-              to="/my-recipes"
+              to="/community-recipes"
               className="inline-flex items-center space-x-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
             >
               <ArrowLeft className="h-5 w-5" />
-              <span>Back to Community Recipesw</span>
+              <span>Back to Recipesw</span>
             </Link>
           </CardBody>
         </Card>
@@ -158,11 +158,11 @@ export default function RecipeDetailPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-8 flex justify-between items-center">
             <div>
               <Link
-                to="/my-recipes"
+                to="/community-recipes"
                 className="inline-flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white mb-4"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span className="text-sm font-medium">Back to Community Recipes</span>
+                <span className="text-sm font-medium">Back to Recipes</span>
               </Link>
               <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
             </div>

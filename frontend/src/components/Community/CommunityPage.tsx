@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Trophy, Activity } from 'lucide-react';
 import { getTrending, getLeaderboard } from '../../services/communityApiService';
 import type { CommunityActivity, LeaderboardEntry } from '../../types/community';
@@ -9,7 +9,7 @@ import { userService } from '../../services/userService';
 import { recipesService } from '../../services/recipesService';
 
 export default function CommunityPage() {
-  const [activeTab, setActiveTab] = useState<'feed' | 'leaderboard'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'recipes' | 'leaderboard'>('feed');
   const [feedItems, setFeedItems] = useState<CommunityActivity[]>([]);
   const [leaderboardItems, setLeaderboardItems] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,11 +19,13 @@ export default function CommunityPage() {
   const [recipeTitle, setRecipeTitle] = useState<Record<string, string>>({});
   const [reviewComment, setReviewComment] = useState<Record<string, string>>({});
 
+  const navigate = useNavigate();
+
   useEffect(() => {
     (async () => {
       try {
         const [allActivity, leaderboard] = await Promise.all([
-          getTrending({ limit: 50 }), // use global activity as the community feed
+          getTrending({ limit: 50 }),
           getLeaderboard({ limit: 20 })
         ]);
         setFeedItems(allActivity);
@@ -44,7 +46,7 @@ export default function CommunityPage() {
         users.forEach(u => { m[u.id] = u.name; });
         setUserName(m);
       } catch {
-        // ignore silently
+
       }
     })();
   }, []);
@@ -68,7 +70,6 @@ export default function CommunityPage() {
     })();
   }, [feedItems]);
 
-  // Fetch review comment previews for review activities in the feed
   useEffect(() => {
     (async () => {
       const items = (feedItems || []).filter(i => i.activityType === 'review_created' && i.metadata && (i.metadata as any).reviewId && i.resourceId);
@@ -176,6 +177,21 @@ export default function CommunityPage() {
                 >
                   <Activity className="h-4 w-4" />
                   <span className="font-medium">Feed</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab('recipes')
+                      navigate('/community-recipes');
+
+                  }}
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
+                    activeTab === 'recipes' 
+                      ? 'bg-white text-green-700 shadow-md' 
+                      : 'text-white/90 hover:bg-white/20'
+                  }`}
+                >
+                  <Activity className="h-4 w-4" />
+                  <span className="font-medium">Recipes</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('leaderboard')}

@@ -265,7 +265,7 @@ const ExistingRecipesPage: React.FC = () => {
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-green-600" />
-            <span className="ml-3 text-gray-600">Loading community users...</span>
+            <span className="ml-3 text-gray-600">Loading community...</span>
           </div>
         </main>
       </div>
@@ -303,10 +303,10 @@ const ExistingRecipesPage: React.FC = () => {
               
               <div className="flex items-center space-x-3">
                 <Link
-                  to="/dashboard"
+                  to="/community"
                   className="flex items-center space-x-2 px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                 >
-                  <span>Back to Dashboard</span>
+                  <span>Back to Community</span>
                 </Link>
               </div>
             </div>
