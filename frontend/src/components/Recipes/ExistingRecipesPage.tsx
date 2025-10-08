@@ -65,7 +65,6 @@ const ExistingRecipesPage: React.FC = () => {
       
       const allUsers = usersResponse.data.data || [];
       
-      // Get recipe counts for each user
       const usersWithCounts = await Promise.all(
         allUsers.map(async (userProfile: any) => {
           try {
@@ -115,8 +114,6 @@ const ExistingRecipesPage: React.FC = () => {
       }
       
       setError(null);
-      
-      // Get recipes for the selected user using userId filtering
       const recipesResponse = await api.get('/recipes', {
         params: {
           userId: userId,
@@ -365,7 +362,7 @@ const ExistingRecipesPage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-2 text-sm text-gray-600">
                           <ChefHat className="h-4 w-4" />
-                          <span>{userProfile.recipesCount} recipes</span>
+                          <span>{userProfile.recipesCount === 1 ? `${userProfile.recipesCount} recipe` : `${userProfile.recipesCount} recipes`}</span>
                         </div>
                         <div className="flex items-center space-x-1 text-green-600 group-hover:text-green-700 transition-colors">
                           <span className="text-sm font-medium">View Recipes</span>

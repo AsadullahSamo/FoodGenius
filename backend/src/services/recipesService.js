@@ -1,11 +1,11 @@
 import { v4 as uuidv4 } from 'uuid';
 import db from '../db/db.js';
 import { recipes } from '../db/schema.js';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { getRowUserId } from '../utils/dbUtils.js';
 import { scoreRecipe } from './sustainabilityService.js';
 
-export async function createRecipe({ userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl, estimatedCost }) {
+export async function createRecipe({ userId, title, ingredients, instructions, prepTime, nutritionInfo, imageUrl, estimatedCost, communityVisibility = false }) {
   if (!title || title.trim().length === 0) {
     const err = new Error('Title is required');
     err.status = 400;
@@ -14,15 +14,17 @@ export async function createRecipe({ userId, title, ingredients, instructions, p
   const id = uuidv4();
   const parsedIngredients = Array.isArray(ingredients) ? ingredients : (ingredients ? JSON.parse(ingredients) : []);
   const { sustainabilityScore, carbonFootprint } = scoreRecipe(parsedIngredients);
-  const [row] = await db.insert(recipes).values({ id, userId, title, ingredients: parsedIngredients, instructions, prepTime, nutritionInfo: nutritionInfo || {}, imageUrl, sustainabilityScore, carbonFootprint, estimatedCost }).returning();
+  const [row] = await db.insert(recipes).values({ id, userId, title, ingredients: parsedIngredients, instructions, prepTime, nutritionInfo: nutritionInfo || {}, imageUrl, sustainabilityScore, carbonFootprint, estimatedCost, communityVisibility }).returning();
   return row;
 }
 
-export async function listRecipes({ limit = 20, offset = 0, userId } = {}) {
+export async function listRecipes({ limit = 20, offset = 0, userId, communityOnly = false } = {}) {
   let query = db.select().from(recipes);
   
   if (userId) {
-    query = query.where(eq(recipes.userId, userId));
+    query = query.where(and(eq(recipes.userId, userId), eq(recipes.communityVisibility, true)));
+  } else {
+    query = query.where(eq(recipes.communityVisibility, true));
   }
   
   const rows = await query.limit(limit).offset(offset);

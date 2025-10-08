@@ -100,6 +100,7 @@ BACKEND_CONTRACT.md
 .github/
 .specify/
 specs
+acli.exe
 
 # Project documentation (keep README.md but exclude others)
 Project SRS.docx

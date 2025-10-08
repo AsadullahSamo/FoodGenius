@@ -402,7 +402,8 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         },
         sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
         estimatedCost: aiSuggestion.estimated_cost,
-        imageUrl: aiSuggestion.image_url || null
+        imageUrl: aiSuggestion.image_url || null,
+        communityVisibility: true
       };
 
       const response = await api.post('/recipes', recipeData);

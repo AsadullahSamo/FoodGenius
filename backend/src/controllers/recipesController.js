@@ -21,7 +21,8 @@ export async function listRecipes(req, res, next) {
     const rows = await recipesService.listRecipes({ 
       limit: Number(limit) || 20, 
       offset: Number(offset) || 0,
-      userId: userId || undefined
+      userId: userId || undefined,
+      communityOnly: !userId
     });
     return res.json({ success: true, data: rows });
   } catch (err) {

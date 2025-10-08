@@ -33,6 +33,7 @@ export const recipes = pgTable('recipes', {
   carbonFootprint: numeric('carbon_footprint'),
   estimatedCost: numeric('estimated_cost'),
   imageUrl: text('image_url'),
+  communityVisibility: boolean('community_visibility').default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
