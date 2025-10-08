@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
@@ -14,7 +14,6 @@ import ModerationPanel from './components/Community/ModerationPanel';
 import { ToastProvider } from './hooks/useToast';
 
 const AppContent: React.FC = () => {
-  const location = useLocation();
   const { initializeAuth, isAuthenticated, initializingAuth } = useAuthStore();
 
   useEffect(() => {
@@ -36,7 +35,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="App" role="application">
-      <Routes location={location} key={location.pathname}>
+      <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route 
@@ -147,20 +146,14 @@ const AppContent: React.FC = () => {
               )
             }
           />
-          <Route 
-            path="/" 
+          <Route
+            path="*"
             element={
-              (() => {
-                const seen = typeof window !== 'undefined' && localStorage.getItem('seenOnboarding') === '1';
-                if (!seen) return <Navigate to="/onboarding" replace />;
-                return isAuthenticated ? (
-                  <Navigate to="/dashboard" replace />
-                ) : (
-                  <Navigate to="/login" replace />
-                );
-              })()
-            } 
+              isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+            }
           />
+
+
         </Routes>
     </div>
   );

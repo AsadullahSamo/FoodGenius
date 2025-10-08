@@ -8,7 +8,7 @@ const useAuthStore = create<AuthStore>((set, get) => ({
   isAuthenticated: false,
   user: null,
   loading: false,
-  initializingAuth: false,
+  initializingAuth: true,
   error: null,
   fieldErrors: {},
 
