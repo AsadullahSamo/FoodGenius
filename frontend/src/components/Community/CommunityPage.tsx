@@ -46,7 +46,6 @@ export default function CommunityPage() {
         users.forEach(u => { m[u.id] = u.name; });
         setUserName(m);
       } catch {
-
       }
     })();
   }, []);
@@ -58,7 +57,7 @@ export default function CommunityPage() {
         .map(i => String(i.resourceId))));
       if (ids.length === 0) return;
       const m: Record<string, string> = {};
-      for (const id of ids.slice(0, 30)) { // cap to avoid too many requests
+      for (const id of ids.slice(0, 30)) {
         try {
           const r = await recipesService.getRecipeById(id);
           m[id] = r.title || id;
@@ -74,7 +73,6 @@ export default function CommunityPage() {
     (async () => {
       const items = (feedItems || []).filter(i => i.activityType === 'review_created' && i.metadata && (i.metadata as any).reviewId && i.resourceId);
       if (items.length === 0) return;
-      // Group reviewIds by recipeId to minimize calls
       const byRecipe = new Map<string, string[]>();
       for (const it of items) {
         const rid = String((it.metadata as any).reviewId);
@@ -179,11 +177,7 @@ export default function CommunityPage() {
                   <span className="font-medium">Feed</span>
                 </button>
                 <button
-                  onClick={() => {
-                    setActiveTab('recipes')
-                      navigate('/community-recipes');
-
-                  }}
+                  onClick={() => { setActiveTab('recipes'); navigate('/community-recipes'); }}
                   className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
                     activeTab === 'recipes' 
                       ? 'bg-white text-green-700 shadow-md' 
@@ -210,8 +204,8 @@ export default function CommunityPage() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {/* Main Content */}
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab !== 'leaderboard' ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content Area */}
@@ -369,62 +363,32 @@ export default function CommunityPage() {
                 }
               />
               <CardBody>
-                <div className="space-y-4">
-                  {leaderboardItems.map((entry, index) => (
-                    <div 
-                      key={entry.userId} 
-                      className={`flex items-center space-x-4 p-4 rounded-lg border-2 transition-all ${
-                        index === 0 
-                          ? 'border-yellow-300 bg-gradient-to-r from-yellow-50 to-orange-50' 
-                          : index === 1 
-                            ? 'border-gray-300 bg-gradient-to-r from-gray-50 to-slate-50'
-                            : index === 2
-                              ? 'border-amber-300 bg-gradient-to-r from-amber-50 to-yellow-50'
-                              : 'border-gray-200 bg-white'
-                      }`}
-                    >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-lg font-bold ${
-                        index === 0 
-                          ? 'bg-gradient-to-br from-yellow-400 to-orange-500' 
-                          : index === 1 
-                            ? 'bg-gradient-to-br from-gray-400 to-slate-500'
-                            : index === 2
-                              ? 'bg-gradient-to-br from-amber-400 to-orange-400'
-                              : 'bg-gradient-to-br from-green-400 to-emerald-500'
-                      }`}>
-                        {index < 3 ? ['🥇', '🥈', '🥉'][index] : index + 1}
-                      </div>
-                      
-                      <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
-                        {(entry.displayName || entry.userId).charAt(0).toUpperCase()}
-                      </div>
-                      
-                      <div className="flex-1">
-                        <div className="text-lg font-semibold text-gray-800">
-                          {entry.displayName || `User ${entry.userId.slice(0, 8)}`}
+                <div className="space-y-3">
+                  {leaderboardItems.map((entry, index) => {
+                    const score = Math.round(entry.score);
+                    const label = entry.displayName || `User ${entry.userId.slice(0, 8)}`;
+                    const initial = (label.trim()[0] || 'U').toUpperCase();
+                    const rankChip = index < 3 ? ['🥇', '🥈', '🥉'][index] : `#${index + 1}`;
+                    return (
+                      <div
+                        key={entry.userId}
+                        className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 bg-white hover:shadow-sm transition-shadow"
+                      >
+                        <span className="inline-flex h-8 min-w-8 px-2 items-center justify-center rounded-full bg-gray-100 text-gray-700 text-sm font-semibold">
+                          {rankChip}
+                        </span>
+                        <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-700 font-semibold">
+                          {initial}
                         </div>
-                        <div className="text-sm text-gray-500">
-                          Community Score: {Math.round(entry.score)} points
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm sm:text-base font-semibold text-gray-800 truncate">{label}</p>
                         </div>
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs sm:text-sm font-semibold">
+                          {score} pts
+                        </span>
                       </div>
-                      
-                      <div className="flex items-center space-x-3">
-                        <div className={`text-2xl font-bold ${
-                          index === 0 
-                            ? 'text-yellow-600' 
-                            : index === 1 
-                              ? 'text-gray-600'
-                              : index === 2
-                                ? 'text-amber-600'
-                                : 'text-green-600'
-                        }`}>
-                          #{index + 1}
-                        </div>
-                        
-                      </div>
-                    </div>
-                  ))}
-                  
+                    );
+                  })}
                   {leaderboardItems.length === 0 && (
                     <div className="text-center py-12">
                       <Trophy className="h-16 w-16 text-gray-300 mx-auto mb-4" />
