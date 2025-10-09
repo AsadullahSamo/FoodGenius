@@ -7,6 +7,7 @@ import { aiService } from '../../services/aiService';
 import useAuthStore from '../../stores/authStore';
 import api from '../../services/api';
 import { useToast } from '../../hooks/useToast';
+import { recordShare } from '../../services/sharesService';
 import NutritionAnalysisCard from './NutritionAnalysisCard';
 import CalorieImpactIndicator from './CalorieImpactIndicator';
 import type { Recipe, QuickMealSelection, CulturalRecipeFilter } from '../../types/dashboard';
@@ -409,6 +410,23 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
       const response = await api.post('/recipes', recipeData);
       
       if (response.data.success) {
+        // If the recipe was created successfully, record a community share event as well
+        const createdRecipe = response.data.data || {};
+        const createdId = createdRecipe.id;
+        try {
+          if (createdId) {
+            await recordShare({
+              recipeId: createdId,
+              contentType: 'recipe',
+              caption: `Shared via Quick Planner: ${aiSuggestion.name}`,
+              platformsShared: ['inapp'],
+              communityVisibility: true,
+            });
+          }
+        } catch (e) {
+          // Non-fatal: recipe exists but share record failed
+          console.warn('Recorded recipe but failed to create share activity', e);
+        }
         showToast('Recipe shared to community successfully! 🎉', 'success');
       } else {
         throw new Error(response.data.message || 'Failed to share recipe');

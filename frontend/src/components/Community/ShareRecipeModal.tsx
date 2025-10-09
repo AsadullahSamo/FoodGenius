@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Globe, Copy } from 'lucide-react';
+import { X, Globe, Copy, Users } from 'lucide-react';
 import { shareContent } from '../../services/socialSharingService';
 import { recordShare } from '../../services/sharesService';
 import { useToast } from '../../hooks/useToast';
@@ -15,13 +15,14 @@ interface ShareRecipeModalProps {
 
 const PLATFORMS = [
   { id: 'web', label: 'Web Share', icon: Globe },
-  { id: 'copy', label: 'Copy Link', icon: Copy }
-];
+  { id: 'copy', label: 'Copy Link', icon: Copy },
+  { id: 'inapp', label: 'In-App Community', icon: Users }
+] as const;
 
 export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, recipeId, defaultMessage, onClose }: ShareRecipeModalProps) {
   const { show } = useToast();
   const [message, setMessage] = useState(defaultMessage ?? 'Loved this AI-crafted dish on AffordableMeals!');
-  const [selectedPlatform, setSelectedPlatform] = useState<'web' | 'copy'>('web');
+  const [selectedPlatform, setSelectedPlatform] = useState<'web' | 'copy' | 'inapp'>('web');
 
   useEffect(() => {
     if (!open) return;
@@ -35,8 +36,8 @@ export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, recipeI
 
   const share = async () => {
     try {
-      // Record the share action in the backend
-      if (recipeId) {
+      // Record the share action in the backend for in-app and web sharing only
+      if (selectedPlatform !== 'copy' && recipeId) {
         await recordShare({
           recipeId,
           contentType: 'recipe',
@@ -50,14 +51,22 @@ export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, recipeI
       // Continue with share even if recording fails
     }
 
+    // If user selected in-app share, we're done here: show a success toast and close
+    if (selectedPlatform === 'inapp') {
+      show('Shared to the community', 'success');
+      onClose();
+      return;
+    }
+
     if (selectedPlatform === 'copy') {
       if ('clipboard' in navigator) {
-        await navigator.clipboard.writeText(`${recipeTitle} - ${recipeUrl}`);
-        show('Link copied to clipboard', 'success');
+        await navigator.clipboard.writeText(`${recipeUrl}`);
+        onClose();
+        show('Recipe link copied!', 'success');
       } else {
         show('Clipboard not supported in this browser', 'error');
+        onClose();
       }
-      onClose();
       return;
     }
     const res = await shareContent({ url: recipeUrl, title: recipeTitle, text: message });
@@ -84,7 +93,23 @@ export default function ShareRecipeModal({ open, recipeTitle, recipeUrl, recipeI
           {PLATFORMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => setSelectedPlatform(id as 'web' | 'copy')}
+              onClick={async () => {
+                if (id === 'copy') {
+                  if ('clipboard' in navigator) {
+                    try {
+                      await navigator.clipboard.writeText(`${recipeUrl}`);
+                      onClose();
+                      show('Recipe link copied!', 'success');
+                    } catch (e) {
+                      show('Failed to copy link', 'error');
+                    }
+                  } else {
+                    show('Clipboard not supported in this browser', 'error');
+                  }
+                } else {
+                  setSelectedPlatform(id);
+                }
+              }}
               className={`flex flex-col items-center gap-2 rounded-2xl border px-3 py-4 text-sm transition ${selectedPlatform === id ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}
             >
               <Icon className="h-5 w-5" />

@@ -280,29 +280,34 @@ Return ONLY a valid JSON array with the following structure for each meal (all m
 Ensure the response is valid JSON without any markdown formatting or extra text.
 `;
 
+    const hasRegion = Boolean(userProfile.area_region && userProfile.area_region.trim());
+    const region = hasRegion ? userProfile.area_region!.trim() : null;
+
     const fallbackData: AIMealSuggestion[] = [
       {
-        name: `Traditional ${userProfile.area_region || 'General'} ${mealType}`,
-        description: `A culturally appropriate ${mealType} from ${userProfile.area_region || 'General'}`,
-        ingredients: ['Rice', 'Vegetables', 'Spices'],
-        instructions: [
-          'Cook rice according to package instructions',
-          'Prepare vegetables by washing and chopping',
-          'Heat oil in a pan over medium heat',
-          'Add spices and cook for 30 seconds',
-          'Add vegetables and cook until tender',
-          'Season with salt and pepper to taste'
-        ],
-        estimated_cost: budget * 0.8,
-        calories: mealType === 'breakfast' ? 300 : mealType === 'lunch' ? 500 : 600,
-        cultural_relevance_score: 0.8,
-        nutrition_info: {
-          protein: 15,
-          carbs: 45,
-          fat: 10,
-          fiber: 5
-        },
-        image_url: ''
+      name: hasRegion ? `Traditional ${region} ${mealType}` : `General ${mealType}`,
+      description: hasRegion
+        ? `A culturally appropriate ${mealType} from ${region}`
+        : `A ${mealType} option suitable for various regions`,
+      ingredients: ['Rice', 'Vegetables', 'Spices'],
+      instructions: [
+        'Cook rice according to package instructions',
+        'Prepare vegetables by washing and chopping',
+        'Heat oil in a pan over medium heat',
+        'Add spices and cook for 30 seconds',
+        'Add vegetables and cook until tender',
+        'Season with salt and pepper to taste'
+      ],
+      estimated_cost: Number(budget) * 0.8,
+      calories: mealType === 'breakfast' ? 300 : mealType === 'lunch' ? 500 : 600,
+      cultural_relevance_score: 0.8,
+      nutrition_info: {
+        protein: 15,
+        carbs: 45,
+        fat: 10,
+        fiber: 5
+      },
+      image_url: ''
       }
     ];
 

@@ -137,7 +137,7 @@ export default function RecipeDetailPage() {
         />
       )}
       {/* Hero Section with Image */}
-      <div className="relative h-80 bg-gradient-to-br from-green-100 to-emerald-100 overflow-hidden">
+      <div className="relative h-64 sm:h-72 md:h-80 bg-gradient-to-br from-green-100 to-emerald-100 overflow-hidden">
         {recipe.imageUrl ? (
           <>
             <img
@@ -155,8 +155,8 @@ export default function RecipeDetailPage() {
 
         {/* Overlay Content */}
         <div className="absolute inset-0 flex items-end">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-8 flex justify-between items-center">
-            <div>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-6 sm:pb-8 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
+            <div className="w-full sm:w-auto">
               <Link
                 to="/community-recipes"
                 className="inline-flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white mb-4"
@@ -164,27 +164,29 @@ export default function RecipeDetailPage() {
                 <ArrowLeft className="h-4 w-4" />
                 <span className="text-sm font-medium">Back to Recipes</span>
               </Link>
-              <h1 className="text-4xl font-bold text-white mb-2">{recipe.title}</h1>
+              <h1 className="text-2xl sm:text-4xl font-bold text-white mb-2 leading-snug break-words">{recipe.title}</h1>
             </div>
 
             {/* Share Button */}
-            <SocialShareButtons 
-              shareData={shareData} 
-              className="" 
-            />
+            <div className="self-start sm:self-auto">
+              <SocialShareButtons 
+                shareData={shareData} 
+                className="" 
+              />
+            </div>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-8">
             {/* Recipe Stats */}
             <Card className="bg-white/80 backdrop-blur-sm shadow-xl border-0">
               <CardBody>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
                   {recipe.prepTime && (
                     <div className="text-center p-4 bg-blue-50 rounded-xl">
                       <Clock className="h-8 w-8 text-blue-600 mx-auto mb-2" />
@@ -228,7 +230,7 @@ export default function RecipeDetailPage() {
                   </div>
                 } />
                 <CardBody>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                     <div className="text-center p-3 bg-blue-50 rounded-lg">
                       <div className="font-bold text-blue-700 text-lg">{recipe.nutritionInfo.protein || 0}g</div>
                       <div className="text-blue-600 text-sm">Protein</div>
