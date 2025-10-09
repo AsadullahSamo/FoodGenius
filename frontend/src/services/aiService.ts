@@ -7,9 +7,12 @@ import {
   CalorieMitigationParams,
   AIServiceError
 } from '../types/ai';
+import { HfInference } from '@huggingface/inference';
 
 class AIService {
   private apiKey: string | null = null;
+  private hfApiKey: string | null = null;
+  private hfClient: HfInference | null = null;
   private isInitialized = false;
   private baseURL = 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -20,14 +23,24 @@ class AIService {
   private initialize(): void {
     try {
       this.apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-      
-      if (!this.apiKey) {
-        console.warn('OpenRouter API key not found. AI features will be disabled.');
+      this.hfApiKey = import.meta.env.VITE_HF_TOKEN;
+
+      if (!this.apiKey && !this.hfApiKey) {
+        console.warn('No AI service API keys found. AI features will be disabled.');
         return;
       }
 
+      // Initialize Hugging Face client if token is available
+      if (this.hfApiKey) {
+        this.hfClient = new HfInference(this.hfApiKey);
+      }
+
       this.isInitialized = true;
-      console.log('AI service initialized successfully with OpenRouter');
+      console.log('AI service initialized successfully');
+      console.log('Available providers:', {
+        openRouter: !!this.apiKey,
+        huggingFace: !!this.hfApiKey
+      });
     } catch (error) {
       console.error('Failed to initialize AI service:', error);
       this.handleError(error, 'INITIALIZATION_ERROR');
@@ -46,47 +59,130 @@ class AIService {
   }
 
   private async makeRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
-    if (!this.isInitialized || !this.apiKey) {
+    if (!this.isInitialized) {
       console.warn('AI service not initialized, returning fallback data');
       return fallbackData;
     }
 
-    try {
-      console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
-      console.log('Full prompt:', prompt);
-      console.log('Expected fallback data shape:', fallbackData);
+    // Try OpenRouter API first if available
+    if (this.apiKey) {
+      try {
+        console.log(`--- OpenRouter AI Request Start ${context ? `(${context})` : ''} ---`);
+        console.log('Full prompt:', prompt);
+        console.log('Expected fallback data shape:', fallbackData);
 
-      const response = await fetch(this.baseURL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'AffordableMeals',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'meta-llama/llama-3.3-70b-instruct:free',
-          messages: [
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 2000
-        })
+        const response = await fetch(this.baseURL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'HTTP-Referer': window.location.origin,
+            'X-Title': 'FoodGenius',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'meta-llama/llama-3.3-70b-instruct:free',
+            messages: [
+              {
+                role: 'user',
+                content: prompt
+              }
+            ],
+            temperature: 0.7,
+            max_tokens: 2000
+          })
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          const error = new Error(`OpenRouter HTTP error! status: ${response.status}, message: ${errorText}`);
+          (error as any).status = response.status;
+          throw error;
+        }
+
+        const data = await response.json();
+        console.log('Raw response from OpenRouter:', data);
+
+        const content = data.choices?.[0]?.message?.content;
+        if (!content) {
+          throw new Error('No content in OpenRouter response');
+        }
+
+        // Try to parse JSON response
+        try {
+          // Clean the response - remove markdown code blocks if present
+          const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+          const parsed = JSON.parse(cleanContent);
+          console.log('Parsed JSON from OpenRouter:', parsed);
+          return parsed as T;
+        } catch (parseError) {
+          console.error('JSON.parse failed for OpenRouter response:', parseError);
+          console.error('Raw content that failed to parse:', content);
+          throw new Error('Failed to parse OpenRouter response');
+        }
+      } catch (error: any) {
+        console.error('OpenRouter API request failed:', error);
+        
+        // Check if it's a rate limit error or any other error that should trigger fallback
+        const shouldFallbackToHF = (
+          error.status === 429 || // Too Many Requests
+          error.status === 503 || // Service Unavailable
+          error.status === 502 || // Bad Gateway
+          error.status >= 500 ||  // Any server error
+          error.message?.toLowerCase().includes('rate limit') ||
+          error.message?.toLowerCase().includes('too many requests') ||
+          error.name === 'TypeError' // Network errors
+        );
+
+        if (shouldFallbackToHF && this.hfClient) {
+          console.warn('OpenRouter failed, attempting fallback to Hugging Face...');
+          return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+        }
+        
+        console.warn('OpenRouter failed and no Hugging Face fallback available, returning fallback data');
+        this.handleError(error, 'OPENROUTER_API_ERROR');
+        return fallbackData;
+      }
+    }
+
+    // If no OpenRouter key, try Hugging Face directly
+    if (this.hfClient) {
+      console.log('No OpenRouter API key, trying Hugging Face directly...');
+      return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+    }
+
+    // No API keys available
+    console.warn('No API keys available, returning fallback data');
+    return fallbackData;
+  }
+
+  private async makeHuggingFaceRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
+    if (!this.hfClient) {
+      console.warn('Hugging Face client not available, returning fallback data');
+      return fallbackData;
+    }
+
+    try {
+      console.log(`--- Hugging Face AI Request Start ${context ? `(${context})` : ''} ---`);
+      console.log('Full prompt:', prompt);
+
+      // Use chat completion with a capable model that supports conversational tasks
+      const response = await this.hfClient.chatCompletion({
+        model: 'mistralai/Mixtral-8x7B-Instruct-v0.1',
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 2000
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      console.log('Raw response from Hugging Face:', response);
 
-      const data = await response.json();
-      console.log('Raw response from AI:', data);
-
-      const content = data.choices?.[0]?.message?.content;
+      const content = response.choices?.[0]?.message?.content;
       if (!content) {
-        throw new Error('No content in AI response');
+        throw new Error('No content in Hugging Face response');
       }
 
       // Try to parse JSON response
@@ -94,17 +190,18 @@ class AIService {
         // Clean the response - remove markdown code blocks if present
         const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
         const parsed = JSON.parse(cleanContent);
-        console.log('Parsed JSON from AI:', parsed);
+        console.log('Parsed JSON from Hugging Face:', parsed);
         return parsed as T;
       } catch (parseError) {
-        console.error('JSON.parse failed:', parseError);
+        console.error('JSON.parse failed for Hugging Face response:', parseError);
         console.error('Raw content that failed to parse:', content);
-        console.warn('Returning fallback data due to parse failure');
+        console.warn('Returning fallback data due to Hugging Face parse failure');
         return fallbackData;
       }
     } catch (error) {
-      console.error('AI API request failed:', error);
-      this.handleError(error, 'API_REQUEST_ERROR');
+      console.error('Hugging Face API request failed:', error);
+      this.handleError(error, 'HUGGINGFACE_API_ERROR');
+      console.warn('Returning fallback data due to Hugging Face failure');
       return fallbackData;
     }
   }
@@ -372,10 +469,11 @@ Ensure the response is valid JSON without any markdown formatting or extra text.
   }
 
   getStatus(): { initialized: boolean; hasApiKey: boolean } {
-    const hasApiKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
+    const hasOpenRouterKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
+    const hasHuggingFaceKey = !!import.meta.env.VITE_HF_TOKEN;
     return {
       initialized: this.isInitialized,
-      hasApiKey
+      hasApiKey: hasOpenRouterKey || hasHuggingFaceKey
     };
   }
 }
