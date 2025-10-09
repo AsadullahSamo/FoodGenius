@@ -1,2 +1,305 @@
-# AffordableMeals
-A web app for AI-powered meal planning with sustainability tracking, social sharing, and nutrition insights.
+# AffordableMeals 🍽️
+An AI-powered meal planning platform focused on sustainability, nutrition tracking, and community sharing. Aligned with UN SDG 1 (No Poverty) and SDG 2 (Zero Hunger) goals.
+
+## 🌟 Overview
+AffordableMeals addresses the global challenge of accessing nutritious, affordable, and culturally appropriate meals. Many individuals struggle with poor diet quality due to limited nutrition awareness, rising food prices, and lack of tools to optimize local ingredients. The platform tackles food production's environmental impact and provides data-driven insights to align food choices with personal health goals, sustainability practices, and the broader goal of reducing hunger and malnutrition worldwide.
+
+## 🚀 Live Deployment
+- **Frontend**: [https://affordable-meals.vercel.app](https://affordable-meals.vercel.app)
+- **Backend API**: [https://affordablemeals.onrender.com](https://affordablemeals.onrender.com)
+- **Health Check**: [/health](https://affordablemeals.onrender.com/health)
+
+## ✨ Key Features
+
+### 🤖 Smart Meal Planning
+- **AI-Powered Suggestions**: Based on dietary preferences, health conditions, budget, and automatic cultural preferences from user's origin/area
+- **Weekly/Monthly Planning**: Automatic grocery list generation with regional optimization
+- **Recipe Optimization**: Locally available ingredients specific to user's region
+- **Cultural Integration**: Searchable Country (origin_region) and Locale/City (area_region) selectors for accurate cultural context
+- **Currency-Aware Budgeting**: Multi-currency support with cost estimation in user's preferred currency
+- **Nutritional Analysis**: Personalized recommendations based on weight, height, and health goals
+
+### 🌱 Sustainability Scoring
+- **Carbon Footprint Calculation**: Real-time environmental impact scoring for recipes and ingredients
+- **Comparative Analysis**: Environmental comparison between meal options
+- **Monthly Reports**: Sustainability progress tracking and improvement suggestions
+- **Ingredient Impact Database**: Comprehensive sustainability factors for informed choices
+
+### 👥 Community Sharing
+- **Social Media Integration**: Share meal plans, recipes, and achievements on Facebook, Twitter, WhatsApp
+- **Achievement Badges**: Milestone sharing to encourage community engagement
+- **Recipe Reviews**: Community-driven rating and review system with social sharing capabilities
+- **Success Stories**: Share cooking achievements and completed meals
+
+### 📊 Nutrition Tracking & AI Insights
+- **Simplified Input**: Users describe meals in simple terms; AI handles complex nutritional calculations
+- **Daily Tracking**: Calorie tracking with visual analytics and progress indicators
+- **AI Pattern Analysis**: Eating habits and health correlations identification
+- **Weekly/Monthly Reports**: Comprehensive nutrition pattern analysis and progress tracking
+- **Calorie Management**: AI suggestions for portion control and alternatives when daily limits exceeded
+- **Deficiency Alerts**: Nutrition progress reports with cultural meal suggestions
+
+### 📱 Social Sharing
+- **Platform Integration**: WhatsApp, Facebook, X (Twitter) via direct URLs
+- **Rich Previews**: Server-generated Open Graph images with bot detection
+- **Achievement Sharing**: Celebrate milestones across social platforms
+- **Copy to Clipboard**: Fallback sharing method
+
+## 🛠️ Technology Stack
+
+### Frontend
+- **React 19** with **TypeScript 5+**
+- **Zustand 5** for state management
+- **Tailwind CSS 3** for styling
+- **Vite** for build tooling
+- **Axios 1.12** for API communication
+- **Recharts 3** for data visualization
+- **Testing**: Vitest 3 + React Testing Library
+
+### Backend
+- **Node.js 18+** with **Express 5**
+- **PostgreSQL** with **Drizzle ORM**
+- **JWT Authentication** with bcryptjs
+- **Security**: Helmet 7, CORS, Rate Limiting
+- **Testing**: Jest 29 + Supertest
+- **Process Management**: PM2 for production
+
+### Database & Services
+- **Primary**: Neon PostgreSQL (serverless, auto-scaling)
+- **AI Provider**: OpenRouter API with Grok-4-Fast model
+- **Image API**: Pixabay for recipe imagery
+- **Country/Currency**: RestCountries + CountriesNow APIs
+
+### Deployment & Infrastructure
+- **Frontend**: Vercel with auto-deploy from GitHub
+- **Backend**: Render with auto-deploy from GitHub
+- **Database**: Neon PostgreSQL (external managed service)
+- **Monitoring**: Built-in health checks and error handling
+
+## 🏗️ Project Structure
+```
+d:\FoodGenius\
+├── frontend/           # React SPA
+│   ├── src/
+│   │   ├── components/ # UI components
+│   │   ├── services/   # API services
+│   │   ├── hooks/      # Custom React hooks
+│   │   └── stores/     # Zustand stores
+│   ├── public/         # Static assets
+│   └── package.json
+├── backend/            # Node.js API
+│   ├── src/
+│   │   ├── controllers/# Request handlers
+│   │   ├── services/   # Business logic
+│   │   ├── routes/     # Express routes
+│   │   ├── db/         # Database schema
+│   │   └── middleware/ # Auth & validation
+│   ├── docs/           # Service documentation
+│   ├── migrations/     # Database migrations
+│   ├── scripts/        # Utility scripts
+│   └── test/           # Test suites
+└── specs/              # Feature specifications
+```
+
+## �️ Database Schema
+
+### Core Tables
+- **users**: Authentication, preferences, cultural regions, currency
+- **recipes**: User-generated recipes with sustainability scores
+- **meal_plans**: Daily meal planning with nutrition aggregation
+- **nutrition_tracking**: Daily meal logs with AI-calculated nutrition
+- **ingredient_impacts**: Sustainability emission factors
+- **ingredient_substitutions**: Cultural optimization rules
+
+### Community Tables
+- **social_shares**: Share activity tracking
+- **recipe_reviews**: Community ratings and feedback
+- **user_achievements**: Gamification milestones
+- **community_activity**: Social feed and trending data
+- **user_following**: Social connections
+
+## �🔧 Development Setup
+
+### Prerequisites
+- Node.js 18+
+- PostgreSQL database
+- npm or yarn
+
+### Backend Setup
+```bash
+cd backend
+npm install
+
+# Environment setup
+cp .env.example .env
+# Configure DATABASE_URL, JWT_SECRET, etc.
+
+# Database setup
+npm run migrate
+
+# Start development server
+npm run dev  # localhost:4000
+```
+
+### Frontend Setup
+```bash
+cd frontend
+npm install
+
+# Environment setup
+cp .env.local.example .env.local
+# Configure VITE_API_URL
+
+# Start development server
+npm run dev  # localhost:5173
+```
+
+### Environment Variables
+
+#### Backend (.env)
+```env
+DATABASE_URL=postgresql://user:pass@localhost:5432/foodgenius
+JWT_SECRET=your_secret_here
+JWT_EXPIRATION=24h
+PORT=4000
+CORS_ORIGIN=http://localhost:5173
+ENFORCE_AI_RECIPES=false
+ENABLE_MOD_ROLES=false
+ADMIN_USER_IDS=comma,separated,uuids
+```
+
+#### Frontend (.env.local)
+```env
+VITE_API_URL=http://localhost:4000/api
+VITE_PIXABAY_API_KEY=your_pixabay_key
+```
+
+## 🧪 Testing
+
+### Run Tests
+```bash
+# Backend tests
+cd backend && npm test
+
+# Frontend tests  
+cd frontend && npm run test
+
+# Test coverage
+npm run test:coverage
+```
+
+### Test Structure
+- **Unit Tests**: Service functions and utilities
+- **Integration Tests**: API endpoints with database
+- **Component Tests**: React component behavior
+- **E2E Tests**: Critical user journeys
+
+## 📡 API Documentation
+
+### Authentication
+```bash
+POST /api/auth/register  # User registration
+POST /api/auth/login     # User login
+PUT /api/auth/profile    # Update profile
+```
+
+### Core Features
+```bash
+GET /api/recipes         # List recipes with filters
+POST /api/recipes        # Create new recipe
+GET /api/meal-plans      # Daily meal plans
+POST /api/nutrition      # Log nutrition tracking
+GET /api/achievements    # User achievements
+```
+
+### Community
+```bash
+GET /api/community/feed      # Social activity feed
+GET /api/community/trending  # Trending recipes
+POST /api/social-shares      # Record share activity
+POST /api/reviews           # Create recipe review
+```
+
+### AI Services
+```bash
+POST /api/meal-plans/ai/generate    # AI meal suggestions
+POST /api/nutrition/ai/analyze      # AI nutrition analysis
+```
+
+## 🔒 Security Features
+
+- **JWT Authentication**: Secure token-based auth
+- **Rate Limiting**: API endpoint protection
+- **CORS Configuration**: Cross-origin security
+- **Input Validation**: Request sanitization
+- **Content Moderation**: Community content oversight
+- **Privacy Controls**: User data protection
+
+## 🌍 SDG Alignment
+
+### SDG 1: No Poverty
+- **Budget-Conscious Planning**: AI factors user's budget and currency for cost-effective meal suggestions
+- **Currency-Aware System**: Multi-currency support to serve users globally regardless of economic context
+- **Cost Estimation**: Accurate budget tracking and estimates for all meals and ingredients
+- **Local Optimization**: Recipe optimization for locally available, affordable ingredients
+- **Economic Accessibility**: Reduces reliance on costly or inaccessible food options
+
+### SDG 2: Zero Hunger
+- **Food Security**: Budget-sensitive meal plans supporting equitable access to nutritious food
+- **Nutrition Improvement**: AI-driven personalized insights tackling malnutrition and deficiencies
+- **Sustainable Agriculture**: Carbon footprint awareness encouraging eco-friendly farming support
+- **Community Knowledge**: Recipe exchange fostering cultural inclusivity and collective progress
+- **Balanced Diets**: Encourages meals rich in essential macro and micronutrients
+
+## 🚀 Deployment Pipeline
+
+### Automatic Deployment
+- **GitHub Integration**: Auto-deploy on push to main
+- **Vercel**: Frontend builds and deploys automatically
+- **Render**: Backend rebuilds and redeploys on changes
+- **Database**: Neon PostgreSQL with connection pooling
+
+### Production Configuration
+- **Environment Variables**: Managed through platform dashboards
+- **Health Monitoring**: Endpoint monitoring and alerting
+- **Error Tracking**: Centralized error handling and logging
+- **Performance**: CDN optimization and caching strategies
+
+## 📈 Performance & Scalability
+
+- **Database**: Neon auto-scaling PostgreSQL
+- **API**: Horizontal scaling on Render
+- **Frontend**: Vercel Edge Network CDN
+- **Caching**: Client-side and server-side optimization
+- **Monitoring**: Real-time performance tracking
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open Pull Request
+
+### Development Guidelines
+- Follow TypeScript best practices
+- Write tests for new features
+- Update documentation
+- Follow existing code style
+- Test across different devices
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- **UN SDG 1 & 2**: No Poverty and Zero Hunger initiatives inspiration
+- **OpenRouter**: AI service provider
+- **Neon**: Serverless PostgreSQL platform
+- **Vercel & Render**: Deployment platforms
+- **Open Source Community**: Various libraries and tools
+
+---
+
+**Built with ❤️ for sustainable food systems, economic accessibility, and global nutrition security**
