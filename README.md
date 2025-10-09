@@ -26,7 +26,10 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 - **Ingredient Impact Database**: Comprehensive sustainability factors for informed choices
 
 ### 👥 Community Sharing
-- **Social Media Integration**: Share meal plans, recipes, and achievements on Facebook, Twitter, WhatsApp
+- **In‑App Community Share**: One‑tap “In‑App Community” share option that posts directly to the community feed
+- **Quick Planning → Share**: Shares created from Quick Planning now also create a community activity so they appear in feed/trending
+- **Copy Link UX**: “Copy Link” instantly copies the recipe URL, closes the modal, and shows “Recipe link copied!”
+- **Social Media Integration**: Share meal plans, recipes, and achievements on Facebook, X (Twitter), WhatsApp
 - **Achievement Badges**: Milestone sharing to encourage community engagement
 - **Recipe Reviews**: Community-driven rating and review system with social sharing capabilities
 - **Success Stories**: Share cooking achievements and completed meals
@@ -43,9 +46,24 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 - **Platform Integration**: WhatsApp, Facebook, X (Twitter) via direct URLs
 - **Rich Previews**: Server-generated Open Graph images with bot detection
 - **Achievement Sharing**: Celebrate milestones across social platforms
-- **Copy to Clipboard**: Fallback sharing method
+- **In‑App Share**: Post directly to community without invoking the system share dialog
+- **Copy to Clipboard**: Fallback sharing method with success toast
 
-## 🛠️ Technology Stack
+### � Community Discovery Enhancements
+- **Community Recipes Page (/community-recipes)**
+	- “Shared by Community” grid showcasing recently shared recipes
+	- “Explore by Member” with activity-based stats (share counts, last shared)
+	- Member selection loads authored recipes for user-sourced members and shared recipes for activity-derived members
+	- Real name resolution from /auth/users and leaderboard when available
+- **Community Feed Filters (/community)**
+	- Header chips to filter by activity type (All, Shared, Reviews)
+	- Quick “View recipe” actions and improved relative timestamps
+- **Top Members Card**
+	- Minimal visual design with subtle shadows consistent with the feed
+- **Recipe Cards**
+	- Footer actions (View Details, Rate) pinned to the bottom regardless of title length
+
+## �🛠️ Technology Stack
 
 ### Frontend
 - **React 19** with **TypeScript 5+**
@@ -99,9 +117,14 @@ d:\FoodGenius\
 │   ├── scripts/        # Utility scripts
 │   └── test/           # Test suites
 └── specs/              # Feature specifications
+
+### Key Pages (Frontend)
+- `/community` – Community feed with activity filters and Top Members
+- `/community-recipes` – Shared by Community grid and Explore by Member
+- `/recipes/:id` – Recipe details with share and review actions
 ```
 
-## �️ Database Schema
+## 🗄️ Database Schema
 
 ### Core Tables
 - **users**: Authentication, preferences, cultural regions, currency
@@ -118,7 +141,7 @@ d:\FoodGenius\
 - **community_activity**: Social feed and trending data
 - **user_following**: Social connections
 
-## �🔧 Development Setup
+## 🔧 Development Setup
 
 ### Prerequisites
 - Node.js 18+
@@ -176,6 +199,10 @@ VITE_OPENROUTER_API_KEY=your_openrouter_key
 VITE_HF_TOKEN=hf_your_huggingface_token
 ```
 
+Notes:
+- Never commit real API keys or tokens to source control. Keep them in local/private env files.
+- Hugging Face tokens typically start with `hf_`.
+
 ## 🧪 Testing
 
 ### Run Tests
@@ -203,6 +230,7 @@ npm run test:coverage
 POST /api/auth/register  # User registration
 POST /api/auth/login     # User login
 PUT /api/auth/profile    # Update profile
+GET /api/auth/users      # List users (for community features)
 ```
 
 ### Core Features
@@ -218,8 +246,10 @@ GET /api/achievements    # User achievements
 ```bash
 GET /api/community/feed      # Social activity feed
 GET /api/community/trending  # Trending recipes
+GET /api/community/leaderboard  # Top members
 POST /api/social-shares      # Record share activity
-POST /api/reviews           # Create recipe review
+POST /api/reviews            # Create recipe review
+GET /api/community/recipes/:id/stats  # Recipe review stats (avg rating, count)
 ```
 
 ### AI Services
@@ -235,6 +265,16 @@ AffordableMeals uses a robust fallback mechanism for AI features:
 - **Fallback**: Hugging Face Inference API (requires `VITE_HF_TOKEN`)
 
 If OpenRouter returns a 429 (rate limit) or other server error, the same prompt is automatically sent to Hugging Face using the `@huggingface/inference` package. This ensures AI features remain available even during high-traffic periods.
+
+## 🆕 What’s New
+- Added “In‑App Community” share option in the share modal
+- “Copy Link” now auto-copies the URL, closes the modal, and shows a success toast
+- Quick Planning modal now records social share events for newly created recipes
+- Community Recipes: “Shared by Community” grid and improved “Explore by Member”
+- Member selection loads authored vs shared recipes depending on source
+- Community feed chips for filtering by activity type; improved timestamps and quick actions
+- Top Members card visual refresh with shadows
+- Recipe cards: footer actions pinned to the bottom for consistent layout
 
 ## 🔒 Security Features
 
