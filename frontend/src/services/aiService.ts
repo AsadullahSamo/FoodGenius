@@ -65,7 +65,7 @@ class AIService {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          model: 'deepseek/deepseek-chat-v3.1:free',
+          model: 'meta-llama/llama-3.3-70b-instruct:free',
           messages: [
             {
               role: 'user',
@@ -122,55 +122,66 @@ class AIService {
 
   async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
     const { userProfile, budget, mealType } = params;
-    
-    const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
-    const budgetGuidance = budgetTier === 'high' 
-      ? 'With this generous budget, focus on premium ingredients like high-quality proteins, organic produce, specialty items, and gourmet ingredients. Suggest recipes that showcase expensive ingredients and sophisticated cooking techniques.'
-      : budgetTier === 'medium'
-      ? 'With this moderate budget, balance quality ingredients with cost-effectiveness. Include some premium elements while maintaining affordability.'
-      : 'With this budget, focus on affordable, nutritious ingredients while maximizing value and taste.';
 
-    const prompt = `
-      Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
-      - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
-      - Budget: ${new Intl.NumberFormat('en-US', { style: 'currency', currency: userProfile.currency || 'USD' }).format(Number(budget) || 0)} (${userProfile.currency || 'USD'}) - ${budgetTier.toUpperCase()} budget tier
-      - Weight: ${userProfile.weight ?? 'not specified'}kg
-      - Height: ${userProfile.height ?? 'not specified'}cm
-      - Age: ${userProfile.age ?? 'not specified'}
-      - Gender: ${userProfile.gender ?? "not specified"}
-      - Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
-      - Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
-      - Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
-      - Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
+const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
+const budgetGuidance = budgetTier === 'high' 
+  ? 'With this generous budget, focus on premium ingredients like high-quality proteins, organic produce, specialty items, and gourmet ingredients. Suggest recipes that showcase expensive ingredients and sophisticated cooking techniques.'
+  : budgetTier === 'medium'
+  ? 'With this moderate budget, balance quality ingredients with cost-effectiveness. Include some premium elements while maintaining affordability.'
+  : 'With this budget, focus on affordable, nutritious ingredients while maximizing value and taste.';
 
-      BUDGET GUIDANCE: ${budgetGuidance}
+const formattedBudget = Number(budget) || 0;
+const currency = userProfile.currency || 'USD';
+const formattedBudgetStr = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(formattedBudget);
 
-      Please provide culturally authentic recipes that appropriately utilize the available budget. For higher budgets, suggest premium recipes with expensive ingredients. For lower budgets, focus on cost-effective but nutritious options.
-      Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
+const prompt = `
+Generate 3–5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
+- Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
+- Daily Budget: ${formattedBudgetStr} (${currency}) - ${budgetTier.toUpperCase()} budget tier
+- Weight: ${userProfile.weight ?? 'not specified'}kg
+- Height: ${userProfile.height ?? 'not specified'}cm
+- Age: ${userProfile.age ?? 'not specified'}
+- Gender: ${userProfile.gender ?? "not specified"}
+- Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
+- Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
+- Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
+- Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
 
-      IMPORTANT: Match the recipe cost and ingredient quality to the budget level. Higher budgets should get more expensive, premium recipes.
+BUDGET GUIDANCE: ${budgetGuidance}
 
-      Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${userProfile.currency || 'USD'}):
-      [
-        {
-          "name": "Recipe Name",
-          "description": "Brief description",
-          "ingredients": ["ingredient1", "ingredient2", "ingredient3"],
-          "instructions": ["step1", "step2", "step3", "step4", "step5"],
-          "estimated_cost": 12.50,
-          "calories": 350,
-          "cultural_relevance_score": 0.85,
-          "nutrition_info": {
-            "protein": 15,
-            "carbs": 45,
-            "fat": 10,
-            "fiber": 5
-          }
-        }
-      ]
+IMPORTANT BUDGET CONSTRAINT:
+- You will generate multiple recipe suggestions for this specific meal type (${mealType}).
+- The user is expected to select **one recipe from each meal type** (e.g., one breakfast, one lunch, one dinner) to build a full day of meals.
+- Therefore, the **combined total estimated cost of one recipe from breakfast + one from lunch + one from dinner must NOT exceed the total daily budget of ${formattedBudgetStr} (${currency})**.
+- Use this constraint to proportionally guide the estimated_cost for each recipe in this set.
+- For example, if the user has a daily budget of $15, then breakfast suggestions should generally stay below ~$4–$5, lunch ~$5–$6, and dinner ~$5–$6.
 
-      Ensure the response is valid JSON without any markdown formatting or additional text.
-    `;
+Please provide culturally authentic recipes that reflect the user's background and budget. For higher budgets, include premium ingredients and techniques. For lower budgets, prioritize affordable, healthy, and nutritious options.
+
+Include detailed step-by-step cooking instructions (at least 4–6 steps per recipe).
+
+Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${currency}). Values like estimated_cost, calories, and nutrition details must be estimated based on the ingredients used and should vary realistically per recipe.
+[
+  {
+    "name": "Recipe Name",
+    "description": "Brief description of the recipe",
+    "ingredients": ["ingredient1", "ingredient2", "ingredient3"],
+    "instructions": ["step1", "step2", "step3", "step4", "step5"],
+    "estimated_cost": estimated number in ${currency},  // Must be realistic and reflect ingredient prices
+    "calories": estimated number,  // Total calories for the meal
+    "cultural_relevance_score": number between 0.0 and 1.0,
+    "nutrition_info": {
+      "protein": number (grams),
+      "carbs": number (grams),
+      "fat": number (grams),
+      "fiber": number (grams)
+    }
+  }
+]
+
+
+Ensure the response is valid JSON without any markdown formatting or extra text.
+`;
 
     const fallbackData: AIMealSuggestion[] = [
       {

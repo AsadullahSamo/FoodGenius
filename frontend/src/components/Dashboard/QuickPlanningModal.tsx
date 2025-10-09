@@ -473,7 +473,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                   <div className="text-lg font-bold text-gray-900">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}</div>
                   {totalEstimatedCost > 0 && (
                     <div className={`text-sm ${budgetWarning ? 'text-red-600' : 'text-green-600'}`}>
-                      Est. ${totalEstimatedCost.toFixed(2)} {budgetWarning && '(Over budget!)'}
+                      Est. {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(totalEstimatedCost)} {budgetWarning && '(Over budget!)'}
                     </div>
                   )}
                 </div>
@@ -969,7 +969,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                 <div className="flex items-center space-x-2">
                   <TrendingUp className={`h-4 w-4 ${budgetWarning ? 'text-red-500' : 'text-green-500'}`} />
                   <span className={`text-sm font-medium ${budgetWarning ? 'text-red-700' : 'text-green-700'}`}>
-                    ${totalEstimatedCost.toFixed(2)} / ${budget.toFixed(2)}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(totalEstimatedCost)} / {new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(budget)}
                   </span>
                 </div>
               )}
