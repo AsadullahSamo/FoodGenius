@@ -186,10 +186,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
           nutritionInfo: {
             calories: aiSuggestion.calories,
-            protein: aiSuggestion.nutrition_info.protein,
-            carbohydrates: aiSuggestion.nutrition_info.carbs,
-            fat: aiSuggestion.nutrition_info.fat,
-            fiber: aiSuggestion.nutrition_info.fiber
+            protein: aiSuggestion.nutrition_info?.protein || 0,
+            carbohydrates: aiSuggestion.nutrition_info?.carbs || 0,
+            fat: aiSuggestion.nutrition_info?.fat || 0,
+            fiber: aiSuggestion.nutrition_info?.fiber || 0
           },
           sustainabilityScore: 0,
           carbonFootprint: 0,
@@ -355,10 +355,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
           nutritionInfo: {
             calories: aiSuggestion.calories,
-            protein: aiSuggestion.nutrition_info.protein,
-            carbohydrates: aiSuggestion.nutrition_info.carbs,
-            fat: aiSuggestion.nutrition_info.fat,
-            fiber: aiSuggestion.nutrition_info.fiber
+            protein: aiSuggestion.nutrition_info?.protein || 0,
+            carbohydrates: aiSuggestion.nutrition_info?.carbs || 0,
+            fat: aiSuggestion.nutrition_info?.fat || 0,
+            fiber: aiSuggestion.nutrition_info?.fiber || 0
           },
           sustainabilityScore: 0,
           carbonFootprint: 0,
@@ -396,10 +396,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
         instructions: aiSuggestion.instructions.join('\n'),
         nutritionInfo: {
           calories: aiSuggestion.calories,
-          protein: aiSuggestion.nutrition_info.protein,
-          carbohydrates: aiSuggestion.nutrition_info.carbs,
-          fat: aiSuggestion.nutrition_info.fat,
-          fiber: aiSuggestion.nutrition_info.fiber
+          protein: aiSuggestion.nutrition_info?.protein || 0,
+          carbohydrates: aiSuggestion.nutrition_info?.carbs || 0,
+          fat: aiSuggestion.nutrition_info?.fat || 0,
+          fiber: aiSuggestion.nutrition_info?.fiber || 0
         },
         sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
         estimatedCost: aiSuggestion.estimated_cost,
@@ -581,10 +581,10 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                       ingredients: aiSuggestion.ingredients.map(ing => ({ name: ing})),
                       nutritionInfo: {
                         calories: aiSuggestion.calories,
-                        protein: aiSuggestion.nutrition_info.protein,
-                        carbohydrates: aiSuggestion.nutrition_info.carbs,
-                        fat: aiSuggestion.nutrition_info.fat,
-                        fiber: aiSuggestion.nutrition_info.fiber
+                        protein: aiSuggestion.nutrition_info?.protein || 0,
+                        carbohydrates: aiSuggestion.nutrition_info?.carbs || 0,
+                        fat: aiSuggestion.nutrition_info?.fat || 0,
+                        fiber: aiSuggestion.nutrition_info?.fiber || 0
                       },
                       sustainabilityScore: Math.round((aiSuggestion.cultural_relevance_score || 0) * 100),
                       carbonFootprint: 0,
@@ -756,26 +756,28 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
                                   </div>
 
                                   {/* Nutrition Info */}
-                                  <div className="mb-4">
-                                    <div className="grid grid-cols-4 gap-2 text-xs">
-                                      <div className="text-center p-2 bg-blue-50 rounded-lg">
-                                        <div className="font-semibold text-blue-700">{suggestion.nutrition_info.protein}g</div>
-                                        <div className="text-blue-600">Protein</div>
-                                      </div>
-                                      <div className="text-center p-2 bg-yellow-50 rounded-lg">
-                                        <div className="font-semibold text-yellow-700">{suggestion.nutrition_info.carbs}g</div>
-                                        <div className="text-yellow-600">Carbs</div>
-                                      </div>
-                                      <div className="text-center p-2 bg-red-50 rounded-lg">
-                                        <div className="font-semibold text-red-700">{suggestion.nutrition_info.fat}g</div>
-                                        <div className="text-red-600">Fat</div>
-                                      </div>
-                                      <div className="text-center p-2 bg-green-50 rounded-lg">
-                                        <div className="font-semibold text-green-700">{suggestion.nutrition_info.fiber}g</div>
-                                        <div className="text-green-600">Fiber</div>
+                                  {suggestion.nutrition_info && (
+                                    <div className="mb-4">
+                                      <div className="grid grid-cols-4 gap-2 text-xs">
+                                        <div className="text-center p-2 bg-blue-50 rounded-lg">
+                                          <div className="font-semibold text-blue-700">{suggestion.nutrition_info.protein || 0}g</div>
+                                          <div className="text-blue-600">Protein</div>
+                                        </div>
+                                        <div className="text-center p-2 bg-yellow-50 rounded-lg">
+                                          <div className="font-semibold text-yellow-700">{suggestion.nutrition_info.carbs || 0}g</div>
+                                          <div className="text-yellow-600">Carbs</div>
+                                        </div>
+                                        <div className="text-center p-2 bg-red-50 rounded-lg">
+                                          <div className="font-semibold text-red-700">{suggestion.nutrition_info.fat || 0}g</div>
+                                          <div className="text-red-600">Fat</div>
+                                        </div>
+                                        <div className="text-center p-2 bg-green-50 rounded-lg">
+                                          <div className="font-semibold text-green-700">{suggestion.nutrition_info.fiber || 0}g</div>
+                                          <div className="text-green-600">Fiber</div>
+                                        </div>
                                       </div>
                                     </div>
-                                  </div>
+                                  )}
 
                                   {/* Expandable Ingredients */}
                                   <div className="mb-3">
