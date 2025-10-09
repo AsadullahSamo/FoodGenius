@@ -246,8 +246,8 @@ const ExistingRecipesPage: React.FC = () => {
     return (
       <div className="min-h-screen bg-gray-50">
         <header className="bg-white shadow-sm border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-4">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 py-4">
               <div className="flex items-center space-x-3">
                 <Users className="h-8 w-8 text-green-600" />
                 <div>
@@ -301,7 +301,7 @@ const ExistingRecipesPage: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <Link
                   to="/community"
-                  className="flex items-center space-x-2 px-4 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="flex items-center space-x-2 px-3 py-2 text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-sm sm:text-base"
                 >
                   <span>Back to Community</span>
                 </Link>
@@ -310,7 +310,7 @@ const ExistingRecipesPage: React.FC = () => {
           </div>
         </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
         {error ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
             <div className="text-red-600 mb-4">
@@ -337,7 +337,7 @@ const ExistingRecipesPage: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
                 {users.map((userProfile) => (
                   <div
                     key={userProfile.id}
@@ -392,7 +392,7 @@ const ExistingRecipesPage: React.FC = () => {
               </div>
             ) : (
               <div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                   {recipes.map((recipe) => (
                     <div
                       key={recipe.id}
