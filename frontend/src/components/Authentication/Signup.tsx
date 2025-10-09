@@ -45,8 +45,7 @@ const Signup: React.FC = () => {
   const validatePassword = (password: string): boolean => {
     return password.length >= 8;
   };
-
-  {/* Form Credentials Validation */}
+  // Form credentials validation
   const validateForm = (): boolean => {
     const errors: {[field: string]: string} = {};
 
