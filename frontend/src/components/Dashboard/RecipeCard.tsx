@@ -1,9 +1,10 @@
 import React, { useState, useCallback } from 'react';
-import { Globe2, Wallet, DollarSign } from 'lucide-react';
+import { Globe2, Wallet, DollarSign, Share2 } from 'lucide-react';
 import CalorieImpactIndicator from './CalorieImpactIndicator';
 import useAuthStore from '../../stores/authStore';
 import useDashboardStore from '../../stores/dashboardStore';
 import type { Recipe } from '../../types/dashboard';
+import ShareRecipeModal from '../Community/ShareRecipeModal';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -24,6 +25,7 @@ const RecipeCard: React.FC<RecipeCardProps> = ({
   const predictCalorieImpact = useDashboardStore(state => state.predictCalorieImpact);
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   const toggleExpansion = useCallback((itemId: string) => {
     setExpanded(prev => {
@@ -239,6 +241,34 @@ const RecipeCard: React.FC<RecipeCardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Share to Community button - available even when selected */}
+      <div className="mt-4 pt-4 border-t border-gray-200 flex justify-end">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsShareOpen(true);
+          }}
+          className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+          aria-label="Share this recipe to community"
+        >
+          <Share2 className="h-4 w-4" />
+          <span>Share to Community</span>
+        </button>
+      </div>
+
+      {isShareOpen && (
+        <ShareRecipeModal
+          open={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+          recipeTitle={recipe.title}
+          recipeUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/recipes/${recipe.id}`}
+          recipeId={recipe.id}
+          defaultMessage={
+            recipe.description || `Loved this ${recipe.title}! Sustainability score: ${recipe.sustainabilityScore}/100.`
+          }
+        />
+      )}
     </div>
   );
 };
