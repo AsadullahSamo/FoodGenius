@@ -201,3 +201,9 @@ body {
     animation: none;
   }
 }
+
+/* Utility: hide scrollbar (e.g., for horizontal tab bars on mobile) */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* (Optional) Add project-specific micro-breakpoint utilities here if needed */
