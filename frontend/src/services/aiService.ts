@@ -58,8 +58,6 @@ class AIService {
     return aiError;
   }
 
-  private async makeRequest<T>(prompt: string, fallbackData: T, _context?: string): Promise<T> {
-    if (!this.isInitialized || !this.apiKey) {
   private async makeRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
     if (!this.isInitialized) {
       console.warn('AI service not initialized, returning fallback data');
@@ -185,10 +183,6 @@ class AIService {
 
       console.log('Raw response from Hugging Face:', response);
 
-      const data = await response.json();
-      // console.log('Raw response from AI:', data);
-
-      const content = data.choices?.[0]?.message?.content;
       const content = response.choices?.[0]?.message?.content;
       if (!content) {
         throw new Error('No content in Hugging Face response');
@@ -199,12 +193,6 @@ class AIService {
         // Clean the response - remove markdown code blocks if present
         const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
         const parsed = JSON.parse(cleanContent);
-        // console.log('Parsed JSON from AI:', parsed);
-        return parsed as T;
-      } catch (parseError) {
-        // console.error('JSON.parse failed:', parseError);
-        // console.error('Raw content that failed to parse:', content);
-        // console.warn('Returning fallback data due to parse failure');
         console.log('Parsed JSON from Hugging Face:', parsed);
         return parsed as T;
       } catch (parseError) {
