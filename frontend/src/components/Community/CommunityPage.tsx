@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, Trophy, Activity, ArrowUpRight, Share2, MessageSquare } from 'lucide-react';
+import { Users, Trophy, Activity, ArrowUpRight, Share2, MessageSquare } from 'lucide-react';
 import { getTrending, getLeaderboard } from '../../services/communityApiService';
 import type { CommunityActivity, LeaderboardEntry } from '../../types/community';
 import { Card, CardBody, CardHeader } from '../Common/ui/Card';
 import CommunityFilters from './CommunityFilters';
 import { userService } from '../../services/userService';
 import { recipesService } from '../../services/recipesService';
+import Navbar from '../Common/Navbar';
 
 export default function CommunityPage() {
   const [activeTab, setActiveTab] = useState<'feed' | 'recipes' | 'leaderboard'>('feed');
@@ -164,70 +165,54 @@ export default function CommunityPage() {
   
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Beautiful Header */}
-      <header className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 shadow-lg">
+      <Navbar 
+        showBackButton={true} 
+        title="Community" 
+        subtitle="Connect, Share, and Discover"
+      />
+
+      {/* Community Tab Navigation */}
+      <div className="bg-white shadow-sm border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between py-6">
-            <div className="flex items-center space-x-4">
-              <Link
-                to="/dashboard"
-                className="flex items-center space-x-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white"
+          <div className="flex justify-center py-4">
+            <div className="flex items-center space-x-1 bg-gray-50 rounded-xl p-1">
+              <button
+                onClick={() => setActiveTab('feed')}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium ${
+                  activeTab === 'feed' 
+                    ? 'bg-white text-emerald-700 shadow-md' 
+                    : 'text-gray-600 hover:bg-white/80 hover:text-emerald-600'
+                }`}
               >
-                <ArrowLeft className="h-5 w-5" />
-                <span className="font-medium">Back</span>
-              </Link>
-              
-              <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md">
-                  <Users className="h-6 w-6 text-green-600" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Community</h1>
-                  <p className="text-emerald-100 text-sm">Connect, Share, and Discover</p>
-                </div>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-4 bg-white/10 rounded-lg p-1">
-                <button
-                  onClick={() => setActiveTab('feed')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
-                    activeTab === 'feed' 
-                      ? 'bg-white text-green-700 shadow-md' 
-                      : 'text-white/90 hover:bg-white/20'
-                  }`}
-                >
-                  <Activity className="h-4 w-4" />
-                  <span className="font-medium">Feed</span>
-                </button>
-                <button
-                  onClick={() => { setActiveTab('recipes'); navigate('/community-recipes'); }}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
-                    activeTab === 'recipes' 
-                      ? 'bg-white text-green-700 shadow-md' 
-                      : 'text-white/90 hover:bg-white/20'
-                  }`}
-                >
-                  <Activity className="h-4 w-4" />
-                  <span className="font-medium">Recipes</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('leaderboard')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
-                    activeTab === 'leaderboard' 
-                      ? 'bg-white text-green-700 shadow-md' 
-                      : 'text-white/90 hover:bg-white/20'
-                  }`}
-                >
-                  <Trophy className="h-4 w-4" />
-                  <span className="font-medium">Leaderboard</span>
-                </button>
-              </div>
+                <Activity className="h-4 w-4" />
+                <span>Feed</span>
+              </button>
+              <button
+                onClick={() => { setActiveTab('recipes'); navigate('/community-recipes'); }}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium ${
+                  activeTab === 'recipes' 
+                    ? 'bg-white text-emerald-700 shadow-md' 
+                    : 'text-gray-600 hover:bg-white/80 hover:text-emerald-600'
+                }`}
+              >
+                <Activity className="h-4 w-4" />
+                <span>Recipes</span>
+              </button>
+              <button
+                onClick={() => setActiveTab('leaderboard')}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all duration-200 font-medium ${
+                  activeTab === 'leaderboard' 
+                    ? 'bg-white text-emerald-700 shadow-md' 
+                    : 'text-gray-600 hover:bg-white/80 hover:text-emerald-600'
+                }`}
+              >
+                <Trophy className="h-4 w-4" />
+                <span>Leaderboard</span>
+              </button>
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
     {/* Main Content */}
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
