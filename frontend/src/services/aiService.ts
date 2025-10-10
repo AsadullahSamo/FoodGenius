@@ -7,9 +7,12 @@ import {
   CalorieMitigationParams,
   AIServiceError
 } from '../types/ai';
+import { HfInference } from '@huggingface/inference';
 
 class AIService {
   private apiKey: string | null = null;
+  private hfApiKey: string | null = null;
+  private hfClient: HfInference | null = null;
   private isInitialized = false;
   private baseURL = 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -20,14 +23,24 @@ class AIService {
   private initialize(): void {
     try {
       this.apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-      
-      if (!this.apiKey) {
-        console.warn('OpenRouter API key not found. AI features will be disabled.');
+      this.hfApiKey = import.meta.env.VITE_HF_TOKEN;
+
+      if (!this.apiKey && !this.hfApiKey) {
+        console.warn('No AI service API keys found. AI features will be disabled.');
         return;
       }
 
+      // Initialize Hugging Face client if token is available
+      if (this.hfApiKey) {
+        this.hfClient = new HfInference(this.hfApiKey);
+      }
+
       this.isInitialized = true;
-      console.log('AI service initialized successfully with OpenRouter');
+      console.log('AI service initialized successfully');
+      console.log('Available providers:', {
+        openRouter: !!this.apiKey,
+        huggingFace: !!this.hfApiKey
+      });
     } catch (error) {
       console.error('Failed to initialize AI service:', error);
       this.handleError(error, 'INITIALIZATION_ERROR');
@@ -47,7 +60,106 @@ class AIService {
 
   private async makeRequest<T>(prompt: string, fallbackData: T, _context?: string): Promise<T> {
     if (!this.isInitialized || !this.apiKey) {
+  private async makeRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
+    if (!this.isInitialized) {
       console.warn('AI service not initialized, returning fallback data');
+      return fallbackData;
+    }
+
+    // Try OpenRouter API first if available
+    if (this.apiKey) {
+      try {
+        console.log(`--- OpenRouter AI Request Start ${context ? `(${context})` : ''} ---`);
+        console.log('Full prompt:', prompt);
+        console.log('Expected fallback data shape:', fallbackData);
+
+        const response = await fetch(this.baseURL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.apiKey}`,
+            'HTTP-Referer': window.location.origin,
+            'X-Title': 'FoodGenius',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: 'meta-llama/llama-3.3-70b-instruct:free',
+            messages: [
+              {
+                role: 'user',
+                content: prompt
+              }
+            ],
+            temperature: 0.7,
+            max_tokens: 2000
+          })
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          const error = new Error(`OpenRouter HTTP error! status: ${response.status}, message: ${errorText}`);
+          (error as any).status = response.status;
+          throw error;
+        }
+
+        const data = await response.json();
+        console.log('Raw response from OpenRouter:', data);
+
+        const content = data.choices?.[0]?.message?.content;
+        if (!content) {
+          throw new Error('No content in OpenRouter response');
+        }
+
+        // Try to parse JSON response
+        try {
+          // Clean the response - remove markdown code blocks if present
+          const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+          const parsed = JSON.parse(cleanContent);
+          console.log('Parsed JSON from OpenRouter:', parsed);
+          return parsed as T;
+        } catch (parseError) {
+          console.error('JSON.parse failed for OpenRouter response:', parseError);
+          console.error('Raw content that failed to parse:', content);
+          throw new Error('Failed to parse OpenRouter response');
+        }
+      } catch (error: any) {
+        console.error('OpenRouter API request failed:', error);
+        
+        // Check if it's a rate limit error or any other error that should trigger fallback
+        const shouldFallbackToHF = (
+          error.status === 429 || // Too Many Requests
+          error.status === 503 || // Service Unavailable
+          error.status === 502 || // Bad Gateway
+          error.status >= 500 ||  // Any server error
+          error.message?.toLowerCase().includes('rate limit') ||
+          error.message?.toLowerCase().includes('too many requests') ||
+          error.name === 'TypeError' // Network errors
+        );
+
+        if (shouldFallbackToHF && this.hfClient) {
+          console.warn('OpenRouter failed, attempting fallback to Hugging Face...');
+          return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+        }
+        
+        console.warn('OpenRouter failed and no Hugging Face fallback available, returning fallback data');
+        this.handleError(error, 'OPENROUTER_API_ERROR');
+        return fallbackData;
+      }
+    }
+
+    // If no OpenRouter key, try Hugging Face directly
+    if (this.hfClient) {
+      console.log('No OpenRouter API key, trying Hugging Face directly...');
+      return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+    }
+
+    // No API keys available
+    console.warn('No API keys available, returning fallback data');
+    return fallbackData;
+  }
+
+  private async makeHuggingFaceRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
+    if (!this.hfClient) {
+      console.warn('Hugging Face client not available, returning fallback data');
       return fallbackData;
     }
 
@@ -55,38 +167,31 @@ class AIService {
       // console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
       // console.log('Full prompt:', prompt);
       // console.log('Expected fallback data shape:', fallbackData);
+      console.log(`--- Hugging Face AI Request Start ${context ? `(${context})` : ''} ---`);
+      console.log('Full prompt:', prompt);
 
-      const response = await fetch(this.baseURL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.apiKey}`,
-          'HTTP-Referer': window.location.origin,
-          'X-Title': 'AffordableMeals',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'deepseek/deepseek-chat-v3.1:free',
-          messages: [
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 2000
-        })
+      // Use chat completion with a capable model that supports conversational tasks
+      const response = await this.hfClient.chatCompletion({
+        model: 'mistralai/Mixtral-8x7B-Instruct-v0.1',
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 2000
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      console.log('Raw response from Hugging Face:', response);
 
       const data = await response.json();
       // console.log('Raw response from AI:', data);
 
       const content = data.choices?.[0]?.message?.content;
+      const content = response.choices?.[0]?.message?.content;
       if (!content) {
-        throw new Error('No content in AI response');
+        throw new Error('No content in Hugging Face response');
       }
 
       // Try to parse JSON response
@@ -100,11 +205,18 @@ class AIService {
         // console.error('JSON.parse failed:', parseError);
         // console.error('Raw content that failed to parse:', content);
         // console.warn('Returning fallback data due to parse failure');
+        console.log('Parsed JSON from Hugging Face:', parsed);
+        return parsed as T;
+      } catch (parseError) {
+        console.error('JSON.parse failed for Hugging Face response:', parseError);
+        console.error('Raw content that failed to parse:', content);
+        console.warn('Returning fallback data due to Hugging Face parse failure');
         return fallbackData;
       }
     } catch (error) {
-      console.error('AI API request failed:', error);
-      this.handleError(error, 'API_REQUEST_ERROR');
+      console.error('Hugging Face API request failed:', error);
+      this.handleError(error, 'HUGGINGFACE_API_ERROR');
+      console.warn('Returning fallback data due to Hugging Face failure');
       return fallbackData;
     }
   }
@@ -122,55 +234,66 @@ class AIService {
 
   async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
     const { userProfile, budget, mealType } = params;
-    
-    const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
-    const budgetGuidance = budgetTier === 'high' 
-      ? 'With this generous budget, focus on premium ingredients like high-quality proteins, organic produce, specialty items, and gourmet ingredients. Suggest recipes that showcase expensive ingredients and sophisticated cooking techniques.'
-      : budgetTier === 'medium'
-      ? 'With this moderate budget, balance quality ingredients with cost-effectiveness. Include some premium elements while maintaining affordability.'
-      : 'With this budget, focus on affordable, nutritious ingredients while maximizing value and taste.';
 
-    const prompt = `
-      Generate 3-5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
-      - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
-      - Budget: ${new Intl.NumberFormat('en-US', { style: 'currency', currency: userProfile.currency || 'USD' }).format(Number(budget) || 0)} (${userProfile.currency || 'USD'}) - ${budgetTier.toUpperCase()} budget tier
-      - Weight: ${userProfile.weight ?? 'not specified'}kg
-      - Height: ${userProfile.height ?? 'not specified'}cm
-      - Age: ${userProfile.age ?? 'not specified'}
-      - Gender: ${userProfile.gender ?? "not specified"}
-      - Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
-      - Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
-      - Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
-      - Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
+const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
+const budgetGuidance = budgetTier === 'high' 
+  ? 'With this generous budget, focus on premium ingredients like high-quality proteins, organic produce, specialty items, and gourmet ingredients. Suggest recipes that showcase expensive ingredients and sophisticated cooking techniques.'
+  : budgetTier === 'medium'
+  ? 'With this moderate budget, balance quality ingredients with cost-effectiveness. Include some premium elements while maintaining affordability.'
+  : 'With this budget, focus on affordable, nutritious ingredients while maximizing value and taste.';
 
-      BUDGET GUIDANCE: ${budgetGuidance}
+const formattedBudget = Number(budget) || 0;
+const currency = userProfile.currency || 'USD';
+const formattedBudgetStr = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(formattedBudget);
 
-      Please provide culturally authentic recipes that appropriately utilize the available budget. For higher budgets, suggest premium recipes with expensive ingredients. For lower budgets, focus on cost-effective but nutritious options.
-      Include detailed step-by-step cooking instructions (at least 4-6 steps per recipe).
+const prompt = `
+Generate 3–5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
+- Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
+- Daily Budget: ${formattedBudgetStr} (${currency}) - ${budgetTier.toUpperCase()} budget tier
+- Weight: ${userProfile.weight ?? 'not specified'}kg
+- Height: ${userProfile.height ?? 'not specified'}cm
+- Age: ${userProfile.age ?? 'not specified'}
+- Gender: ${userProfile.gender ?? "not specified"}
+- Daily Calorie Target: ${userProfile.daily_calorie_target ?? 'not specified'}
+- Dietary Preferences: ${this.safeJoin(userProfile.dietary_preferences)}
+- Health Conditions: ${this.safeJoin(userProfile.health_conditions)}
+- Sustainability Goal: ${userProfile.sustainability_goal ?? 'not specified'}
 
-      IMPORTANT: Match the recipe cost and ingredient quality to the budget level. Higher budgets should get more expensive, premium recipes.
+BUDGET GUIDANCE: ${budgetGuidance}
 
-      Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${userProfile.currency || 'USD'}):
-      [
-        {
-          "name": "Recipe Name",
-          "description": "Brief description",
-          "ingredients": ["ingredient1", "ingredient2", "ingredient3"],
-          "instructions": ["step1", "step2", "step3", "step4", "step5"],
-          "estimated_cost": 12.50,
-          "calories": 350,
-          "cultural_relevance_score": 0.85,
-          "nutrition_info": {
-            "protein": 15,
-            "carbs": 45,
-            "fat": 10,
-            "fiber": 5
-          }
-        }
-      ]
+IMPORTANT BUDGET CONSTRAINT:
+- You will generate multiple recipe suggestions for this specific meal type (${mealType}).
+- The user is expected to select **one recipe from each meal type** (e.g., one breakfast, one lunch, one dinner) to build a full day of meals.
+- Therefore, the **combined total estimated cost of one recipe from breakfast + one from lunch + one from dinner must NOT exceed the total daily budget of ${formattedBudgetStr} (${currency})**.
+- Use this constraint to proportionally guide the estimated_cost for each recipe in this set.
+- For example, if the user has a daily budget of $15, then breakfast suggestions should generally stay below ~$4–$5, lunch ~$5–$6, and dinner ~$5–$6.
 
-      Ensure the response is valid JSON without any markdown formatting or additional text.
-    `;
+Please provide culturally authentic recipes that reflect the user's background and budget. For higher budgets, include premium ingredients and techniques. For lower budgets, prioritize affordable, healthy, and nutritious options.
+
+Include detailed step-by-step cooking instructions (at least 4–6 steps per recipe).
+
+Return ONLY a valid JSON array with the following structure for each meal (all monetary values MUST be in ${currency}). Values like estimated_cost, calories, and nutrition details must be estimated based on the ingredients used and should vary realistically per recipe.
+[
+  {
+    "name": "Recipe Name",
+    "description": "Brief description of the recipe",
+    "ingredients": ["ingredient1", "ingredient2", "ingredient3"],
+    "instructions": ["step1", "step2", "step3", "step4", "step5"],
+    "estimated_cost": estimated number in ${currency},  // Must be realistic and reflect ingredient prices
+    "calories": estimated number,  // Total calories for the meal
+    "cultural_relevance_score": number between 0.0 and 1.0,
+    "nutrition_info": {
+      "protein": number (grams),
+      "carbs": number (grams),
+      "fat": number (grams),
+      "fiber": number (grams)
+    }
+  }
+]
+
+
+Ensure the response is valid JSON without any markdown formatting or extra text.
+`;
 
     const hasRegion = Boolean(userProfile.area_region && userProfile.area_region.trim());
     const region = hasRegion ? userProfile.area_region!.trim() : null;
@@ -366,10 +489,11 @@ class AIService {
   }
 
   getStatus(): { initialized: boolean; hasApiKey: boolean } {
-    const hasApiKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
+    const hasOpenRouterKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
+    const hasHuggingFaceKey = !!import.meta.env.VITE_HF_TOKEN;
     return {
       initialized: this.isInitialized,
-      hasApiKey
+      hasApiKey: hasOpenRouterKey || hasHuggingFaceKey
     };
   }
 }
