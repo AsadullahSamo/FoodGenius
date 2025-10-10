@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, JSX } from 'react';
 import { Plus, Calendar, Leaf, Sprout, Sparkles, ChefHat, Utensils as UtensilsIcon, AlertCircle, AlertTriangle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import useAuthStore from '../../stores/authStore';
@@ -58,10 +58,10 @@ const MealCard: React.FC<{
   recipe?: Recipe;
   onRecipeClick: () => void;
 }> = React.memo(({ mealType, recipe, onRecipeClick }) => {
-  const mealIcons = {
-    breakfast: '🌅',
-    lunch: '☀️', 
-    dinner: '🌙'
+  const mealIcons: Record<'breakfast' | 'lunch' | 'dinner', JSX.Element> = {
+    breakfast: <ChefHat className="h-6 w-6 text-gray-600" aria-hidden="true" />,
+    lunch: <Utensils className="h-6 w-6 text-gray-600" aria-hidden="true" />,
+    dinner: <Utensils className="h-6 w-6 text-gray-600" aria-hidden="true" />,
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -160,7 +160,7 @@ const DashboardSections: React.FC = () => {
   // Load today's meal plan on mount
   useEffect(() => {
     let hasAttemptedLoad = false;
-    
+
     const loadData = async () => {
       if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
         hasAttemptedLoad = true;
@@ -171,7 +171,7 @@ const DashboardSections: React.FC = () => {
         }
       }
     };
-    
+
     loadData();
   }, []);
 
@@ -206,8 +206,6 @@ const DashboardSections: React.FC = () => {
     };
 
     loadData();
-
-    
   }, []);
 
   // Calculate nutrition targets and analysis when data is available
@@ -368,16 +366,16 @@ const DashboardSections: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6 max-w-7xl mx-auto px-3 sm:px-4 pt-20 sm:pt-6">
       {/* Greeting header */}
-      <div className="flex items-center justify-between">
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-[env(safe-area-inset-top,0)]">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Hi{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 👋</h2>
-          <p className="text-sm text-gray-600">Today is {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900">Hi{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 👋</h2>
+          <p className="text-xs sm:text-sm text-gray-600">Today is {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         </div>
       </div>
       {/* Top stats and actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         <StatCard
           title="Budget Used"
           value={(() => {

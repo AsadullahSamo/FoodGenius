@@ -167,7 +167,7 @@ export default function CommunityPage() {
       {/* Beautiful Header */}
       <header className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between py-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 py-6">
             <div className="flex items-center space-x-4">
               <Link
                 to="/dashboard"
@@ -178,51 +178,53 @@ export default function CommunityPage() {
               </Link>
               
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-md">
-                  <Users className="h-6 w-6 text-green-600" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-xl flex items-center justify-center shadow-md">
+                  <Users className="h-5 w-5 sm:h-6 sm:w-6 text-green-600" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-white">Community</h1>
-                  <p className="text-emerald-100 text-sm">Connect, Share, and Discover</p>
+                  <h1 className="text-xl sm:text-2xl font-bold text-white">Community</h1>
+                  <p className="text-emerald-100 text-xs sm:text-sm">Connect, Share, and Discover</p>
                 </div>
               </div>
             </div>
             
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-4 bg-white/10 rounded-lg p-1">
+            <div className="w-full md:w-auto">
+              <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+                <div className="inline-flex items-center space-x-2 md:space-x-4 bg-white/10 rounded-lg p-1 whitespace-nowrap">
                 <button
                   onClick={() => setActiveTab('feed')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
+                  className={`flex items-center space-x-2 px-3 py-1.5 md:px-4 md:py-2 rounded-lg transition-all ${
                     activeTab === 'feed' 
                       ? 'bg-white text-green-700 shadow-md' 
                       : 'text-white/90 hover:bg-white/20'
                   }`}
                 >
                   <Activity className="h-4 w-4" />
-                  <span className="font-medium">Feed</span>
+                  <span className="font-medium text-xs md:text-sm">Feed</span>
                 </button>
                 <button
                   onClick={() => { setActiveTab('recipes'); navigate('/community-recipes'); }}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
+                  className={`flex items-center space-x-2 px-3 py-1.5 md:px-4 md:py-2 rounded-lg transition-all ${
                     activeTab === 'recipes' 
                       ? 'bg-white text-green-700 shadow-md' 
                       : 'text-white/90 hover:bg-white/20'
                   }`}
                 >
                   <Activity className="h-4 w-4" />
-                  <span className="font-medium">Recipes</span>
+                  <span className="font-medium text-xs md:text-sm">Recipes</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('leaderboard')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-all ${
+                  className={`flex items-center space-x-2 px-3 py-1.5 md:px-4 md:py-2 rounded-lg transition-all ${
                     activeTab === 'leaderboard' 
                       ? 'bg-white text-green-700 shadow-md' 
                       : 'text-white/90 hover:bg-white/20'
                   }`}
                 >
                   <Trophy className="h-4 w-4" />
-                  <span className="font-medium">Leaderboard</span>
+                  <span className="font-medium text-xs md:text-sm">Leaderboard</span>
                 </button>
+                </div>
               </div>
             </div>
           </div>
@@ -230,7 +232,7 @@ export default function CommunityPage() {
       </header>
 
     {/* Main Content */}
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {activeTab !== 'leaderboard' ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content Area */}
@@ -244,31 +246,33 @@ export default function CommunityPage() {
                     </div>
                   }
                   actions={
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1">
-                        <button
-                          onClick={() => setActivityFilter('all')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'all' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'all'}
-                        >
-                          All
-                        </button>
-                        <button
-                          onClick={() => setActivityFilter('shared')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'shared' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'shared'}
-                        >
-                          <Share2 className="h-3.5 w-3.5" />
-                          Shared
-                        </button>
-                        <button
-                          onClick={() => setActivityFilter('review')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'review' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'review'}
-                        >
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          Reviews
-                        </button>
+                    <div className="flex items-center gap-3 flex-wrap md:flex-nowrap">
+                      <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1 whitespace-nowrap">
+                          <button
+                            onClick={() => setActivityFilter('all')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'all' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'all'}
+                          >
+                            All
+                          </button>
+                          <button
+                            onClick={() => setActivityFilter('shared')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'shared' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'shared'}
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            Shared
+                          </button>
+                          <button
+                            onClick={() => setActivityFilter('review')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'review' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'review'}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Reviews
+                          </button>
+                        </div>
                       </div>
                       <CommunityFilters
                         timeWindow={timeWindow}
@@ -313,7 +317,7 @@ export default function CommunityPage() {
                             const idx = Math.abs(Array.from((name || it.userId)).reduce((a, c) => a + c.charCodeAt(0), 0)) % colors.length;
                             const bg = colors[idx];
                             return (
-                              <div className={`w-10 h-10 bg-gradient-to-br ${bg} rounded-full flex items-center justify-center text-white font-semibold`}>
+                              <div className={`w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br ${bg} rounded-full flex items-center justify-center text-white font-semibold`}>
                                 {initial}
                               </div>
                             );
