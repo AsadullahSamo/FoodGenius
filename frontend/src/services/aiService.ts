@@ -45,16 +45,16 @@ class AIService {
     return aiError;
   }
 
-  private async makeRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
+  private async makeRequest<T>(prompt: string, fallbackData: T, _context?: string): Promise<T> {
     if (!this.isInitialized || !this.apiKey) {
       console.warn('AI service not initialized, returning fallback data');
       return fallbackData;
     }
 
     try {
-      console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
-      console.log('Full prompt:', prompt);
-      console.log('Expected fallback data shape:', fallbackData);
+      // console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
+      // console.log('Full prompt:', prompt);
+      // console.log('Expected fallback data shape:', fallbackData);
 
       const response = await fetch(this.baseURL, {
         method: 'POST',
@@ -82,7 +82,7 @@ class AIService {
       }
 
       const data = await response.json();
-      console.log('Raw response from AI:', data);
+      // console.log('Raw response from AI:', data);
 
       const content = data.choices?.[0]?.message?.content;
       if (!content) {
@@ -94,12 +94,12 @@ class AIService {
         // Clean the response - remove markdown code blocks if present
         const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
         const parsed = JSON.parse(cleanContent);
-        console.log('Parsed JSON from AI:', parsed);
+        // console.log('Parsed JSON from AI:', parsed);
         return parsed as T;
       } catch (parseError) {
-        console.error('JSON.parse failed:', parseError);
-        console.error('Raw content that failed to parse:', content);
-        console.warn('Returning fallback data due to parse failure');
+        // console.error('JSON.parse failed:', parseError);
+        // console.error('Raw content that failed to parse:', content);
+        // console.warn('Returning fallback data due to parse failure');
         return fallbackData;
       }
     } catch (error) {
