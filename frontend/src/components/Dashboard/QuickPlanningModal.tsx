@@ -40,6 +40,7 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
     createQuickMealPlan, 
     loadingQuickPlan, 
     todaysMealPlan,
+    todaysRecipes,
     nutritionAnalysis,
     loadingNutritionAnalysis,
     analyzeNutritionBalance,
@@ -89,14 +90,25 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
           isAi: true,
         } as const;
       }
+      // Resolve against today's loaded recipes to display human-friendly title
+      const todays = todaysRecipes.find(r => r.id === id);
+      if (todays) {
+        return {
+          mealType,
+          label: todays.title,
+          recipeId: todays.id,
+          isAi: false,
+        } as const;
+      }
       return {
         mealType,
+        // Fallback: show a shortened ID for readability and keep recipeId for linking/stats
         label: id,
-        recipeId: null,
+        recipeId: id,
         isAi: false,
       } as const;
     }).filter(Boolean) as Array<{ mealType: typeof MEAL_TYPES[number]; label: string; recipeId: string | null; isAi: boolean }>;
-  }, [selectedMeals, suggestions, aiSuggestions]);
+  }, [selectedMeals, suggestions, aiSuggestions, todaysRecipes]);
 
 
   const loadAISuggestions = useCallback(async (forceReload = false, budgetOverride?: number) => {
