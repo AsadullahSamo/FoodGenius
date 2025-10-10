@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Calendar, Leaf, ChefHat, Utensils, AlertCircle } from 'lucide-react';
+import { Plus, Calendar, Leaf, Sprout, Sparkles, ChefHat, Utensils as UtensilsIcon, AlertCircle, AlertTriangle } from 'lucide-react';
 import useDashboardStore from '../../stores/dashboardStore';
 import useAuthStore from '../../stores/authStore';
 import QuickPlanningModal from './QuickPlanningModal';
 import SustainabilityTrend from './SustainabilityTrend';
 import RecipeCard from './RecipeCard';
+import StatCard from './StatCard';
+import { Wallet2, Utensils, BookOpen } from 'lucide-react';
+import QuickActions from './QuickActions';
+import RecentActivity from './RecentActivity';
+import NutritionAnalysisCard from './NutritionAnalysisCard';
+import { useToast } from '../../hooks/useToast';
+import BudgetSparklineCard from './BudgetSparklineCard';
+import MacroDonutCard from './MacroDonutCard';
+import CarbonGaugeCard from './CarbonGaugeCard';
+import StreaksGoalsCard from './StreaksGoalsCard';
 import type { Recipe } from '../../types/dashboard';
 
 const getSustainabilityColor = (score: number) =>
@@ -13,7 +23,13 @@ const getSustainabilityColor = (score: number) =>
 const getSustainabilityBgColor = (score: number) =>
   score >= 80 ? 'bg-green-50 border-green-200' : score >= 50 ? 'bg-yellow-50 border-yellow-200' : 'bg-red-50 border-red-200';
 const getSustainabilityMessage = (score: number) => {
-  return score >= 80 ? 'Excellent choices! 🌱' : score >= 50 ? 'Good progress! 🌿' : 'Room for improvement 🌱';
+  return score >= 80 ? 'Excellent choices' : score >= 50 ? 'Nice progress' : 'Consider lower-impact swaps';
+};
+
+const getSustainabilityIcon = (score: number) => {
+  if (score >= 80) return <Leaf className="h-4 w-4 text-green-600" aria-hidden="true" />;
+  if (score >= 50) return <Sprout className="h-4 w-4 text-yellow-600" aria-hidden="true" />;
+  return <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />;
 };
 
 
@@ -129,10 +145,17 @@ const DashboardSections: React.FC = () => {
   const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
   const loadingSustainabilityTrend = useDashboardStore(state => state.loadingSustainabilityTrend);
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
+  const recentMealPlans = useDashboardStore(state => state.recentMealPlans);
+  const loadRecentActivity = useDashboardStore(state => state.loadRecentActivity);
+  // nutritionTargets are computed and stored, but not needed directly here
+  const nutritionAnalysis = useDashboardStore(state => state.nutritionAnalysis);
+  const analyzeNutritionBalance = useDashboardStore(state => state.analyzeNutritionBalance);
+  const calculateNutritionTargets = useDashboardStore(state => state.calculateNutritionTargets);
   const error = useDashboardStore(state => state.error);
 
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+  const { show: showToast } = useToast();
 
   // Load today's meal plan on mount
   useEffect(() => {
@@ -152,7 +175,7 @@ const DashboardSections: React.FC = () => {
     loadData();
   }, []);
 
-  // Load sustainability trend on mount
+  // Load sustainability trend and recent activity on mount
   useEffect(() => {
     let hasAttemptedLoad = false;
 
@@ -163,6 +186,13 @@ const DashboardSections: React.FC = () => {
           await loadSustainabilityTrend();
         } catch (error) {
           console.error('Failed to load meal plan:', error);
+        }
+      }
+      if (recentMealPlans.length === 0) {
+        try {
+          await loadRecentActivity();
+        } catch (error) {
+          console.error('Failed to load recent activity:', error);
         }
       }
       if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
@@ -179,6 +209,26 @@ const DashboardSections: React.FC = () => {
 
     
   }, []);
+
+  // Calculate nutrition targets and analysis when data is available
+  useEffect(() => {
+    if (user && todaysMealPlan) {
+      try {
+        calculateNutritionTargets(user);
+      } catch {}
+      const mealRecipeIds = [
+        todaysMealPlan.breakfastRecipeId,
+        todaysMealPlan.lunchRecipeId,
+        todaysMealPlan.dinnerRecipeId
+      ].filter(Boolean) as string[];
+      if (mealRecipeIds.length > 0 && todaysRecipes.length > 0) {
+        analyzeNutritionBalance(
+          todaysRecipes.filter(r => mealRecipeIds.includes(r.id)),
+          user
+        );
+      }
+    }
+  }, [user, todaysMealPlan, todaysRecipes]);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
@@ -215,6 +265,30 @@ const DashboardSections: React.FC = () => {
 
   const actualSustainabilityScore = calculateActualSustainabilityScore();
 
+  const calculateTotalEstimatedCost = useCallback(() => {
+    if (!todaysMealPlan) return 0;
+    const mealRecipeIds = [
+      todaysMealPlan.breakfastRecipeId,
+      todaysMealPlan.lunchRecipeId,
+      todaysMealPlan.dinnerRecipeId
+    ].filter(Boolean) as string[];
+
+    if (mealRecipeIds.length === 0) {
+      return Number(todaysMealPlan.estimatedCost || 0);
+    }
+
+    const mealRecipes = mealRecipeIds
+      .map(id => todaysRecipes.find(r => r.id === id))
+      .filter(Boolean) as Recipe[];
+
+    if (mealRecipes.length === 0) {
+      return Number(todaysMealPlan.estimatedCost || 0);
+    }
+
+    const total = mealRecipes.reduce((sum, r) => sum + Number(r.estimatedCost || 0), 0);
+    return Math.round(total * 100) / 100;
+  }, [todaysMealPlan, todaysRecipes]);
+
   const handleRecipeClick = useCallback(
     (recipeId: string) => {
       const recipe = todaysRecipes.find(r => r.id === recipeId);
@@ -245,6 +319,41 @@ const DashboardSections: React.FC = () => {
     [handleRecipeClick]
   );
 
+  const copyGroceryList = useCallback(async () => {
+    try {
+      if (!todaysMealPlan) return;
+      const mealIds = [
+        todaysMealPlan.breakfastRecipeId,
+        todaysMealPlan.lunchRecipeId,
+        todaysMealPlan.dinnerRecipeId,
+      ].filter(Boolean) as string[];
+
+      const selected = todaysRecipes.filter(r => mealIds.includes(r.id));
+      const allIngredients = selected.flatMap(r => r.ingredients || []);
+      const unique = Array.from(new Map(allIngredients.map(i => [i.name.trim().toLowerCase(), i.name])).values());
+      const list = unique.sort((a, b) => a.localeCompare(b)).join('\n');
+
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(list);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = list;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+
+      showToast(`Copied ${unique.length} items to grocery list`, 'success');
+    } catch (e) {
+      console.error('Failed to copy grocery list', e);
+      showToast('Failed to copy grocery list', 'error');
+    }
+  }, [todaysMealPlan, todaysRecipes, showToast]);
+
   if (error && !loadingTodaysMealPlan) {
     return (
       <div className="max-w-7xl mx-auto">
@@ -260,9 +369,62 @@ const DashboardSections: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Greeting header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">Hi{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 👋</h2>
+          <p className="text-sm text-gray-600">Today is {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        </div>
+      </div>
+      {/* Top stats and actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <StatCard
+          title="Budget Used"
+          value={(() => {
+            const spent = calculateTotalEstimatedCost();
+            const currency = user?.currency || 'USD';
+            try {
+              return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(spent);
+            } catch {
+              return `$${spent.toFixed(2)}`;
+            }
+          })()}
+          subtitle={todaysMealPlan?.budgetAllocated ? `of ${new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.budgetAllocated))}` : '—'}
+          accent="emerald"
+          icon={<Wallet2 className="h-5 w-5" />}
+          progress={(() => {
+            if (!todaysMealPlan?.budgetAllocated) return undefined;
+            const spent = calculateTotalEstimatedCost();
+            const alloc = Number(todaysMealPlan.budgetAllocated) || 0;
+            if (!alloc) return undefined;
+            return Math.min(100, Math.round((spent / alloc) * 100));
+          })()}
+          tooltip="Total of today’s selected meals compared to your allocated budget"
+        />
+        <StatCard
+          title="Meals Planned"
+          value={[todaysMealPlan?.breakfastRecipeId, todaysMealPlan?.lunchRecipeId, todaysMealPlan?.dinnerRecipeId].filter(Boolean).length + '/3'}
+          subtitle="Breakfast • Lunch • Dinner"
+          accent="blue"
+          icon={<Utensils className="h-5 w-5" />}
+          progress={([todaysMealPlan?.breakfastRecipeId, todaysMealPlan?.lunchRecipeId, todaysMealPlan?.dinnerRecipeId].filter(Boolean).length / 3) * 100}
+          tooltip="Count of meals planned today out of 3"
+        />
+        <StatCard
+          title="Recipes"
+          value={todaysRecipes.length}
+          subtitle="Loaded for today"
+          accent="yellow"
+          icon={<BookOpen className="h-5 w-5" />}
+          tooltip="Number of recipe details loaded for today’s plan"
+        />
+      </div>
+
+  <QuickActions />
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <section 
-        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-green-100/50 p-6"
+        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-emerald-300 p-6"
         aria-labelledby="todays-meals-heading"
       >
         <header className="flex items-center justify-between mb-5">
@@ -299,7 +461,7 @@ const DashboardSections: React.FC = () => {
               className="bg-gradient-to-r from-green-600 to-emerald-700 hover:from-green-700 hover:to-emerald-800 text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 inline-flex items-center space-x-2 shadow-md hover:shadow-lg transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
               aria-label="Open meal planning interface"
             >
-              <Utensils className="h-4 w-4" aria-hidden="true" />
+              <UtensilsIcon className="h-4 w-4" aria-hidden="true" />
               <span>Plan Today's Meals</span>
             </button>
           </div>
@@ -340,37 +502,47 @@ const DashboardSections: React.FC = () => {
                   {(todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
                     <div className="flex items-center space-x-1 text-green-600">
                       <span className="font-medium">Spent:</span>
-                      <span className="text-green-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(todaysMealPlan.estimatedCost))}</span>
+                      <span className="text-green-700">{new Intl.NumberFormat('en-US', { style: 'currency', currency: (user?.currency || 'USD') }).format(Number(calculateTotalEstimatedCost()))}</span>
                     </div>
                   )}
                 </div>
                 {(todaysMealPlan.budgetAllocated !== undefined && todaysMealPlan.budgetAllocated !== null) && 
                  (todaysMealPlan.estimatedCost !== undefined && todaysMealPlan.estimatedCost !== null) && (
                   <div className={`text-xs font-medium ${
-                    Number(todaysMealPlan.estimatedCost) > Number(todaysMealPlan.budgetAllocated)
+                    Number(calculateTotalEstimatedCost()) > Number(todaysMealPlan.budgetAllocated)
                       ? 'text-red-600'
                       : 'text-green-600'
                   }`}>
-                    {Number(todaysMealPlan.estimatedCost) > Number(todaysMealPlan.budgetAllocated) ? '⚠️ Over budget' : '✅ Within budget'}
+                    {Number(calculateTotalEstimatedCost()) > Number(todaysMealPlan.budgetAllocated) ? '⚠️ Over budget' : '✅ Within budget'}
                   </div>
                 )}
               </div>
             )}
             
-            <button
-              onClick={handleQuickPlan}
-              className="w-full bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
-              aria-label="Modify today's meal plan"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Modify Plan</span>
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                onClick={handleQuickPlan}
+                className="flex-1 bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 text-green-700 hover:text-green-800 border border-green-200 hover:border-green-300 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                aria-label="Modify today's meal plan"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Modify Plan</span>
+              </button>
+              <button
+                onClick={copyGroceryList}
+                className="flex-1 bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 flex items-center justify-center space-x-2 shadow-sm hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2"
+                aria-label="Copy grocery list"
+              >
+                <span className="text-base" aria-hidden="true">🛒</span>
+                <span>Copy Grocery List</span>
+              </button>
+            </div>
           </div>
         )}
       </section>
 
       <section 
-        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-green-100/50 p-6"
+        className="bg-gradient-to-br from-white to-gray-50 rounded-xl shadow-lg bg-white/80 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-500/50 border border-emerald-300 p-6"
         aria-labelledby="sustainability-score-heading"
       >
         <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-green-200/15 to-transparent rounded-full -mr-12 -mt-12" aria-hidden="true"></div>
@@ -423,9 +595,7 @@ const DashboardSections: React.FC = () => {
             <div className="space-y-3">
               <div className={`px-3 py-2 rounded-lg ${getSustainabilityBgColor(actualSustainabilityScore)} border ${getSustainabilityColor(actualSustainabilityScore).replace('text-', 'border-')}`}>
                 <div className="flex items-center justify-center space-x-2">
-                  <span className="text-lg" aria-hidden="true">
-                    {actualSustainabilityScore >= 80 ? '🌱' : actualSustainabilityScore >= 50 ? '🌿' : '🌾'}
-                  </span>
+                  {getSustainabilityIcon(actualSustainabilityScore)}
                   <span className={`font-medium text-sm ${getSustainabilityColor(actualSustainabilityScore)}`}>
                     {getSustainabilityMessage(actualSustainabilityScore)}
                   </span>
@@ -456,13 +626,13 @@ const DashboardSections: React.FC = () => {
             <div className="space-y-3">
               <h3 className="text-base font-semibold text-gray-600">No Impact Data Yet</h3>
               <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
-                <span aria-hidden="true">🌱</span>
+                  <Leaf className="h-4 w-4 text-gray-500" aria-hidden="true" />
                 <span>Plan meals to track your impact</span>
               </div>
               
               <div className="px-3 py-2 bg-gray-100 border border-dashed border-gray-300 rounded-lg">
                 <div className="flex items-center justify-center space-x-2">
-                  <span className="text-lg" aria-hidden="true">✨</span>
+                    <Sparkles className="h-4 w-4 text-green-600" aria-hidden="true" />
                   <span className="text-gray-600 font-medium text-sm">Start your sustainability journey!</span>
                 </div>
               </div>
@@ -472,11 +642,32 @@ const DashboardSections: React.FC = () => {
       </section>
       </div>
       
-      <div className="mt-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+        <div className="lg:col-span-2">
         <SustainabilityTrend 
           data={sustainabilityTrend}
           loading={loadingSustainabilityTrend}
           userSustainabilityGoal={user?.sustainability_goal || 80}
+        />
+        </div>
+  <RecentActivity mealPlans={recentMealPlans} onPlanToday={handleQuickPlan} />
+      </div>
+
+      {/* Insight widgets */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <BudgetSparklineCard />
+        <MacroDonutCard recipes={todaysRecipes} />
+        <CarbonGaugeCard recipes={todaysRecipes} />
+        <div className="md:col-span-2 lg:col-span-3">
+          <StreaksGoalsCard />
+        </div>
+      </div>
+
+      <div className="mt-2">
+        <NutritionAnalysisCard
+          analysis={nutritionAnalysis}
+          recipes={todaysRecipes}
+          user={user || null}
         />
       </div>
       
