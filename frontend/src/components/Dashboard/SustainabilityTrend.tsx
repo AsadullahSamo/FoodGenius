@@ -1,4 +1,5 @@
 import React from 'react';
+import { LineChart as ChartIcon, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -77,8 +78,15 @@ const SustainabilityTrend: React.FC<SustainabilityTrendProps> = ({
 
   if (loading) {
     return (
-      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Weekly Sustainability Trend</h3>
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-emerald-300 transition-all duration-300">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center ring-1 ring-emerald-200">
+              <ChartIcon className="h-4 w-4" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Weekly Sustainability Trend</h3>
+          </div>
+        </div>
         <div className="h-64 flex items-center justify-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div>
         </div>
@@ -88,10 +96,17 @@ const SustainabilityTrend: React.FC<SustainabilityTrendProps> = ({
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Weekly Sustainability Trend</h3>
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-emerald-300 transition-all duration-300">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center ring-1 ring-emerald-200">
+              <ChartIcon className="h-4 w-4" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Weekly Sustainability Trend</h3>
+          </div>
+        </div>
         <div className="h-64 flex flex-col items-center justify-center text-gray-500">
-          <div className="text-4xl mb-2">📊</div>
+          <ChartIcon className="h-6 w-6 mb-2 text-gray-400" />
           <p className="text-center">
             Start planning meals to see your sustainability trend!
           </p>
@@ -106,10 +121,17 @@ const SustainabilityTrend: React.FC<SustainabilityTrendProps> = ({
   // Show message for insufficient data (less than 3 days)
   if (data.length < 3) {
     return (
-      <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Weekly Sustainability Trend</h3>
+      <div className="bg-white rounded-lg p-6 shadow-sm border border-emerald-300 transition-all duration-300">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center ring-1 ring-emerald-200">
+              <ChartIcon className="h-4 w-4" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900">Weekly Sustainability Trend</h3>
+          </div>
+        </div>
         <div className="h-64 flex flex-col items-center justify-center">
-          <div className="text-4xl mb-2">📈</div>
+          <TrendingUp className="h-6 w-6 mb-2 text-emerald-600" />
           <p className="text-gray-600 text-center mb-2">
             Building your sustainability history...
           </p>
@@ -134,9 +156,14 @@ const SustainabilityTrend: React.FC<SustainabilityTrendProps> = ({
   }
 
   return (
-    <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
+    <div className="bg-white rounded-lg p-6 shadow-sm border border-emerald-300 transition-all duration-300">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900">Weekly Sustainability Trend</h3>
+        <div className="flex items-center gap-2">
+          <div className="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center ring-1 ring-emerald-200">
+            <ChartIcon className="h-4 w-4" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900">Weekly Sustainability Trend</h3>
+        </div>
         {userSustainabilityGoal && (
           <div className="text-sm text-gray-600">
             Goal: <span className="font-medium text-green-600">{userSustainabilityGoal}</span>
@@ -231,7 +258,7 @@ function calculateAverage(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function getTrendDirection(data: SustainabilityDataPoint[]): string {
+function getTrendDirection(data: SustainabilityDataPoint[]): React.ReactNode {
   if (data.length < 2) return '—';
   
   const recent = data.slice(-3); // Last 3 days
@@ -244,9 +271,15 @@ function getTrendDirection(data: SustainabilityDataPoint[]): string {
   
   const difference = recentAvg - olderAvg;
   
-  if (difference > 2) return '📈 Improving';
-  if (difference < -2) return '📉 Declining';
-  return '➡️ Stable';
+  if (difference > 2) return (
+    <span className="inline-flex items-center gap-1 text-emerald-700"><TrendingUp className="h-4 w-4" /> Improving</span>
+  );
+  if (difference < -2) return (
+    <span className="inline-flex items-center gap-1 text-red-600"><TrendingDown className="h-4 w-4" /> Declining</span>
+  );
+  return (
+    <span className="inline-flex items-center gap-1 text-gray-600"><Minus className="h-4 w-4" /> Stable</span>
+  );
 }
 
 export default SustainabilityTrend;
