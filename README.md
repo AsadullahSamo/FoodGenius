@@ -43,13 +43,13 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 - **Deficiency Alerts**: Nutrition progress reports with cultural meal suggestions
 
 ### 📱 Social Sharing
-- **Platform Integration**: WhatsApp, Facebook, X (Twitter) via direct URLs
+- **Custom Link Sharing**: Share to WhatsApp, Facebook, and X (Twitter) via direct URL patterns
 - **Rich Previews**: Server-generated Open Graph images with bot detection
 - **Achievement Sharing**: Celebrate milestones across social platforms
-- **In‑App Share**: Post directly to community without invoking the system share dialog
-- **Copy to Clipboard**: Fallback sharing method with success toast
+- **In‑App Share**: Post directly to the community feed without invoking the system share dialog
+- **Copy Link**: One-click copy-to-clipboard with success toast
 
-### � Community Discovery Enhancements
+### Community Discovery Enhancements
 - **Community Recipes Page (/community-recipes)**
 	- “Shared by Community” grid showcasing recently shared recipes
 	- “Explore by Member” with activity-based stats (share counts, last shared)
