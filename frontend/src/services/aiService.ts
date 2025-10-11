@@ -7,14 +7,13 @@ import {
   CalorieMitigationParams,
   AIServiceError
 } from '../types/ai';
-import { HfInference } from '@huggingface/inference';
 
 class AIService {
   private apiKey: string | null = null;
-  private hfApiKey: string | null = null;
-  private hfClient: HfInference | null = null;
+  private groqApiKey: string | null = null;
   private isInitialized = false;
   private baseURL = 'https://openrouter.ai/api/v1/chat/completions';
+  private groqBaseURL = 'https://api.groq.com/openai/v1/chat/completions';
 
   constructor() {
     this.initialize();
@@ -23,23 +22,18 @@ class AIService {
   private initialize(): void {
     try {
       this.apiKey = import.meta.env.VITE_OPENROUTER_API_KEY;
-      this.hfApiKey = import.meta.env.VITE_HF_TOKEN;
+      this.groqApiKey = import.meta.env.VITE_GROQ_API_KEY;
 
-      if (!this.apiKey && !this.hfApiKey) {
+      if (!this.apiKey && !this.groqApiKey) {
         console.warn('No AI service API keys found. AI features will be disabled.');
         return;
-      }
-
-      // Initialize Hugging Face client if token is available
-      if (this.hfApiKey) {
-        this.hfClient = new HfInference(this.hfApiKey);
       }
 
       this.isInitialized = true;
       console.log('AI service initialized successfully');
       console.log('Available providers:', {
         openRouter: !!this.apiKey,
-        huggingFace: !!this.hfApiKey
+        groq: !!this.groqApiKey
       });
     } catch (error) {
       console.error('Failed to initialize AI service:', error);
@@ -123,7 +117,7 @@ class AIService {
         console.error('OpenRouter API request failed:', error);
         
         // Check if it's a rate limit error or any other error that should trigger fallback
-        const shouldFallbackToHF = (
+        const shouldFallback = (
           error.status === 429 || // Too Many Requests
           error.status === 503 || // Service Unavailable
           error.status === 502 || // Bad Gateway
@@ -133,21 +127,21 @@ class AIService {
           error.name === 'TypeError' // Network errors
         );
 
-        if (shouldFallbackToHF && this.hfClient) {
-          console.warn('OpenRouter failed, attempting fallback to Hugging Face...');
-          return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+        if (shouldFallback && this.groqApiKey) {
+          console.warn('OpenRouter failed, attempting fallback to Groq...');
+          return this.makeGroqRequest(prompt, fallbackData, context);
         }
         
-        console.warn('OpenRouter failed and no Hugging Face fallback available, returning fallback data');
+        console.warn('OpenRouter failed and no Groq fallback available, returning fallback data');
         this.handleError(error, 'OPENROUTER_API_ERROR');
         return fallbackData;
       }
     }
 
-    // If no OpenRouter key, try Hugging Face directly
-    if (this.hfClient) {
-      console.log('No OpenRouter API key, trying Hugging Face directly...');
-      return this.makeHuggingFaceRequest(prompt, fallbackData, context);
+    // If no OpenRouter key, try Groq directly
+    if (this.groqApiKey) {
+      console.log('No OpenRouter API key, trying Groq directly...');
+      return this.makeGroqRequest(prompt, fallbackData, context);
     }
 
     // No API keys available
@@ -155,37 +149,61 @@ class AIService {
     return fallbackData;
   }
 
-  private async makeHuggingFaceRequest<T>(prompt: string, fallbackData: T, context?: string): Promise<T> {
-    if (!this.hfClient) {
-      console.warn('Hugging Face client not available, returning fallback data');
+  private async makeGroqRequest<T>(prompt: string, fallbackData: T, context?: string, retryCount: number = 0): Promise<T> {
+    if (!this.groqApiKey) {
+      console.warn('Groq API key not available, returning fallback data');
       return fallbackData;
     }
 
     try {
-      // console.log(`--- AI Request Start ${context ? `(${context})` : ''} ---`);
-      // console.log('Full prompt:', prompt);
-      // console.log('Expected fallback data shape:', fallbackData);
-      console.log(`--- Hugging Face AI Request Start ${context ? `(${context})` : ''} ---`);
+      console.log(`--- Groq AI Request Start ${context ? `(${context})` : ''} ${retryCount > 0 ? `(Retry ${retryCount})` : ''} ---`);
       console.log('Full prompt:', prompt);
 
-      // Use chat completion with a capable model that supports conversational tasks
-      const response = await this.hfClient.chatCompletion({
-        model: 'mistralai/Mixtral-8x7B-Instruct-v0.1',
-        messages: [
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 2000
+      // Adjust max_tokens based on retry attempt
+      const maxTokens = retryCount === 0 ? 4000 : 3000;
+
+      const response = await fetch(this.groqBaseURL, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.groqApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          messages: [
+            {
+              role: 'user',
+              content: retryCount > 0 
+                ? `${prompt}\n\nIMPORTANT: Keep your response concise. Generate exactly 3 meals (not 4-5) to ensure the response fits within token limits.`
+                : prompt
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: maxTokens
+        })
       });
 
-      console.log('Raw response from Hugging Face:', response);
+      if (!response.ok) {
+        const errorText = await response.text();
+        const error = new Error(`Groq HTTP error! status: ${response.status}, message: ${errorText}`);
+        (error as any).status = response.status;
+        throw error;
+      }
 
-      const content = response.choices?.[0]?.message?.content;
+      const data = await response.json();
+      console.log('Raw response from Groq:', data);
+
+      const content = data.choices?.[0]?.message?.content;
+      const finishReason = data.choices?.[0]?.finish_reason;
+
       if (!content) {
-        throw new Error('No content in Hugging Face response');
+        throw new Error('No content in Groq response');
+      }
+
+      // Check if response was truncated
+      if (finishReason === 'length' && retryCount === 0) {
+        console.warn('Groq response was truncated (finish_reason: length). Retrying with shorter request...');
+        return this.makeGroqRequest(prompt, fallbackData, context, retryCount + 1);
       }
 
       // Try to parse JSON response
@@ -193,18 +211,26 @@ class AIService {
         // Clean the response - remove markdown code blocks if present
         const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
         const parsed = JSON.parse(cleanContent);
-        console.log('Parsed JSON from Hugging Face:', parsed);
+        console.log('Parsed JSON from Groq:', parsed);
         return parsed as T;
       } catch (parseError) {
-        console.error('JSON.parse failed for Hugging Face response:', parseError);
+        console.error('JSON.parse failed for Groq response:', parseError);
         console.error('Raw content that failed to parse:', content);
-        console.warn('Returning fallback data due to Hugging Face parse failure');
+        console.error('Finish reason:', finishReason);
+        
+        // If truncated and haven't retried, try again with shorter request
+        if ((finishReason === 'length' || content.length > 7000) && retryCount === 0) {
+          console.warn('Detected truncated JSON. Retrying with request for fewer meals...');
+          return this.makeGroqRequest(prompt, fallbackData, context, retryCount + 1);
+        }
+        
+        console.warn('Returning fallback data due to Groq parse failure');
         return fallbackData;
       }
-    } catch (error) {
-      console.error('Hugging Face API request failed:', error);
-      this.handleError(error, 'HUGGINGFACE_API_ERROR');
-      console.warn('Returning fallback data due to Hugging Face failure');
+    } catch (error: any) {
+      console.error('Groq API request failed:', error);
+      this.handleError(error, 'GROQ_API_ERROR');
+      console.warn('Returning fallback data due to Groq failure');
       return fallbackData;
     }
   }
@@ -220,8 +246,8 @@ class AIService {
     return String(value) || fallback;
   }
 
-    async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
-      const { userProfile, budget, mealType } = params;
+  async generateCulturalMealPlan(params: AIMealPlanParams): Promise<AIMealSuggestion[]> {
+    const { userProfile, budget, mealType } = params;
 
     const budgetTier = Number(budget) <= 25 ? 'low' : Number(budget) <= 50 ? 'medium' : 'high';
     const budgetGuidance = budgetTier === 'high' 
@@ -235,7 +261,7 @@ class AIService {
     const formattedBudgetStr = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(formattedBudget);
 
     const prompt = `
-    Generate 3–5 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
+    Generate 3 culturally appropriate ${mealType} meal suggestions for a user with the following profile:
     - Cultural Background: ${userProfile.area_region ?? 'General'}, ${userProfile.origin_region ?? 'General'}
     - Daily Budget: ${formattedBudgetStr} (${currency}) - ${budgetTier.toUpperCase()} budget tier
     - Weight: ${userProfile.weight ?? 'not specified'}kg
@@ -478,10 +504,10 @@ class AIService {
 
   getStatus(): { initialized: boolean; hasApiKey: boolean } {
     const hasOpenRouterKey = !!import.meta.env.VITE_OPENROUTER_API_KEY;
-    const hasHuggingFaceKey = !!import.meta.env.VITE_HF_TOKEN;
+    const hasGroqKey = !!import.meta.env.VITE_GROQ_API_KEY;
     return {
       initialized: this.isInitialized,
-      hasApiKey: hasOpenRouterKey || hasHuggingFaceKey
+      hasApiKey: hasOpenRouterKey || hasGroqKey
     };
   }
 }
