@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Save, X } from 'lucide-react';
+import { Save, X, Scale, Ruler, Calendar, User as UserIcon, Flame, Globe2, MapPin, Banknote, Leaf, Heart, Target } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../stores/authStore';
 
@@ -243,7 +243,7 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
       } else if (err?.response) {
         const status = err.response.status;
         const message = (err.response.data?.message || err.response.data || 'Failed to save profile.');
-        setError(`Error ${status}: ${message}`);
+        setError(Error ${status}: ${message});
       } else {
         setError(err?.message || 'An unexpected error occurred. Please try again.');
       }
@@ -274,7 +274,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
           {/* Body Metrics */}
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Weight (kg)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Scale className="h-4 w-4 text-emerald-600" />
+                Weight (kg)
+              </label>
               <input
                 name="weight"
                 type="number"
@@ -288,7 +291,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               <p className="text-xs text-gray-400 mt-1">Helps estimate calorie needs.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Height (cm)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Ruler className="h-4 w-4 text-emerald-600" />
+                Height (cm)
+              </label>
               <input
                 name="height"
                 type="number"
@@ -301,7 +307,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Age</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Calendar className="h-4 w-4 text-emerald-600" />
+                Age
+              </label>
               <input
                 name="age"
                 type="number"
@@ -318,7 +327,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
           {/* Personal Details */}
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Gender</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <UserIcon className="h-4 w-4 text-emerald-600" />
+                Gender
+              </label>
               <select
                 name="gender"
                 value={form.gender}
@@ -331,7 +343,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Daily Calorie Target</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Flame className="h-4 w-4 text-emerald-600" />
+                Daily Calorie Target
+              </label>
               <input
                 name="dailyCalorieTarget"
                 type="number"
@@ -349,7 +364,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
           {/* Region & Currency */}
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Country</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Globe2 className="h-4 w-4 text-emerald-600" />
+                Country
+              </label>
               <div className="relative" ref={countryRef}>
                 <input
                   name="originRegion"
@@ -398,7 +416,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               <p className="text-xs text-gray-400 mt-1">Start typing to search.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Area / Locale</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <MapPin className="h-4 w-4 text-emerald-600" />
+                Area / Locale
+              </label>
               <div className="relative" ref={localeRef}>
                 <input
                   name="areaRegion"
@@ -421,7 +442,7 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">Loading…</div>
                 )}
                 {showLocaleMenu && (
-                  <div className={`absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}`}>
+                  <div className={absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}}>
                     {localeLoading && (
                       <div className="px-3 py-2 text-sm text-gray-500">Loading locales…</div>
                     )}
@@ -451,7 +472,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
 
           <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Preferred Currency</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Banknote className="h-4 w-4 text-emerald-600" />
+                Preferred Currency
+              </label>
               <div className="relative" ref={currencyRef}>
                 <input
                   name="currency"
@@ -499,7 +523,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
           {/* Preferences */}
           <section className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Dietary Preferences</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Leaf className="h-4 w-4 text-emerald-600" />
+                Dietary Preferences
+              </label>
               <textarea
                 name="dietaryPreferences"
                 value={form.dietaryPreferences}
@@ -511,7 +538,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               <p className="text-xs text-gray-400 mt-1">Comma-separated list for tailored recipes.</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Health Conditions</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Heart className="h-4 w-4 text-emerald-600" />
+                Health Conditions
+              </label>
               <textarea
                 name="healthConditions"
                 value={form.healthConditions}
@@ -522,7 +552,10 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Sustainability Goal (1-100)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <Target className="h-4 w-4 text-emerald-600" />
+                Sustainability Goal (1-100)
+              </label>
               <input
                 name="sustainabilityGoal"
                 type="number"
