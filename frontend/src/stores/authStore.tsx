@@ -170,6 +170,16 @@ const useAuthStore = create<AuthStore>((set, get) => ({
 
   logout: (): void => {
     localStorage.removeItem('authToken');
+    
+    if (typeof window !== 'undefined' && 'caches' in window) {
+      caches.keys().then(names => {
+        names.forEach(name => {
+          caches.delete(name);
+        });
+      }).catch(() => {
+      });
+    }
+    
     set({
       isAuthenticated: false,
       user: null,

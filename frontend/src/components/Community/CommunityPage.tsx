@@ -165,11 +165,7 @@ export default function CommunityPage() {
   
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar 
-        showBackButton={true} 
-        title="Community" 
-        subtitle="Connect, Share, and Discover"
-      />
+      <Navbar />
 
       {/* Community Tab Navigation */}
       <div className="bg-white shadow-sm border-b border-gray-100">

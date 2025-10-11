@@ -13,6 +13,7 @@ import type {
 import type { User } from '../types/auth';
 
 interface DashboardStore {
+  currentUserId: string | null;
   todaysMealPlan: MealPlan | null;
   todaysRecipes: Recipe[];
   recentMealPlans: MealPlan[];
@@ -32,6 +33,8 @@ interface DashboardStore {
   loadSustainabilityTrend: () => Promise<void>;
   createQuickMealPlan: (meals: QuickMealSelection, options?: { budget?: number; estimatedCost?: number; culturalRegion?: string }) => Promise<void>;
   clearError: () => void;
+  resetDashboard: () => void;
+  checkUserAndReset: (userId: string | null) => void;
   calculateNutritionTargets: (user: User) => void;
   analyzeNutritionBalance: (recipes: Recipe[], user: User) => Promise<void>;
   predictCalorieImpact: (recipe: Recipe, user: User) => { predicted_calories: number; impact_on_daily_goal: number; recommendation: string };
@@ -39,6 +42,7 @@ interface DashboardStore {
 
 
 const useDashboardStore = create<DashboardStore>((set, get) => ({
+  currentUserId: null,
   todaysMealPlan: null,
   todaysRecipes: [],
   recentMealPlans: [],
@@ -177,6 +181,53 @@ const useDashboardStore = create<DashboardStore>((set, get) => ({
 
   clearError: (): void => {
     set({ error: null });
+  },
+
+  resetDashboard: (): void => {
+    console.log('Resetting dashboard completely');
+    
+    set({
+      currentUserId: null,
+      todaysMealPlan: null,
+      todaysRecipes: [],
+      recentMealPlans: [],
+      sustainabilityTrend: [],
+      loading: false,
+      error: null,
+      loadingTodaysMealPlan: false,
+      loadingRecentActivity: false,
+      loadingSustainabilityTrend: false,
+      loadingQuickPlan: false,
+      nutritionTargets: null,
+      nutritionAnalysis: null,
+      loadingNutritionAnalysis: false,
+    });
+  },
+
+  checkUserAndReset: (userId: string | null): void => {
+    const currentState = get();
+    console.log('Checking user change:', currentState.currentUserId, '->', userId);
+    
+    if (currentState.currentUserId !== userId) {
+      console.log('User changed, resetting dashboard state');
+      
+      set({
+        currentUserId: userId,
+        todaysMealPlan: null,
+        todaysRecipes: [],
+        recentMealPlans: [],
+        sustainabilityTrend: [],
+        loading: false,
+        error: null,
+        loadingTodaysMealPlan: false,
+        loadingRecentActivity: false,
+        loadingSustainabilityTrend: false,
+        loadingQuickPlan: false,
+        nutritionTargets: null,
+        nutritionAnalysis: null,
+        loadingNutritionAnalysis: false,
+      });
+    }
   },
 
   calculateNutritionTargets: (user: User): void => {

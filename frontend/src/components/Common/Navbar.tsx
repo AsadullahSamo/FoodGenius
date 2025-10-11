@@ -10,7 +10,6 @@ interface SharedNavbarProps {
 }
 
 const Navbar: React.FC<SharedNavbarProps> = ({ 
-  showBackButton = false, 
   title, 
   subtitle 
 }) => {
@@ -57,36 +56,20 @@ const Navbar: React.FC<SharedNavbarProps> = ({
             
             {/* Logo and Title Section */}
             <div className="flex items-center space-x-4">
-              {showBackButton && (
-                <Link
-                  to="/dashboard"
-                  className="group flex items-center space-x-2 px-4 py-2.5 text-gray-600 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105"
-                >
-                  <svg 
-                    className="h-5 w-5 transition-transform duration-300 group-hover:-translate-x-1" 
-                    fill="none" 
-                    stroke="currentColor" 
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                  </svg>
-                  <span className="font-semibold">Back</span>
-                </Link>
-              )}
               
               <div className="flex items-center space-x-4">
-                <div className="relative group mx-10">
+                <div className="relative group mx-20">
                   <div className="absolute -inset-1 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-2xl opacity-0"></div>
                   <img 
                     src="/AffordableMeals.svg" 
                     alt="Affordable Meals" 
                     className="relative h-14 w-14"
-                    style={{ minWidth: '56px', minHeight: '56px', scale: 2}}
+                    style={{ minWidth: '56px', minHeight: '56px', scale: "400%"}}
                   />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-                    {title || 'Affordable Meals'}
+                    {title}
                   </h1>
                   {subtitle && (
                     <p className="text-sm text-gray-500 font-medium mt-0.5">{subtitle}</p>

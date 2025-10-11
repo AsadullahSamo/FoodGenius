@@ -1,18 +1,31 @@
+import { useEffect, useRef } from 'react';
 import useDashboardStore from '../../stores/dashboardStore';
+import useAuthStore from '../../stores/authStore';
 import DashboardSections from './DashboardSections';
 import { NotificationContainer, useNotification } from '../Common/NotificationSystem';
 import Navbar from '../Common/Navbar';
 
 const Dashboard: React.FC = () => {
-  const {
-    loading
-  } = useDashboardStore();
+  const { loading, resetDashboard } = useDashboardStore();
+  const { user, isAuthenticated } = useAuthStore();
+  const lastUserIdRef = useRef<string | null>(null);
 
   const { notifications, removeNotification } = useNotification();
 
+  useEffect(() => {
+    const currentUserId = user?.id || null;
+    
+    if (lastUserIdRef.current !== currentUserId) {
+      resetDashboard();
+      lastUserIdRef.current = currentUserId;
+    }
+  }, [user?.id, isAuthenticated]); // Remove resetDashboard dependency
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
+      <Navbar 
+      title="" 
+      />
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         {loading ? (
@@ -29,7 +42,7 @@ const Dashboard: React.FC = () => {
             ))}
           </div>
         ) : (
-          <DashboardSections />
+          <DashboardSections key={user?.id || 'anonymous'} />
         )}      </main>
       
       <NotificationContainer 
