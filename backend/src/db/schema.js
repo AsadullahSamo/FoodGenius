@@ -18,6 +18,7 @@ export const users = pgTable('users', {
   age: integer('age'),
   gender: text('gender'),
   currency: text('currency'),
+  score: numeric('score').default('0.00').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

@@ -4,6 +4,7 @@ import { recipeReviews, recipes, reviewHelpfulness, communityActivity, mealPlans
 import { checkAndAwardOnReview } from './achievementEngine.js';
 import { and, eq } from 'drizzle-orm';
 import { invalidateCommunityCaches } from './communityCache.js';
+import { addScoreForActivity } from './userScoreService.js';
 
 export async function createReview(recipeId, { userId, rating, comment }) {
   if (!rating || rating < 1 || rating > 5) {
@@ -36,6 +37,10 @@ export async function createReview(recipeId, { userId, rating, comment }) {
   });
   let awardedAchievement = null;
   try { awardedAchievement = await checkAndAwardOnReview(userId); } catch {}
+  
+  // Update user score for the review
+  try { await addScoreForActivity(userId, 'review_created', { rating }); } catch {}
+  
   // Invalidate caches as new activity impacts rankings
   try { invalidateCommunityCaches(); } catch {}
   return { row: (row || { id, recipeId, userId, rating, comment }), awardedAchievement };
