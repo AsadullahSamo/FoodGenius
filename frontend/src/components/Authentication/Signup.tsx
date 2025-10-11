@@ -183,7 +183,7 @@ const Signup: React.FC = () => {
         <img 
           src="/AffordableMeals.svg" 
           alt="AffordableMeals" 
-          className="h-32 w-32 mb-4"
+          className="h-80 w-80 -mb-12 -mt-24"
         />
       </div>
       

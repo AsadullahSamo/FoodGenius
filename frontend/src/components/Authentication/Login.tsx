@@ -140,7 +140,7 @@ const Login: React.FC = () => {
         <img 
           src="/AffordableMeals.svg" 
           alt="AffordableMeals" 
-          className="h-40 w-40 mb-4 mt-0"
+          className="h-80 w-80 -mb-12 -mt-16"
         />
       </div>
       

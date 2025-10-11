@@ -221,7 +221,7 @@ ADMIN_USER_IDS=comma,separated,uuids
 VITE_API_URL=http://localhost:4000/api
 VITE_PIXABAY_API_KEY=your_pixabay_key
 VITE_OPENROUTER_API_KEY=your_openrouter_key
-VITE_HF_TOKEN=hf_your_huggingface_token
+VITE_GROQ_API_KEY=your_groq_api_key
 ```
 .
 
