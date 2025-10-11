@@ -198,10 +198,7 @@ VITE_PIXABAY_API_KEY=your_pixabay_key
 VITE_OPENROUTER_API_KEY=your_openrouter_key
 VITE_HF_TOKEN=hf_your_huggingface_token
 ```
-
-Notes:
-- Never commit real API keys or tokens to source control. Keep them in local/private env files.
-- Hugging Face tokens typically start with `hf_`.
+.
 
 ## 🧪 Testing
 
@@ -262,9 +259,9 @@ POST /api/nutrition/ai/analyze      # AI nutrition analysis
 AffordableMeals uses a robust fallback mechanism for AI features:
 
 - **Primary**: OpenRouter API (requires `VITE_OPENROUTER_API_KEY`)
-- **Fallback**: Hugging Face Inference API (requires `VITE_HF_TOKEN`)
+- **Fallback**: GROQ API KEY (requires `VITE_GROQ_API_KRY`)
 
-If OpenRouter returns a 429 (rate limit) or other server error, the same prompt is automatically sent to Hugging Face using the `@huggingface/inference` package. This ensures AI features remain available even during high-traffic periods.
+If OpenRouter returns a 429 (rate limit) or other server error, the same prompt is automatically sent to Groq API. This ensures AI features remain available even during high-traffic periods.
 
 ## 🆕 What’s New
 - Added “In‑App Community” share option in the share modal
