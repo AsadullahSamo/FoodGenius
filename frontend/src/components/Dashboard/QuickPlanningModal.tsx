@@ -286,33 +286,6 @@ const QuickPlanningModal: React.FC<QuickPlanningModalProps> = ({ isOpen, onClose
   }, [isOpen, loadAISuggestions, budgetConfirmed, budget]);
   
   
-  useEffect(() => {
-    if (!isOpen || !aiSuccessRef.current) return;
-    
-    const budgetDifference = Math.abs(budget - lastBudgetRef.current);
-    const significantChange = budgetDifference >= 10;
-    
-    if (significantChange) {
-      if (budgetTimeoutRef.current) {
-        clearTimeout(budgetTimeoutRef.current);
-      }
-      
-      console.log(`Budget changed from $${lastBudgetRef.current} to $${budget} - refreshing AI suggestions`);
-      setLoadingAI(true);
-      setAISuggestions([]);
-      
-      budgetTimeoutRef.current = setTimeout(() => {
-        aiSuccessRef.current = false;
-        loadAISuggestions(true);
-      }, 1000);
-    }
-    
-    return () => {
-      if (budgetTimeoutRef.current) {
-        clearTimeout(budgetTimeoutRef.current);
-      }
-    };
-  }, [budget, isOpen, loadAISuggestions]);
 
 
   const handleAISelect = useCallback((mealType: 'breakfast' | 'lunch' | 'dinner', suggestionId: string) => {
