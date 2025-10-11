@@ -82,7 +82,7 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 
 ### Database & Services
 - **Primary**: Neon PostgreSQL (serverless, auto-scaling)
-- **AI Provider**: OpenRouter API with Grok-4-Fast model
+- **AI Provider**: OpenRouter with meta-llama and Groq API
 - **Image API**: Pixabay for recipe imagery
 - **Country/Currency**: RestCountries + CountriesNow APIs
 

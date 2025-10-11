@@ -204,7 +204,7 @@ The social sharing and recipe exchange system fosters knowledge sharing, cultura
 
 ### 8.2 Nutrition AI Insights
 
-- **Frontend AI**: Openrouter integration for meal analysis and recommendations  
+- **Frontend AI**: Openrouter and Groq integration for meal analysis and recommendations  
 - **Simplified Input Processing**: Users describe meals in natural language; AI handles complex nutritional calculations  
 - **Cultural Intelligence**: AI considers user's cultural background (origin_region + area_region) for appropriate suggestions  
 - **Pattern Analysis**: Weekly/monthly nutrition trend identification and progress tracking  
