@@ -360,7 +360,7 @@ const DashboardSections: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto px-3 sm:px-4 pt-20 sm:pt-6">
+    <div className="space-y-6 max-w-7xl mx-auto px-3 sm:px-4 pt-5 sm:pt-1">
       {/* Greeting header */}
   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-[env(safe-area-inset-top,0)]">
         <div>
