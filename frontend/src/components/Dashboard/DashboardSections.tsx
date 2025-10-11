@@ -136,7 +136,7 @@ const MealCard: React.FC<{
 
 const DashboardSections: React.FC = () => {
   const [isQuickPlanModalOpen, setIsQuickPlanModalOpen] = useState(false);
-  const { user } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
 
   const todaysMealPlan = useDashboardStore(state => state.todaysMealPlan);
   const todaysRecipes = useDashboardStore(state => state.todaysRecipes);
@@ -147,10 +147,12 @@ const DashboardSections: React.FC = () => {
   const loadSustainabilityTrend = useDashboardStore(state => state.loadSustainabilityTrend);
   const recentMealPlans = useDashboardStore(state => state.recentMealPlans);
   const loadRecentActivity = useDashboardStore(state => state.loadRecentActivity);
+  const loadingRecentActivity = useDashboardStore(state => state.loadingRecentActivity);
   // nutritionTargets are computed and stored, but not needed directly here
   const nutritionAnalysis = useDashboardStore(state => state.nutritionAnalysis);
   const analyzeNutritionBalance = useDashboardStore(state => state.analyzeNutritionBalance);
   const calculateNutritionTargets = useDashboardStore(state => state.calculateNutritionTargets);
+  const checkUserAndReset = useDashboardStore(state => state.checkUserAndReset);
   const error = useDashboardStore(state => state.error);
 
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -159,11 +161,12 @@ const DashboardSections: React.FC = () => {
 
   // Load today's meal plan on mount
   useEffect(() => {
-    let hasAttemptedLoad = false;
-
+    if (!user || !isAuthenticated) return;
+    
+    checkUserAndReset(user.id);
+    
     const loadData = async () => {
-      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
-        hasAttemptedLoad = true;
+      if (!todaysMealPlan && !loadingTodaysMealPlan) {
         try {
           await loadTodaysMealPlan();
         } catch (error) {
@@ -173,40 +176,31 @@ const DashboardSections: React.FC = () => {
     };
 
     loadData();
-  }, []);
+  }, [user?.id, isAuthenticated]);
 
   // Load sustainability trend and recent activity on mount
   useEffect(() => {
-    let hasAttemptedLoad = false;
-
+    if (!user || !isAuthenticated) return;
+    
     const loadData = async () => {
       if (sustainabilityTrend.length === 0 && !loadingSustainabilityTrend) {
-        hasAttemptedLoad = true;
         try {
           await loadSustainabilityTrend();
         } catch (error) {
-          console.error('Failed to load meal plan:', error);
+          console.error('Failed to load sustainability trend:', error);
         }
       }
-      if (recentMealPlans.length === 0) {
+      if (recentMealPlans.length === 0 && !loadingRecentActivity) {
         try {
           await loadRecentActivity();
         } catch (error) {
           console.error('Failed to load recent activity:', error);
         }
       }
-      if (!hasAttemptedLoad && !todaysMealPlan && !loadingTodaysMealPlan) {
-        hasAttemptedLoad = true;
-        try {
-          await loadTodaysMealPlan();
-        } catch (error) {
-          console.error('Failed to load meal plan:', error);
-        }
-      }
     };
 
     loadData();
-  }, []);
+  }, [user?.id, isAuthenticated]);
 
   // Calculate nutrition targets and analysis when data is available
   useEffect(() => {
@@ -226,7 +220,7 @@ const DashboardSections: React.FC = () => {
         );
       }
     }
-  }, [user, todaysMealPlan, todaysRecipes]);
+  }, [user?.id, todaysMealPlan?.id, todaysRecipes.length]);
 
   const getRecipeById = useCallback(
     (recipeId: string | undefined) =>
@@ -655,7 +649,7 @@ const DashboardSections: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <BudgetSparklineCard />
         <MacroDonutCard recipes={todaysRecipes} />
-        <CarbonGaugeCard recipes={todaysRecipes} />
+        <CarbonGaugeCard />
         <div className="md:col-span-2 lg:col-span-3">
           <StreaksGoalsCard />
         </div>

@@ -1,17 +1,26 @@
 import React, { useMemo } from 'react';
 import { Leaf } from 'lucide-react';
-import type { Recipe } from '../../types/dashboard';
+import useDashboardStore from '../../stores/dashboardStore';
 
-interface CarbonGaugeCardProps {
-  recipes: Recipe[];
-}
+const CarbonGaugeCard: React.FC = () => {
+  const sustainabilityTrend = useDashboardStore(state => state.sustainabilityTrend);
 
-const CarbonGaugeCard: React.FC<CarbonGaugeCardProps> = ({ recipes }) => {
-  const value = useMemo(() => {
-    const total = recipes.reduce((sum, r) => sum + Number(r.carbonFootprint || 0), 0);
+  const { todaysCarbonKg, normalizedValue } = useMemo(() => {
+    // Get today's date in the same format as the sustainability trend
+    const now = new Date();
+    const today = new Date(now.getTime() + (5 * 60 * 60 * 1000)).toISOString().split('T')[0];
+    
+    const todaysData = sustainabilityTrend.find(point => point.date === today);
+    const carbonKg = todaysData ? todaysData.carbonFootprint : 0;
+    
     // Normalize to 0-100 for gauge; arbitrary cap at 10kg => 100
-    return Math.max(0, Math.min(100, Math.round((total / 10) * 100)));
-  }, [recipes]);
+    const normalized = Math.max(0, Math.min(100, Math.round((carbonKg / 10) * 100)));
+    
+    return {
+      todaysCarbonKg: carbonKg,
+      normalizedValue: normalized
+    };
+  }, [sustainabilityTrend]);
 
   return (
     <div className="rounded-xl border border-emerald-300 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">
@@ -41,13 +50,13 @@ const CarbonGaugeCard: React.FC<CarbonGaugeCardProps> = ({ recipes }) => {
               fill="none"
               strokeLinecap="round"
               d="M18 2 a 16 16 0 0 1 0 32 a 16 16 0 0 1 0 -32"
-              strokeDasharray={`${value}, 100`}
+              strokeDasharray={`${normalizedValue}, 100`}
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
-              <div className="text-lg font-bold text-emerald-700">{value}</div>
-              <div className="text-xs text-gray-500">/100</div>
+              <div className="text-lg font-bold text-emerald-700">{todaysCarbonKg.toFixed(1)}</div>
+              <div className="text-xs text-gray-500">kg CO₂</div>
             </div>
           </div>
         </div>

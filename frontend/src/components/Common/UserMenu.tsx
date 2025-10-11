@@ -187,15 +187,16 @@ export default function UserMenu() {
     <div className="relative" ref={menuRef}>
       <button
         aria-label="User account"
-        className="relative w-10 h-10 rounded-full flex items-center justify-center text-white shadow ring-2 ring-white/40 hover:ring-white/70 transition"
+        className="relative w-10 h-10 rounded-full flex items-center justify-center text-white shadow-sm ring-2 ring-emerald-600/30 hover:ring-emerald-600/50 transition-all duration-200 hover:shadow-md"
         style={{ backgroundColor: color }}
         onClick={() => setOpen(o => !o)}
       >
-        <span className="font-semibold select-none">{initial}</span>
+        <span className="font-semibold select-none text-sm">{initial}</span>
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-lg ring-1 ring-black/5 z-40">
+        <div className="absolute right-0 mt-3 w-72 bg-white rounded-xl shadow-2xl ring-1 ring-black/10 z-[9999] border border-gray-100 backdrop-blur-sm">
+          <div className="absolute -top-2 right-4 w-4 h-4 bg-white border-l border-t border-gray-100 rotate-45"></div>
           <div className="px-4 py-3 border-b border-gray-100">
             <p className="text-xs text-gray-500">Signed in as</p>
             <p className="mt-1 font-medium text-gray-900 truncate" title={user.name || user.email}>{user.name || user.email}</p>
@@ -242,9 +243,9 @@ export default function UserMenu() {
       )}
 
       {confirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center">
           <div className="absolute inset-0 bg-gray-500/70 backdrop-blur-sm" onClick={() => setConfirmOpen(false)} />
-          <div className="relative z-10 w-full max-w-md bg-white/90 backdrop-blur-sm rounded-2xl shadow-2xl p-6 border border-red-100/60">
+          <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl p-6 border border-red-100/60">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xl font-semibold text-red-700">Delete account</h3>
               <button onClick={() => setConfirmOpen(false)} className="p-1 rounded hover:bg-gray-100">
@@ -261,9 +262,9 @@ export default function UserMenu() {
       )}
 
       {settingsOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center">
           <div className="absolute inset-0 bg-gray-500/70 backdrop-blur-sm" onClick={() => setSettingsOpen(false)} />
-          <div className="relative z-10 w-full max-w-md bg-white to-orange-100 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-6 border border-green-100/50">
+          <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-sm rounded-2xl shadow-2xl shadow-green-900/50 p-6 border border-green-100/50">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-2xl font-bold text-green-900">Account Settings</h3>
               <button onClick={() => setSettingsOpen(false)} className="p-1 rounded hover:bg-gray-100">

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import db from '../db/db.js';
 import { communityActivity, userFollowing, users } from '../db/schema.js';
-import { and, desc, eq, inArray, gt } from 'drizzle-orm';
+import { and, desc, eq, inArray, gt, sql } from 'drizzle-orm';
 import { recipeReviews, socialShares } from '../db/schema.js';
 import { getTrendingCache, setTrendingCache, getLeaderboardCache, setLeaderboardCache } from './communityCache.js';
 
@@ -142,33 +142,27 @@ export async function getLeaderboard({ limit = 10 } = {}) {
   if (cache.data && cache.expiresAt > now) {
     return cache.data.slice(0, limit);
   }
-  // Aggregate weighted scores per user over a rolling window
-  const since = new Date(Date.now() - LOOKBACK_LEADERBOARD_DAYS * 24 * 60 * 60 * 1000);
-  let q = db.select().from(communityActivity);
-  if (q.where) q = q.where(gt(communityActivity.createdAt, since));
-  if (q.orderBy) q = q.orderBy(desc(communityActivity.createdAt));
-  if (q.limit) q = q.limit(2000);
-  const rows = await q;
-  const totals = new Map();
-  for (const r of rows || []) {
-    const s = scoreActivity(r);
-    totals.set(r.userId, (totals.get(r.userId) || 0) + s);
-  }
-  const arr = Array.from(totals.entries()).map(([userId, score]) => ({ userId, score: Math.round(score * 100) / 100 }));
-  arr.sort((a, b) => b.score - a.score);
-  // Enrich with user display names
-  const top = arr.slice(0, limit);
-  const ids = top.map(e => e.userId);
-  let nameRows = [];
-  if (ids.length) {
-    try {
-      nameRows = await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids));
-    } catch {
-      nameRows = [];
-    }
-  }
-  const nameMap = new Map((nameRows || []).map(r => [r.id, r.name]));
-  const result = top.map(e => ({ ...e, displayName: nameMap.get(e.userId) || undefined }));
+  
+  // Get top users by persistent score
+  const topUsers = await db
+    .select({
+      userId: users.id,
+      score: users.score,
+      displayName: users.name
+    })
+    .from(users)
+    .where(sql`${users.score} > 0`)
+    .orderBy(desc(users.score))
+    .limit(limit);
+  
+  // Convert to expected format
+  const result = topUsers.map(user => ({
+    userId: user.userId,
+    score: Number(user.score),
+    displayName: user.displayName
+  }));
+  
+  // Cache the results
   setLeaderboardCache({ data: result, expiresAt: now + CACHE_TTL_MS });
   return result;
 }

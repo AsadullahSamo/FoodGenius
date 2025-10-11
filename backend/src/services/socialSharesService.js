@@ -4,6 +4,7 @@ import { socialShares, communityActivity, recipes } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { checkAndAwardOnShare } from './achievementEngine.js';
 import { invalidateCommunityCaches } from './communityCache.js';
+import { addScoreForActivity } from './userScoreService.js';
 
 export async function createShare({ userId, recipeId, mealPlanId, contentType, caption, platformsShared, communityVisibility, achievementId }) {
   const id = uuidv4();
@@ -38,6 +39,10 @@ export async function createShare({ userId, recipeId, mealPlanId, contentType, c
   });
   // Try awarding achievements (non-blocking failure tolerated)
   try { await checkAndAwardOnShare(userId); } catch {}
+  
+  // Update user score for the share
+  try { await addScoreForActivity(userId, 'recipe_shared', { shareId: id, contentType }); } catch {}
+  
   // Invalidate trending/leaderboard caches since activity changed
   try { invalidateCommunityCaches(); } catch {}
   return row || { id, userId, recipeId, mealPlanId, contentType, caption };
