@@ -21,6 +21,7 @@ import ReviewCard from "../Community/ReviewCard";
 import SocialShareButtons from "../shared/SocialShareButtons";
 import { getRecipeStats } from "../../services/communityApiService";
 import api from "../../services/api";
+import { userService } from '../../services/userService';
 import type { Recipe } from "../../types/dashboard";
 import type { RecipeStats } from "../../types/community";
 import SeoTags from "../shared/SeoTags";
@@ -43,6 +44,7 @@ export default function RecipeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [userName, setUserName] = useState<Record<string, string>>({});
   const [stats, setStats] = useState<RecipeStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +74,20 @@ export default function RecipeDetailPage() {
       }
     })();
   }, [id]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const ids = Array.from(new Set(reviews.map(r => r.userId))).filter(Boolean);
+        if (ids.length === 0) return;
+        const users = await userService.getAllUsers({ limit: 1000 });
+        const m: Record<string, string> = {};
+        users.forEach(u => { if (ids.includes(u.id)) m[u.id] = u.name; });
+        setUserName(prev => ({ ...prev, ...m }));
+      } catch (e) {
+      }
+    })();
+  }, [reviews]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -662,7 +678,7 @@ export default function RecipeDetailPage() {
                   </div>
                 )}
                 {reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
+                  <ReviewCard key={review.id} review={review} reviewerName={userName[review.userId]} />
                 ))}
               </CardBody>
             </Card>
