@@ -70,7 +70,7 @@ class AIService {
           headers: {
             'Authorization': `Bearer ${this.apiKey}`,
             'HTTP-Referer': window.location.origin,
-            'X-Title': 'FoodGenius',
+            'X-Title': 'AffordableMeals',
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({

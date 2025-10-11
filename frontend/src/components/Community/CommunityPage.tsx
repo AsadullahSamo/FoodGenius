@@ -211,7 +211,7 @@ export default function CommunityPage() {
       </div>
 
     {/* Main Content */}
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {activeTab !== 'leaderboard' ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Main Content Area */}
@@ -225,31 +225,33 @@ export default function CommunityPage() {
                     </div>
                   }
                   actions={
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1">
-                        <button
-                          onClick={() => setActivityFilter('all')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'all' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'all'}
-                        >
-                          All
-                        </button>
-                        <button
-                          onClick={() => setActivityFilter('shared')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'shared' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'shared'}
-                        >
-                          <Share2 className="h-3.5 w-3.5" />
-                          Shared
-                        </button>
-                        <button
-                          onClick={() => setActivityFilter('review')}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'review' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
-                          aria-pressed={activityFilter === 'review'}
-                        >
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          Reviews
-                        </button>
+                    <div className="flex items-center gap-3 flex-wrap md:flex-nowrap">
+                      <div className="overflow-x-auto no-scrollbar -mx-1 px-1">
+                        <div className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1 whitespace-nowrap">
+                          <button
+                            onClick={() => setActivityFilter('all')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'all' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'all'}
+                          >
+                            All
+                          </button>
+                          <button
+                            onClick={() => setActivityFilter('shared')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'shared' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'shared'}
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            Shared
+                          </button>
+                          <button
+                            onClick={() => setActivityFilter('review')}
+                            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${activityFilter === 'review' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'text-gray-700 hover:bg-gray-50'}`}
+                            aria-pressed={activityFilter === 'review'}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Reviews
+                          </button>
+                        </div>
                       </div>
                       <CommunityFilters
                         timeWindow={timeWindow}
@@ -294,7 +296,7 @@ export default function CommunityPage() {
                             const idx = Math.abs(Array.from((name || it.userId)).reduce((a, c) => a + c.charCodeAt(0), 0)) % colors.length;
                             const bg = colors[idx];
                             return (
-                              <div className={`w-10 h-10 bg-gradient-to-br ${bg} rounded-full flex items-center justify-center text-white font-semibold`}>
+                              <div className={`w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br ${bg} rounded-full flex items-center justify-center text-white font-semibold`}>
                                 {initial}
                               </div>
                             );

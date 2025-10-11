@@ -31,7 +31,7 @@ router.get('/:id', async (req, res) => {
     // Sanitize description (strip tags, limit length)
     const description = recipe.instructions
       ? recipe.instructions.replace(/(<([^>]+)>)/gi, '').slice(0, 150)
-      : 'Delicious recipe from FoodGenius';
+      : 'Delicious recipe from AffordableMeals';
 
     // Build first-party OG image as a direct, cache-stable URL that returns bytes (no JSON)
     let ogImageUrl = '';
@@ -57,7 +57,7 @@ router.get('/:id', async (req, res) => {
         <meta property="og:url" content="${baseUrl}/share/${recipe.id}" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
-        <title>${escapeHtml(recipe.title)} - FoodGenius</title>
+        <title>${escapeHtml(recipe.title)} - AffordableMeals</title>
       </head>
       <body>
         <h1>${escapeHtml(recipe.title)}</h1>

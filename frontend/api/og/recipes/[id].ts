@@ -32,7 +32,7 @@ function card({ title, description, img }: { title: string; description: string;
       { style: { display: 'flex', flex: 1, padding: '40px', flexDirection: 'column' as const } },
       h('div', { style: { fontSize: 56, fontWeight: 800, color: '#111827', lineHeight: 1.2 } }, title),
       h('div', { style: { marginTop: 20, fontSize: 30, color: '#374151' } }, description),
-      h('div', { style: { marginTop: 'auto', fontSize: 28, color: '#10b981' } }, 'FoodGenius')
+      h('div', { style: { marginTop: 'auto', fontSize: 28, color: '#10b981' } }, 'AffordableMeals')
     )
   );
 }
@@ -75,7 +75,7 @@ export default async function handler(req: Request) {
 
     const res = await fetch(`${apiBase.replace(/\/$/, '')}/recipes/${id}`);
     if (!res.ok) {
-      return new ImageResponse(fallbackCard({ title: 'FoodGenius', description: 'Discover sustainable recipes' }), {
+      return new ImageResponse(fallbackCard({ title: 'AffordableMeals', description: 'Discover sustainable recipes' }), {
         width: 1200,
         height: 630,
       });
@@ -83,7 +83,7 @@ export default async function handler(req: Request) {
     const data = await res.json();
     const recipe = (data?.data ?? data) as any;
 
-    const title = recipe?.title ?? 'FoodGenius';
+    const title = recipe?.title ?? 'AffordableMeals';
     const description =
       recipe?.description ?? (recipe?.instructions ? String(recipe.instructions).slice(0, 100) + '…' : 'Delicious and sustainable.');
     const rawImg = recipe?.imageUrl ?? `${siteOrigin}/AffordableMeals.png`;
@@ -91,7 +91,7 @@ export default async function handler(req: Request) {
 
     return new ImageResponse(card({ title, description, img }), { width: 1200, height: 630 });
   } catch (e) {
-    return new ImageResponse(fallbackCard({ title: 'FoodGenius', description: 'Discover sustainable recipes' }), {
+    return new ImageResponse(fallbackCard({ title: 'AffordableMeals', description: 'Discover sustainable recipes' }), {
       width: 1200,
       height: 630,
     });

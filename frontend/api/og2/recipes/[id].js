@@ -31,7 +31,7 @@ function Card({ title, description, img }) {
       { style: { display: 'flex', flex: 1, padding: '40px', flexDirection: 'column' } },
       h('div', { style: { fontSize: 56, fontWeight: 800, color: '#111827', lineHeight: 1.2 } }, title),
       h('div', { style: { marginTop: 20, fontSize: 30, color: '#374151' } }, description),
-      h('div', { style: { marginTop: 'auto', fontSize: 28, color: '#10b981' } }, 'FoodGenius')
+      h('div', { style: { marginTop: 'auto', fontSize: 28, color: '#10b981' } }, 'AffordableMeals')
     )
   );
 }
@@ -81,7 +81,7 @@ export default async function handler(req) {
     if (!res.ok) {
       return new ImageResponse(
         React.createElement(FallbackCard, {
-          title: 'FoodGenius',
+          title: 'AffordableMeals',
           description: 'Discover sustainable recipes',
         }),
         { width: 1200, height: 630 }
@@ -89,7 +89,7 @@ export default async function handler(req) {
     }
     const data = await res.json();
     const recipe = (data && (data.data || data.recipe || data)) || null;
-    const title = (recipe && (recipe.title || 'FoodGenius')) || 'FoodGenius';
+    const title = (recipe && (recipe.title || 'AffordableMeals')) || 'AffordableMeals';
     const description =
       (recipe && recipe.description) ||
       (recipe && recipe.instructions ? String(recipe.instructions).slice(0, 100) + '…' : 'Delicious and sustainable.');
@@ -103,7 +103,7 @@ export default async function handler(req) {
   } catch (e) {
     return new ImageResponse(
       React.createElement(FallbackCard, {
-        title: 'FoodGenius',
+        title: 'AffordableMeals',
         description: 'Discover sustainable recipes',
       }),
       { width: 1200, height: 630 }

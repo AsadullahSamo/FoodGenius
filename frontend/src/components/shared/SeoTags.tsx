@@ -18,8 +18,8 @@ const SeoTags: React.FC<SeoTagsProps> = ({
   type = 'article',
   keywords 
 }) => {
-  const siteName = 'FoodGenius';
-  const defaultDescription = 'Discover delicious and sustainable recipes on FoodGenius';
+  const siteName = 'AffordableMeals';
+  const defaultDescription = 'Discover delicious and sustainable recipes on AffordableMeals';
   const finalDescription = description || defaultDescription;
 
   // Ensure absolute URLs for images and canonical URL so crawlers resolve correctly

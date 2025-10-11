@@ -5,9 +5,7 @@ An AI-powered meal planning platform focused on sustainability, nutrition tracki
 AffordableMeals addresses the global challenge of accessing nutritious, affordable, and culturally appropriate meals. Many individuals struggle with poor diet quality due to limited nutrition awareness, rising food prices, and lack of tools to optimize local ingredients. The platform tackles food production's environmental impact and provides data-driven insights to align food choices with personal health goals, sustainability practices, and the broader goal of reducing hunger and malnutrition worldwide.
 
 ## 🚀 Live Deployment
-- **Frontend**: [https://affordable-meals.vercel.app](https://affordable-meals.vercel.app)
-- **Backend API**: [https://affordablemeals.onrender.com](https://affordablemeals.onrender.com)
-- **Health Check**: [/health](https://affordablemeals.onrender.com/health)
+[https://affordable-meals.vercel.app](https://affordable-meals.vercel.app)
 
 ## ✨ Key Features
 
@@ -63,7 +61,7 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 - **Recipe Cards**
 	- Footer actions (View Details, Rate) pinned to the bottom regardless of title length
 
-## �🛠️ Technology Stack
+## 🛠️ Technology Stack
 
 ### Frontend
 - **React 19** with **TypeScript 5+**
@@ -96,33 +94,39 @@ AffordableMeals addresses the global challenge of accessing nutritious, affordab
 
 ## 🏗️ Project Structure
 ```
-d:\FoodGenius\
-├── frontend/           # React SPA
+AffordableMeals/
+├── backend/                     # Node.js API
 │   ├── src/
-│   │   ├── components/ # UI components
-│   │   ├── services/   # API services
-│   │   ├── hooks/      # Custom React hooks
-│   │   └── stores/     # Zustand stores
-│   ├── public/         # Static assets
+│   │   ├── app.js
+│   │   ├── index.js
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── db/
+│   │   ├── middleware/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── migrations/              # Database migrations
+│   ├── scripts/                 # Utility scripts (seeders, populators)
+│   ├── docs/                    # Backend service docs
+│   ├── test/                    # Jest + Supertest
 │   └── package.json
-├── backend/            # Node.js API
+├── frontend/                    # React + TypeScript SPA
 │   ├── src/
-│   │   ├── controllers/# Request handlers
-│   │   ├── services/   # Business logic
-│   │   ├── routes/     # Express routes
-│   │   ├── db/         # Database schema
-│   │   └── middleware/ # Auth & validation
-│   ├── docs/           # Service documentation
-│   ├── migrations/     # Database migrations
-│   ├── scripts/        # Utility scripts
-│   └── test/           # Test suites
-└── specs/              # Feature specifications
+│   ├── public/
+│   ├── api/
+│   ├── vite.config.ts
+│   ├── vitest.config.ts
+│   └── package.json
+├── Project_SRS.md
+├── Project SRS.docx
+└── README.md
+```
 
 ### Key Pages (Frontend)
 - `/community` – Community feed with activity filters and Top Members
 - `/community-recipes` – Shared by Community grid and Explore by Member
 - `/recipes/:id` – Recipe details with share and review actions
-```
 
 ## 🗄️ Database Schema
 
@@ -149,12 +153,13 @@ d:\FoodGenius\
 - npm or yarn
 
 ### Backend Setup
-```bash
+Windows (PowerShell):
+```powershell
 cd backend
 npm install
 
 # Environment setup
-cp .env.example .env
+Copy-Item .env.example .env
 # Configure DATABASE_URL, JWT_SECRET, etc.
 
 # Database setup
@@ -164,16 +169,36 @@ npm run migrate
 npm run dev  # localhost:4000
 ```
 
-### Frontend Setup
+macOS/Linux:
 ```bash
+cd backend
+npm install
+cp .env.example .env
+# Configure DATABASE_URL, JWT_SECRET, etc.
+npm run migrate
+npm run dev  # localhost:4000
+```
+
+### Frontend Setup
+Windows (PowerShell):
+```powershell
 cd frontend
 npm install
 
 # Environment setup
-cp .env.local.example .env.local
+Copy-Item .env.local.example .env.local
 # Configure VITE_API_URL
 
 # Start development server
+npm run dev  # localhost:5173
+```
+
+macOS/Linux:
+```bash
+cd frontend
+npm install
+cp .env.local.example .env.local
+# Configure VITE_API_URL
 npm run dev  # localhost:5173
 ```
 
@@ -181,7 +206,7 @@ npm run dev  # localhost:5173
 
 #### Backend (.env)
 ```env
-DATABASE_URL=postgresql://user:pass@localhost:5432/foodgenius
+DATABASE_URL=postgresql://user:pass@localhost:5432/affordablemeals
 JWT_SECRET=your_secret_here
 JWT_EXPIRATION=24h
 PORT=4000
@@ -264,6 +289,16 @@ AffordableMeals uses a robust fallback mechanism for AI features:
 If OpenRouter returns a 429 (rate limit) or other server error, the same prompt is automatically sent to Groq API. This ensures AI features remain available even during high-traffic periods.
 
 ## 🆕 What’s New
+### Dashboard & Insights
+- Redesigned dashboard cards with subtle emerald borders and hover lift for better visual hierarchy
+- Switched to Lucide icons across Budget, Macros, Sustainability, and Carbon Footprint cards
+- Weekly Budget now formats values using the user’s currency and derives “Spent” from today’s selected recipes
+- Macro Distribution donut: clearer legend (grams and %), center total label, and custom tooltip
+- Sustainability Trend: improved messaging with icons, cleaner empty states, and consistent styling
+- Recent Activity: cost values formatted using the user’s currency
+- Fixed header overlap on mobile; responsive grids and spacing for small screens
+
+### Community & Sharing
 - Added “In‑App Community” share option in the share modal
 - “Copy Link” now auto-copies the URL, closes the modal, and shows a success toast
 - Quick Planning modal now records social share events for newly created recipes
@@ -272,6 +307,11 @@ If OpenRouter returns a 429 (rate limit) or other server error, the same prompt 
 - Community feed chips for filtering by activity type; improved timestamps and quick actions
 - Top Members card visual refresh with shadows
 - Recipe cards: footer actions pinned to the bottom for consistent layout
+
+### UX Fixes
+- Quick Planning modal shows recipe names instead of internal IDs
+- Removed duplicate Sustainability card on the dashboard
+- Consistent icon tiles and copy-to-clipboard UX across cards
 
 ## 🔒 Security Features
 

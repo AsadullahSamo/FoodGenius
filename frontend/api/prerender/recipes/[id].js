@@ -13,7 +13,7 @@ export default async function handler(req, res) {
       const fallbackHtml = buildHtml({
         siteOrigin,
         url: `${siteOrigin}/recipes/${id}`,
-        title: 'FoodGenius - Discover Sustainable Recipes',
+        title: 'AffordableMeals - Discover Sustainable Recipes',
         description: 'Discover delicious and sustainable recipes with nutrition information and eco-friendly cooking tips.',
         image: `${siteOrigin}/AffordableMeals.png`,
         fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       const fallbackHtml = buildHtml({
         siteOrigin,
         url: `${siteOrigin}/recipes/${id}`,
-        title: 'FoodGenius - Discover Sustainable Recipes',
+        title: 'AffordableMeals - Discover Sustainable Recipes',
         description: 'Discover delicious and sustainable recipes with nutrition information and eco-friendly cooking tips.',
         image: `${siteOrigin}/AffordableMeals.png`,
         fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     const data = await recipeRes.json();
     const recipe = (data && (data.data?.data || data.data || data.recipe || data)) || null;
 
-    const title = recipe?.title || 'FoodGenius - Delicious Recipe';
+    const title = recipe?.title || 'AffordableMeals - Delicious Recipe';
     const description = recipe?.description ||
       (recipe?.instructions ? `Check out this delicious ${title}! ${String(recipe.instructions).substring(0, 100)}...` : 'Discover delicious and sustainable recipes.');
 
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
     const html = buildHtml({
       siteOrigin,
       url: `${siteOrigin}${(req && req.url) || ''}`,
-      title: 'FoodGenius - Discover Sustainable Recipes',
+      title: 'AffordableMeals - Discover Sustainable Recipes',
       description: 'Discover delicious and sustainable recipes with nutrition information and eco-friendly cooking tips.',
       image: `${siteOrigin}/api/og2/recipes/${(req && req.query && req.query.id) || ''}`,
       fbAppId: process.env.VITE_FB_APP_ID || process.env.FB_APP_ID,
@@ -102,7 +102,7 @@ function escapeHtml(s) {
 function buildHtml({ siteOrigin, url, title, description, image, fbAppId }) {
   const esc = escapeHtml;
   const tags = [
-    `<meta property=\"og:site_name\" content=\"FoodGenius\" />`,
+    `<meta property=\"og:site_name\" content=\"AffordableMeals\" />`,
     `<meta property=\"og:title\" content=\"${esc(title)}\" />`,
     `<meta property=\"og:description\" content=\"${esc(description)}\" />`,
     `<meta property=\"og:image\" content=\"${esc(image)}\" />`,
@@ -124,7 +124,7 @@ function buildHtml({ siteOrigin, url, title, description, image, fbAppId }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${esc(title)} | FoodGenius</title>
+  <title>${esc(title)} | AffordableMeals</title>
   <link rel="canonical" href="${esc(url)}" />
   ${tags.join('\n  ')}
   <meta name="robots" content="index, follow" />
