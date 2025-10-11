@@ -243,7 +243,7 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
       } else if (err?.response) {
         const status = err.response.status;
         const message = (err.response.data?.message || err.response.data || 'Failed to save profile.');
-        setError(Error ${status}: ${message});
+        setError(`Error ${status}: ${message}`);
       } else {
         setError(err?.message || 'An unexpected error occurred. Please try again.');
       }
@@ -337,7 +337,7 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
                 onChange={handleChange}
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-colors"
               >
-                {/* <option value="">Prefer not to say</option> */}
+                <option value="">Prefer not to say</option>
                 <option value="female">Female</option>
                 <option value="male">Male</option>
               </select>
@@ -442,7 +442,7 @@ const CompleteProfile: React.FC<Props> = ({ mode = 'create' }) => {
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-xs">Loading…</div>
                 )}
                 {showLocaleMenu && (
-                  <div className={absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}}>
+                  <div className={`absolute z-20 mt-1 w-full max-h-56 overflow-auto rounded-md border border-gray-200 bg-white shadow-lg ${localeLoading ? 'pointer-events-none opacity-70' : ''}`}>
                     {localeLoading && (
                       <div className="px-3 py-2 text-sm text-gray-500">Loading locales…</div>
                     )}
