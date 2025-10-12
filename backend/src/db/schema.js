@@ -20,6 +20,9 @@ export const users = pgTable('users', {
   currency: text('currency'),
   score: numeric('score').default('0.00').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+  passwordResetTokenHash: text('password_reset_token_hash'),
+  passwordResetExpiresAt: timestamp('password_reset_expires_at'),
+  passwordResetUsed: boolean('password_reset_used').default(false),
 });
 
 export const recipes = pgTable('recipes', {

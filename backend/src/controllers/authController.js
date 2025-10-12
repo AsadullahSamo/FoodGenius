@@ -86,3 +86,23 @@ export async function getAllUsers(req, res, next) {
     next(err);
   }
 }
+
+export async function forgotPassword(req, res, next) {
+  try {
+    const { email } = req.body;
+    await authService.forgotPassword({ email });
+    return res.json({ success: true, message: 'Reset link has been sent to your email.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    const { token, newPassword } = req.body;
+    await authService.resetPassword({ token, newPassword });
+    return res.json({ success: true, message: 'Password has been reset successfully' });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import Login from './components/Authentication/Login';
 import Signup from './components/Authentication/Signup';
 import CompleteProfile from './components/Authentication/CompleteProfile';
+import ForgotPassword from './components/Authentication/ForgotPassword';
+import ResetPassword from './components/Authentication/ResetPassword';
 import Dashboard from './components/Dashboard/Dashboard';
 import Onboarding from './components/Onboarding/Onboarding';
 import useAuthStore from './stores/authStore';
@@ -20,7 +22,6 @@ const AppContent: React.FC = () => {
     initializeAuth();
   }, [initializeAuth]);
 
-  // Show loading screen while initializing auth
   if (initializingAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -69,17 +70,8 @@ const AppContent: React.FC = () => {
               )
             } 
           />
-          <Route 
-            path="/forgot-password" 
-            element={
-              <div className="min-h-screen flex items-center justify-center bg-gray-50">
-                <div className="text-center">
-                  <h1 className="text-2xl font-bold text-gray-900 mb-4">Forgot Password</h1>
-                  <p className="text-gray-600">Password reset functionality coming soon...</p>
-                </div>
-              </div>
-            } 
-          />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route 
             path="/meal-planning" 
             element={

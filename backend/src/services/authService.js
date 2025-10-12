@@ -5,6 +5,8 @@ import { v4 as uuidv4 } from 'uuid';
 import db from '../db/db.js';
 import { users } from '../db/schema.js';
 import { eq } from 'drizzle-orm';
+import crypto from 'crypto';
+import { sendResetEmail } from '../utils/mailer.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION;
@@ -232,4 +234,78 @@ export async function getAllUsers({ limit = 100, offset = 0 } = {}) {
     name: user.name,
     createdAt: user.createdAt
   }));
+}
+
+export async function forgotPassword({ email }) {
+  if (!email) {
+    const err = new Error('Email is required');
+    err.status = 400;
+    throw err;
+  }
+
+  const [user] = await db.select().from(users).where(eq(users.email, email));
+  if (!user) {
+    const err = new Error('No account found with that email address');
+    err.status = 404;
+    throw err;
+  }
+
+  // generate token and store hashed version
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenHash = await bcrypt.hash(token, 10);
+  const expiryMs = Number(process.env.PASSWORD_RESET_TOKEN_EXPIRY_MS) || 60 * 60 * 1000; // 1 hour default
+  const expiresAt = new Date(Date.now() + expiryMs);
+
+  await db.update(users).set({ passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt, passwordResetUsed: false }).where(eq(users.id, user.id));
+
+  const frontendBase = process.env.NODE_ENV === 'production' ? process.env.CORS_ORIGIN || 'https://affordable-meals.vercel.app' : process.env.CORS_ORIGIN || 'http://localhost:5173';
+  const resetLink = `${frontendBase.replace(/\/$/, '')}/reset-password?token=${token}`;
+
+  try {
+    await sendResetEmail(user.email, resetLink);
+    console.log('Reset email sent successfully to:', user.email);
+  } catch (err) {
+    console.error('Failed to send reset email', err);
+  }
+
+  return { success: true };
+}
+
+export async function resetPassword({ token, newPassword }) {
+  if (!token || !newPassword) {
+    const err = new Error('Token and new password are required');
+    err.status = 400;
+    throw err;
+  }
+  if (newPassword.length < 8) {
+    const err = new Error('New password must be at least 8 characters');
+    err.status = 400;
+    throw err;
+  }
+
+  // find user with a stored token hash that matches
+  const allUsers = await db.select().from(users).where(eq(users.passwordResetUsed, false));
+  let matchingUser = null;
+  for (const u of allUsers) {
+    if (!u.passwordResetTokenHash || !u.passwordResetExpiresAt) continue;
+    const notExpired = new Date(u.passwordResetExpiresAt) > new Date();
+    if (!notExpired) continue;
+    const ok = await bcrypt.compare(token, u.passwordResetTokenHash);
+    if (ok) {
+      matchingUser = u;
+      break;
+    }
+  }
+
+  if (!matchingUser) {
+    const err = new Error('Invalid or expired token');
+    err.status = 400;
+    throw err;
+  }
+
+  // update password and mark token used
+  const newHash = await bcrypt.hash(newPassword, 10);
+  await db.update(users).set({ passwordHash: newHash, passwordResetUsed: true }).where(eq(users.id, matchingUser.id));
+
+  return { success: true };
 }
